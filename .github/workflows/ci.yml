@@ -63,13 +63,13 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Resolve *.localhost for Node as well as Chromium
-        run: echo "127.0.0.1 admin.localhost exam.localhost" | sudo tee -a /etc/hosts
+        run: echo "127.0.0.1 exam.localhost" | sudo tee -a /etc/hosts
       - name: Start production stack
         run: docker compose -f docker-compose.prod.yml --env-file .env.ci up -d --build --wait nginx
       - run: pnpm exec playwright install --with-deps chromium
       - name: Playwright
         env:
-          ADMIN_URL: http://admin.localhost:8080
+          ADMIN_URL: http://exam.localhost:8080/admin
           CANDIDATE_URL: http://exam.localhost:8080
           SEED_DEMO_PASSWORD: Demo12345
           CI: 'true'

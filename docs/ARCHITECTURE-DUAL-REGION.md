@@ -22,11 +22,18 @@ transactional outbox already capture every replicated write.
 
 ## 2. Domains & DNS — why two domains and not GeoDNS
 
-| Domain             | DNS                                                                  | Serves                                           | Reachable from                                                                                                              |
-| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `exam.<brand>.ir`  | **Iranian authoritative DNS** (e.g. ArvanCloud/ParsPack nameservers) | IR candidate SPA + API                           | Iran always (also during national-internet mode); abroad in normal times (provider must **not** geo-block foreign IPs — N6) |
-| `admin.<brand>.ir` | Iranian DNS                                                          | IR admin SPA + API (admin exists **only** in IR) | Same as above                                                                                                               |
-| `exam.<brand>.com` | Foreign DNS                                                          | INTL candidate SPA + API                         | Abroad always; Iran only when international links are up                                                                    |
+One domain **per region**; inside it, both panels share the same host (client decision, 15 Nov 2026):
+
+| Domain (region)    | DNS                                                                  | Paths                                                                                                                         | Reachable from                                                                                                              |
+| ------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `exam.<brand>.ir`  | **Iranian authoritative DNS** (e.g. ArvanCloud/ParsPack nameservers) | `/login` single sign-in for everyone · `/` exam section (candidates) · `/admin/` admin section (staff, **IR only**) · `/api/` | Iran always (also during national-internet mode); abroad in normal times (provider must **not** geo-block foreign IPs — N6) |
+| `exam.<brand>.com` | Foreign DNS                                                          | `/login`, `/` exam section · `/admin/` disabled on INTL (points to the IR admin URL, Stage 6)                                 | Abroad always; Iran only when international links are up                                                                    |
+
+**One sign-in, two sections.** The sign-in page does not ask which panel: after authentication the user is
+sent to their section by role (candidates → `/`, Super Admin / Question Designer → `/admin/`). The two
+sections remain separate SPA bundles with separate menus; authorization is enforced by the API on every
+route (`@Roles`), so sharing a host does not widen access. A shared host also means one session cookie per
+browser (host-only `sid`), so one person is signed in as one account at a time.
 
 Why not one domain with GeoDNS?
 
@@ -48,7 +55,7 @@ UX: each login page shows a small link to the other region (`PEER_PUBLIC_URL`): 
 flowchart LR
   subgraph IRAN["Iran (national network)"]
     CIR["Candidates in Iran"] -->|"exam.brand.ir (Iranian DNS)"| NIR
-    ADM["Admins / designers"] -->|"admin.brand.ir"| NIR
+    ADM["Admins / designers"] -->|"exam.brand.ir/admin"| NIR
     subgraph IRVM["IR VM — primary / source of truth (4 vCPU · 8 GB)"]
       NIR["Nginx (TLS, SPAs, /api proxy)"] --> AIR["API ×2 (NestJS/Fastify)"]
       AIR --> PIR[("PostgreSQL 16")]

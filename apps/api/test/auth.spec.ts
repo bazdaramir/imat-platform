@@ -79,6 +79,28 @@ describe('login', () => {
     expect((await loginReq('designer', PASSWORD, 'admin')).status).toBe(200);
   });
 
+  it('the unified sign-in page (no app) accepts every role and returns it', async () => {
+    await createUser(ctx, { username: 'cand1', role: 'CANDIDATE' });
+    await createUser(ctx, { username: 'designer', role: 'QUESTION_DESIGNER' });
+    const c = await call(ctx, 'POST', '/api/v1/auth/login', {
+      body: { username: 'cand1', password: PASSWORD },
+    });
+    expect(c.status).toBe(200);
+    expect(c.body.user.role).toBe('CANDIDATE');
+    const d = await call(ctx, 'POST', '/api/v1/auth/login', {
+      body: { username: 'designer', password: PASSWORD },
+    });
+    expect(d.status).toBe(200);
+    expect(d.body.user.role).toBe('QUESTION_DESIGNER');
+    // Role separation is still enforced per route.
+    expect(
+      (await call(ctx, 'GET', '/api/v1/admin/dashboard', { cookie: sessionCookie(c) })).status,
+    ).toBe(403);
+    expect((await call(ctx, 'GET', '/api/v1/me/exams', { cookie: sessionCookie(d) })).status).toBe(
+      403,
+    );
+  });
+
   it('locks the account for 5 minutes after 5 failures (acceptance 5)', async () => {
     await createUser(ctx, { username: 'cand1' });
     for (let i = 0; i < 5; i++) {

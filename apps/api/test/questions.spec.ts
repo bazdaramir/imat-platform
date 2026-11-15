@@ -123,6 +123,15 @@ describe('media pipeline', () => {
     expect((await call(ctx, 'GET', r.body.url)).status).toBe(401);
   });
 
+  it('answers 400 (not 500) for a damaged image', async () => {
+    const good = await png(40, 40);
+    const broken = Buffer.from(good);
+    broken.fill(0x41, 60, broken.length - 12); // keep the header, wreck the pixel data
+    const r = await uploadImage(designer, broken);
+    expect(r.status).toBe(400);
+    expect(r.body.message).toMatch(/damaged|not a supported image/);
+  });
+
   it('rejects non-images even with an image MIME type, and never serves non-image media', async () => {
     const fake = await uploadImage(
       designer,

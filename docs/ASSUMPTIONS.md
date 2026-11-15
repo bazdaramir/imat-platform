@@ -24,3 +24,23 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 18. **Integration tests use a dedicated `imat_test` database** and only run `prisma migrate deploy` (non-destructive) + table truncation; they refuse to run if the URL does not look like a test DB.
 19. **Production image** ships the whole built workspace (simpler than `pnpm deploy`; ~500 MB). Optimise later if image size matters.
 20. **Users are never hard-deleted in the UI** (deactivate instead); `deleted_at` exists for a future GDPR-style removal.
+
+## 2026-11-15 — Stage 2 (question bank)
+
+21. **Metadata is not versioned.** Subject, source exam, status, difficulty and tags are edited in place; only content (stem, options, correct option, explanation) creates a new immutable `question_versions` row. A DB trigger rejects any UPDATE of version content.
+22. **Optimistic locking:** saving sends `baseVersion`; if someone else saved a newer version, the API returns 409 and the editor asks to reload.
+23. **Content model** is the whitelist in `packages/content/src/schema.ts` (paragraphs, bold/italic/sub/sup, inline/block formulas, uploaded images). Unknown nodes are dropped on the server; unknown blocks with text keep their text. Bidi override characters (U+202A–U+202E) are stripped so pasted text cannot re-order punctuation.
+24. **Images:** the real format is sniffed (JPEG/PNG/WebP/GIF accepted; SVG rejected), auto-rotated, metadata stripped, fit inside 2000 px, stored as WebP (q 85); dedupe by SHA-256 of the uploaded bytes. Pasting `<img>` from other sites is ignored — images must be uploaded (no hot-linking). Stage 2 serves images to staff only; candidate access via signed URLs arrives with the exam engine (Stage 4).
+25. **Chemistry** (`\ce`, `\pu` via KaTeX mhchem) is edited in the LaTeX tab; MathLive's visual editor does not support mhchem, so formulas containing it open in the LaTeX tab. The KaTeX preview is authoritative.
+26. **Full-text search** uses PostgreSQL `simple` configuration (no stemming — content mixes English and LaTeX) with prefix matching on every word.
+27. **MathLive fonts** are copied from `node_modules` into `apps/admin/public/mathlive/fonts` at dev/build time; sounds are disabled. Verified by the e2e network audit (zero foreign requests while the formula editor is open).
+28. **Date inputs** (`<input type="date">`) show the browser's own date format; filters still send ISO dates. Displayed dates always use `formatDateTime` (G1).
+
+## 2026-11-15 — One domain for both panels (client request)
+
+29. **Supersedes the separate `admin.<brand>.ir` host (§3.2) and assumption #8.** Each region has one domain; the admin section is served at `/admin/` on it and there is a single sign-in page at `/login` for everyone. After sign-in the role decides the section. `ADMIN_BASE_URL` becomes `<PUBLIC_BASE_URL>/admin`; nginx has one `server` (`SITE_HOST`). The two panels stay separate bundles with separate menus, and the API keeps enforcing roles per route. The optional `app` field of `POST /auth/login` still restricts a login to one section for API clients.
+30. **Post-login `next`** is honoured only for same-site paths inside the user's own section (open-redirect safe).
+
+## 2026-11-15 — Demo data
+
+31. **Fake demo data replaces the old sample accounts** (client request). `SEED_DEMO=true` creates 5 staff (2 Super Admins, 3 Designers), 34 candidates (3 abroad, 1 disabled, 1 with a Persian-script name for the bidi tests) and 6 tags, all invented (`apps/api/src/seed-demo.ts`). The previous `demo.admin` / `designer` / `cand1–5` accounts are soft-deleted by the seed so their audit trail and authored questions stay intact.

@@ -1,11 +1,13 @@
 import * as path from 'node:path';
 
-export const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:5173';
+export const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:5174/admin';
 export const CANDIDATE_URL = process.env.CANDIDATE_URL ?? 'http://localhost:5174';
 export const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Demo12345';
-export const ADMIN_USER = process.env.E2E_ADMIN_USER ?? 'demo.admin';
-export const DESIGNER_USER = 'designer';
-export const CANDIDATE_USER = process.env.E2E_CANDIDATE_USER ?? 'cand1';
+export const ADMIN_USER = process.env.E2E_ADMIN_USER ?? 'leila.moradi';
+export const DESIGNER_USER = 'nima.jafari';
+/** A second super admin, used where a fresh sign-in is needed (login limit is 5/min per user). */
+export const ADMIN_USER_2 = 'kaveh.rostami';
+export const CANDIDATE_USER = process.env.E2E_CANDIDATE_USER ?? 'sara.ahmadi';
 
 export const AUTH_DIR = path.resolve(__dirname, '.auth');
 export const ADMIN_STATE = path.join(AUTH_DIR, 'admin.json');

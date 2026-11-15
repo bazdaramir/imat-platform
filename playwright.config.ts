@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * E2E runs against already-running apps:
- *   local dev:  pnpm dev           → ADMIN_URL=http://localhost:5173  CANDIDATE_URL=http://localhost:5174
- *   CI/compose: docker-compose.prod → ADMIN_URL=http://admin.localhost:8080 CANDIDATE_URL=http://exam.localhost:8080
+ *   local dev:  pnpm dev           → CANDIDATE_URL=http://localhost:5174  ADMIN_URL=http://localhost:5174/admin
+ *   CI/compose: docker-compose.prod → CANDIDATE_URL=http://exam.localhost:8080 ADMIN_URL=http://exam.localhost:8080/admin
  * Demo accounts come from the seed (SEED_DEMO=true).
  */
 export default defineConfig({

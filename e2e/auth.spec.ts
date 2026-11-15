@@ -1,22 +1,61 @@
 import { expect, test } from '@playwright/test';
 import { apiContext } from './api-context';
-import { ADMIN_STATE, ADMIN_URL, CANDIDATE_URL, DEMO_PASSWORD, DESIGNER_STATE } from './env';
+import {
+  ADMIN_STATE,
+  ADMIN_URL,
+  ADMIN_USER_2,
+  CANDIDATE_URL,
+  DEMO_PASSWORD,
+  DESIGNER_STATE,
+  DESIGNER_USER,
+} from './env';
 
-test('acceptance 5: a candidate cannot sign in to the admin panel', async ({ page }) => {
-  await page.goto(`${ADMIN_URL}/login`);
-  await page.getByLabel('Username').fill('cand2');
+async function signIn(page: import('@playwright/test').Page, username: string) {
+  await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByTestId('login-error')).toContainText('cannot sign in to the admin panel');
-  await expect(page).toHaveURL(/\/login$/);
-});
+}
 
-test('acceptance 5: staff cannot sign in to the candidate site', async ({ page }) => {
-  await page.goto(`${CANDIDATE_URL}/login`);
-  await page.getByLabel('Username').fill('designer');
-  await page.getByLabel('Password').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByTestId('login-error')).toContainText('Staff accounts cannot sign in here');
+test.describe('one domain, one sign-in, two sections', () => {
+  test('a candidate signs in and lands in the exam section; /admin sends them back', async ({
+    page,
+  }) => {
+    await page.goto(`${CANDIDATE_URL}/login`);
+    await signIn(page, 'ali.ghasemi');
+    await expect(page).toHaveURL(`${CANDIDATE_URL}/`);
+    await expect(page.getByRole('heading', { name: 'My Exams' })).toBeVisible();
+    await page.goto(`${ADMIN_URL}/users`);
+    await expect(page).toHaveURL(`${CANDIDATE_URL}/`);
+    const status = await page.evaluate(async () => (await fetch('/api/v1/admin/users')).status);
+    expect(status).toBe(403);
+  });
+
+  test('staff sign in on the same page and land in the admin section', async ({ page }) => {
+    await page.goto(`${CANDIDATE_URL}/login`);
+    await signIn(page, DESIGNER_USER);
+    await expect(page).toHaveURL(`${ADMIN_URL}/`);
+    await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+    await page.goto(`${CANDIDATE_URL}/results`);
+    await expect(page).toHaveURL(`${ADMIN_URL}/`);
+  });
+
+  test('opening an admin page signed out goes through the site sign-in and back', async ({
+    page,
+  }) => {
+    await page.goto(`${ADMIN_URL}/tags`);
+    await expect(page).toHaveURL(`${CANDIDATE_URL}/login?next=%2Fadmin%2Ftags`);
+    await signIn(page, ADMIN_USER_2);
+    await expect(page).toHaveURL(`${ADMIN_URL}/tags`);
+    await expect(page.getByRole('heading', { name: 'Tags' })).toBeVisible();
+  });
+
+  test('wrong password shows a generic error', async ({ page }) => {
+    await page.goto(`${CANDIDATE_URL}/login`);
+    await page.getByLabel('Username').fill('maryam.zamani');
+    await page.getByLabel('Password').fill('not-the-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('login-error')).toContainText('Invalid username or password');
+  });
 });
 
 test('acceptance 5: forced password change on first login', async ({ page }) => {

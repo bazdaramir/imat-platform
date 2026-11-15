@@ -8,7 +8,7 @@ let configured = false;
  */
 export function setupMathLive(): typeof MathfieldElement {
   if (!configured) {
-    MathfieldElement.fontsDirectory = '/mathlive/fonts';
+    MathfieldElement.fontsDirectory = `${import.meta.env.BASE_URL}mathlive/fonts`;
     MathfieldElement.soundsDirectory = null;
     MathfieldElement.plonkSound = null;
     MathfieldElement.keypressSound = null;

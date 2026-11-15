@@ -20,5 +20,6 @@ RUN pnpm --filter @imat/admin build && pnpm --filter @imat/candidate build
 FROM nginx:1.27-alpine
 COPY nginx/templates /etc/nginx/templates
 COPY nginx/snippets /etc/nginx/snippets
-COPY --from=build /repo/apps/admin/dist /usr/share/nginx/admin
-COPY --from=build /repo/apps/candidate/dist /usr/share/nginx/candidate
+# One site root: exam section at /, admin section at /admin/.
+COPY --from=build /repo/apps/candidate/dist /usr/share/nginx/site
+COPY --from=build /repo/apps/admin/dist /usr/share/nginx/site/admin

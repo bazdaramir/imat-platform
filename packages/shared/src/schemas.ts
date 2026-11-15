@@ -12,7 +12,8 @@ export const passwordSchema = z
 export const loginSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
-  app: z.enum(APP_AUDIENCES),
+  /** Optional: when given, the role must match that section. The unified sign-in page omits it. */
+  app: z.enum(APP_AUDIENCES).optional(),
   /** Non-browser clients (future Telegram/Bale Mini App) may request the token in the body. */
   issueBearerToken: z.boolean().optional(),
 });

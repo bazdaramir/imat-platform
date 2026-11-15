@@ -1,12 +1,13 @@
 /**
  * Idempotent seed (§5.2): subjects (both sets), the two exam templates, the SUPER_ADMIN from env,
- * and — only when SEED_DEMO=true — a demo admin, a demo designer and 5 demo candidates with tags.
+ * and — only when SEED_DEMO=true — fake staff and candidates with tags (see seed-demo.ts).
  * Run: `pnpm db:seed` (dev) or `node dist/seed.js` (container).
  */
 import { PrismaClient, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { normalizeUsername } from '@imat/shared';
 import { env } from './config/env';
+import { DEMO_CANDIDATES, DEMO_STAFF, DEMO_TAGS, LEGACY_DEMO_USERNAMES } from './seed-demo';
 
 const SUBJECTS = [
   // Client 5-subject set
@@ -57,52 +58,6 @@ const TEMPLATES = [
 
 const ARGON = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 
-const DEMO_TAGS = [
-  { name: 'Intake 1405', color: '#2563eb', description: 'Candidates of the 1405 intake' },
-  { name: 'Installments', color: '#ca8a04', description: 'Paying in installments' },
-  { name: 'Debtor', color: '#dc2626', description: 'Missed a payment' },
-];
-
-const DEMO_CANDIDATES = [
-  {
-    username: 'cand1',
-    firstName: 'Mani',
-    lastName: 'Rostami',
-    phone: '+989121111111',
-    tags: ['Intake 1405'],
-  },
-  {
-    username: 'cand2',
-    firstName: 'Sara',
-    lastName: 'Karimi',
-    phone: '+989122222222',
-    tags: ['Intake 1405', 'Installments'],
-  },
-  {
-    username: 'cand3',
-    firstName: 'Reza',
-    lastName: 'Ahmadi',
-    phone: '+989123333333',
-    tags: ['Intake 1405', 'Installments', 'Debtor'],
-  },
-  // Persian name fixture for the bidi/isolation tests (user-entered content).
-  {
-    username: 'cand4',
-    firstName: 'مانی',
-    lastName: 'احمدی',
-    phone: '+989124444444',
-    tags: ['Intake 1405'],
-  },
-  {
-    username: 'cand5',
-    firstName: 'Giulia',
-    lastName: 'Bianchi',
-    phone: '+393123456789',
-    tags: [],
-    homeRegion: 'INTL' as const,
-  },
-];
-
 export async function seed(prisma: PrismaClient): Promise<void> {
   const cfg = env();
 
@@ -143,66 +98,51 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 
   if (!cfg.SEED_DEMO) return;
 
+  // Retire the accounts of earlier demo seeds (soft delete keeps their audit trail and authored questions).
+  const retired = await prisma.user.updateMany({
+    where: { username: { in: LEGACY_DEMO_USERNAMES }, deletedAt: null },
+    data: { deletedAt: new Date(), status: 'DISABLED' },
+  });
+  if (retired.count) {
+    await prisma.session.updateMany({
+      where: { user: { username: { in: LEGACY_DEMO_USERNAMES } }, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    console.log(`Retired ${retired.count} old demo account(s).`);
+  }
+
   const hash = await argon2.hash(cfg.SEED_DEMO_PASSWORD, ARGON);
   const tagIds = new Map<string, string>();
   for (const t of DEMO_TAGS) {
     const tag = await prisma.tag.upsert({ where: { name: t.name }, create: t, update: {} });
     tagIds.set(t.name, tag.id);
   }
-  const demoStaff = [
-    {
-      username: 'demo.admin',
-      firstName: 'Demo',
-      lastName: 'Admin',
-      role: 'SUPER_ADMIN' as const,
-      phone: '+989120000001',
-    },
-    {
-      username: 'designer',
-      firstName: 'Demo',
-      lastName: 'Designer',
-      role: 'QUESTION_DESIGNER' as const,
-      phone: '+989120000002',
-    },
-  ];
-  for (const s of demoStaff) {
-    await prisma.user.upsert({
-      where: { username: s.username },
+  for (const u of [...DEMO_STAFF, ...DEMO_CANDIDATES]) {
+    const user = await prisma.user.upsert({
+      where: { username: u.username },
       create: {
-        username: s.username,
-        firstName: s.firstName,
-        lastName: s.lastName,
-        role: s.role,
-        phoneE164: s.phone,
+        username: u.username,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        phoneE164: u.phone,
+        role: u.role,
+        status: u.status ?? 'ACTIVE',
+        homeRegion: u.homeRegion ?? 'IR',
+        notes: u.notes ?? null,
         passwordHash: hash,
       },
       update: {},
     });
-  }
-  for (const c of DEMO_CANDIDATES) {
-    const u = await prisma.user.upsert({
-      where: { username: c.username },
-      create: {
-        username: c.username,
-        firstName: c.firstName,
-        lastName: c.lastName,
-        phoneE164: c.phone,
-        role: 'CANDIDATE',
-        homeRegion: c.homeRegion ?? 'IR',
-        passwordHash: hash,
-      },
-      update: {},
-    });
-    for (const t of c.tags) {
+    for (const t of u.tags ?? []) {
       await prisma.userTag.upsert({
-        where: { userId_tagId: { userId: u.id, tagId: tagIds.get(t)! } },
-        create: { userId: u.id, tagId: tagIds.get(t)! },
+        where: { userId_tagId: { userId: user.id, tagId: tagIds.get(t)! } },
+        create: { userId: user.id, tagId: tagIds.get(t)! },
         update: {},
       });
     }
   }
   console.log(
-    'Seeded demo accounts: demo.admin, designer, cand1–cand5 (password: SEED_DEMO_PASSWORD).',
+    `Seeded fake demo data: ${DEMO_STAFF.length} staff, ${DEMO_CANDIDATES.length} candidates, ${DEMO_TAGS.length} tags (password: SEED_DEMO_PASSWORD).`,
   );
 }
 

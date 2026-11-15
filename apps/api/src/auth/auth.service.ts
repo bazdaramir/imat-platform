@@ -97,7 +97,7 @@ export class AuthService {
         'This account is disabled. Please contact the exam administrators.',
       );
     }
-    if (!roleAllowedInApp(user.role, input.app)) {
+    if (input.app && !roleAllowedInApp(user.role, input.app)) {
       throw apiError(
         HttpStatus.FORBIDDEN,
         ErrorCodes.WRONG_APP,

@@ -1,8 +1,10 @@
 # Rendered by the official nginx image (envsubst) at container start.
-# CANDIDATE_HOST  e.g. exam.brand.ir   (INTL: exam.brand.com)
-# ADMIN_HOST      e.g. admin.brand.ir  (IR only; INTL serves a pointer page in Stage 6)
-# TLS: terminate here by mounting certs and adding `listen 443 ssl` blocks (see docs/DEPLOYMENT.md),
-#      or put the VM behind the data-center's TLS load balancer.
+# ONE domain per region serves both sections:
+#   https://${SITE_HOST}/        → exam section (candidates) + the single sign-in page (/login)
+#   https://${SITE_HOST}/admin/  → admin section (staff); role checks are enforced by the API
+#   https://${SITE_HOST}/api/    → API
+# SITE_HOST e.g. exam.brand.ir (IR) / exam.brand.com (INTL).
+# TLS: terminate here by mounting certs and adding `listen 443 ssl` (see docs), or at the provider's LB.
 
 upstream api_upstream {
     # Docker DNS returns every `api` replica; nginx round-robins between them.
@@ -10,22 +12,10 @@ upstream api_upstream {
     keepalive 32;
 }
 
-map $http_upgrade $connection_upgrade {
-    default upgrade;
-    ''      close;
-}
-
 server {
     listen 80;
-    server_name ${CANDIDATE_HOST};
-    root /usr/share/nginx/candidate;
-    include /etc/nginx/snippets/app.conf;
-}
-
-server {
-    listen 80;
-    server_name ${ADMIN_HOST};
-    root /usr/share/nginx/admin;
+    server_name ${SITE_HOST};
+    root /usr/share/nginx/site;
     include /etc/nginx/snippets/app.conf;
 }
 

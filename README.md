@@ -12,8 +12,8 @@ Fully English / LTR, Iran-first dual-region architecture, self-hosted (no CDN or
 
 ```
 apps/api         NestJS (Fastify) + Prisma + BullMQ — REST under /api/v1
-apps/admin       React + Vite SPA — admin.<brand>.ir
-apps/candidate   React + Vite SPA — exam.<brand>.ir / exam.<brand>.com
+apps/candidate   React + Vite SPA — exam.<brand>.ir/ (sign-in + exam section)
+apps/admin       React + Vite SPA — exam.<brand>.ir/admin/ (staff section, same domain)
 packages/shared  zod schemas, DTO types, format/digits/phone utils, scoring
 packages/ui      Tailwind preset + theme tokens, components, t(), API client, auth screens
 packages/content Tiptap/KaTeX content (Stage 2)
@@ -31,10 +31,18 @@ cp .env.example .env        # for plain-http localhost set COOKIE_SECURE=false
 pnpm dev:infra              # Postgres 16 + Redis 7
 pnpm db:migrate
 pnpm db:seed
-pnpm dev                    # API :3000 · admin :5173 · candidate :5174
+pnpm dev                    # open http://localhost:5174 — one site: /login, exam section /, admin /admin
 ```
 
-Demo accounts (seeded when `SEED_DEMO=true`): `demo.admin`, `designer`, `cand1`–`cand5`, password `SEED_DEMO_PASSWORD` (default `Demo12345`).
+Fake demo data (seeded when `SEED_DEMO=true`, never in production; all names and numbers are invented — see `apps/api/src/seed-demo.ts`):
+
+| Role              | Usernames                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Super Admin       | `leila.moradi`, `kaveh.rostami`                                                              |
+| Question Designer | `nima.jafari`, `shirin.hosseini`, `parsa.alavi`                                              |
+| Candidates (34)   | e.g. `sara.ahmadi`, `ali.ghasemi`, `maryam.zamani`; abroad: `giulia.bianchi`, `deniz.yilmaz` |
+
+Password for all of them: `SEED_DEMO_PASSWORD` (default `Demo12345`).
 
 ## Tests
 
@@ -47,6 +55,6 @@ pnpm e2e         # Playwright against running apps (ADMIN_URL / CANDIDATE_URL)
 ## Production (one VM per region)
 
 ```bash
-cp .env.example .env   # set REGION, URLs, POSTGRES_PASSWORD, SEED_ADMIN_PASSWORD, CANDIDATE_HOST, ADMIN_HOST
+cp .env.example .env   # set REGION, URLs, POSTGRES_PASSWORD, SEED_ADMIN_PASSWORD, SITE_HOST
 docker compose -f docker-compose.prod.yml up -d --build
 ```

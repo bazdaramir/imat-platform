@@ -1,8 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, LogIn } from 'lucide-react';
-import { PASSWORD_MIN_LENGTH, type AppAudience, type MeDto } from '@imat/shared';
+import {
+  ADMIN_BASE_PATH,
+  homePathForRole,
+  PASSWORD_MIN_LENGTH,
+  type MeDto,
+  type Role,
+} from '@imat/shared';
 import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
@@ -32,19 +38,43 @@ export function useLogout() {
   });
 }
 
-/** Gate for every authenticated route: session → forced password change → content. */
-export function RequireSession({ children }: { children: ReactNode }) {
+function FullPageSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <Spinner />
+    </div>
+  );
+}
+
+/** Full page navigation to the other section of the same site (separate SPA bundle). */
+export function ExternalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <FullPageSpinner />;
+}
+
+/** Only same-site paths may be used as a post-login destination (no open redirect). */
+export function safeNextPath(next: string | null | undefined): string | null {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  return next;
+}
+
+const isAdminPath = (p: string) => p === '/admin' || p.startsWith(ADMIN_BASE_PATH);
+
+/**
+ * Gate for every authenticated route: session → right section for the role → forced password
+ * change → content. Users of the other section are sent to their own home (same domain).
+ */
+export function RequireSession({ children, roles }: { children: ReactNode; roles?: Role[] }) {
   const me = useMe();
   const loc = useLocation();
-  if (me.isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
-  }
+  if (me.isLoading) return <FullPageSpinner />;
   if (me.error || !me.data) {
     return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
+  }
+  if (roles && !roles.includes(me.data.user.role)) {
+    return <ExternalRedirect to={homePathForRole(me.data.user.role)} />;
   }
   if (me.data.user.mustChangePassword && loc.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
@@ -63,14 +93,16 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
   );
 }
 
+/**
+ * The single sign-in page of the site (candidates and staff). After sign-in the user is taken to
+ * their section: candidates → `/`, staff → `/admin/`.
+ */
 export function LoginPage({
-  app,
   brand,
   heading,
   sub,
   footer,
 }: {
-  app: AppAudience;
   brand: ReactNode;
   heading: string;
   sub: string;
@@ -81,16 +113,33 @@ export function LoginPage({
   const loc = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const me = useMe();
+
+  const go = (m: MeDto) => {
+    const home = homePathForRole(m.user.role, m.user.mustChangePassword);
+    const staff = m.user.role !== 'CANDIDATE';
+    const next =
+      safeNextPath(new URLSearchParams(loc.search).get('next')) ??
+      safeNextPath((loc.state as { from?: string } | null)?.from);
+    // A destination is only honoured inside the user's own section.
+    const target =
+      !m.user.mustChangePassword && next && next !== '/login' && isAdminPath(next) === staff
+        ? next
+        : home;
+    if (isAdminPath(target)) window.location.assign(target);
+    else navigate(target, { replace: true });
+  };
+
+  // Already signed in → straight to the right section.
+  useEffect(() => {
+    if (me.data) go(me.data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me.data]);
+
   const login = useMutation<MeDto, ApiError>({
-    mutationFn: () =>
-      api<MeDto>('/auth/login', { method: 'POST', body: { username, password, app } }),
-    onSuccess: (me) => {
-      qc.setQueryData(ME_KEY, { user: me.user, region: me.region });
-      const from = (loc.state as { from?: string } | null)?.from;
-      navigate(
-        me.user.mustChangePassword ? '/change-password' : from && from !== '/login' ? from : '/',
-        { replace: true },
-      );
+    mutationFn: () => api<MeDto>('/auth/login', { method: 'POST', body: { username, password } }),
+    onSuccess: (m) => {
+      qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
     },
   });
   const submit = (e: FormEvent) => {

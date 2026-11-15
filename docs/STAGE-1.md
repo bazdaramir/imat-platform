@@ -28,17 +28,17 @@ pnpm install
 cp .env.example .env            # set COOKIE_SECURE=false for plain-http localhost
 pnpm dev:infra                  # Postgres 16 + Redis 7 in Docker
 pnpm db:migrate && pnpm db:seed
-pnpm dev                        # API :3000, admin :5173, candidate :5174
+pnpm dev                        # one site at http://localhost:5174 (admin section under /admin)
 ```
 
-- Admin: http://localhost:5173 — `demo.admin` / `Demo12345` (super admin), `designer` / `Demo12345`, or the env admin `admin` / `SEED_ADMIN_PASSWORD` (forced password change).
-- Candidate: http://localhost:5174 — `cand1` … `cand5` / `Demo12345`.
+- Sign in at http://localhost:5174/login (staff land in /admin) — `leila.moradi` (super admin) or `nima.jafari` (designer) / `Demo12345`, or the env admin `admin` / `SEED_ADMIN_PASSWORD` (forced password change).
+- Candidates: same sign-in page — e.g. `sara.ahmadi` / `Demo12345` (34 fake candidates).
 - Tests:
   - `pnpm lint && pnpm typecheck`
   - `pnpm test` — shared/ui unit tests + 77 API integration tests (needs `pnpm dev:infra`)
   - `pnpm e2e` — Playwright against the running apps (bidi, digits, network audit, auth, RBAC UI, responsive screenshots in `test-results/`)
   - Prod-like: `docker compose -f docker-compose.prod.yml --env-file .env.ci up -d --build` then
-    `ADMIN_URL=http://admin.localhost:8080 CANDIDATE_URL=http://exam.localhost:8080 pnpm e2e`
+    `CANDIDATE_URL=http://exam.localhost:8080 ADMIN_URL=http://exam.localhost:8080/admin pnpm e2e`
 
 | Acceptance                                     | Where                                            |
 | ---------------------------------------------- | ------------------------------------------------ |

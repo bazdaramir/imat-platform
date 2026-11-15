@@ -58,11 +58,22 @@ export class MediaService {
         'This file is not a supported image (JPEG, PNG, WebP, GIF).',
       );
     }
-    const { data, info } = await sharp(buf, { limitInputPixels: 40_000_000, animated: false })
-      .rotate()
-      .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 85 })
-      .toBuffer({ resolveWithObject: true });
+    let processed: { data: Buffer; info: sharp.OutputInfo };
+    try {
+      processed = await sharp(buf, { limitInputPixels: 40_000_000, animated: false })
+        .rotate()
+        .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer({ resolveWithObject: true });
+    } catch {
+      // Valid header but corrupt pixel data (truncated upload, bad CRC…) → client error, not 500.
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'The image file is damaged and could not be read. Please export it again.',
+      );
+    }
+    const { data, info } = processed;
 
     const storageKey = `media/${sha256}.webp`;
     await this.storage.put(storageKey, data);

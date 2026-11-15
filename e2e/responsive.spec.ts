@@ -5,10 +5,9 @@ import { ADMIN_STATE, ADMIN_URL, CANDIDATE_STATE, CANDIDATE_URL } from './env';
 const WIDTHS = [375, 768, 1440];
 
 const SHOTS: { name: string; base: string; path: string; state?: string }[] = [
-  { name: 'admin-login', base: ADMIN_URL, path: '/login' },
   { name: 'admin-dashboard', base: ADMIN_URL, path: '/', state: ADMIN_STATE },
   { name: 'admin-users', base: ADMIN_URL, path: '/users', state: ADMIN_STATE },
-  { name: 'candidate-login', base: CANDIDATE_URL, path: '/login' },
+  { name: 'site-login', base: CANDIDATE_URL, path: '/login' },
   { name: 'candidate-dashboard', base: CANDIDATE_URL, path: '/', state: CANDIDATE_STATE },
 ];
 

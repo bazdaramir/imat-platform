@@ -11,6 +11,14 @@ export type Region = (typeof REGIONS)[number];
 export const APP_AUDIENCES = ['admin', 'candidate'] as const;
 export type AppAudience = (typeof APP_AUDIENCES)[number];
 
+/** Both sections live on one domain: candidates at `/`, staff at `/admin/`. */
+export const ADMIN_BASE_PATH = '/admin/';
+
+export function homePathForRole(role: Role, mustChangePassword = false): string {
+  const base = role === 'CANDIDATE' ? '/' : ADMIN_BASE_PATH;
+  return mustChangePassword ? `${base}change-password` : base;
+}
+
 export function roleAllowedInApp(role: Role, app: AppAudience): boolean {
   return app === 'admin' ? ADMIN_ROLES.includes(role) : role === 'CANDIDATE';
 }

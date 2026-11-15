@@ -13,14 +13,14 @@ export function App() {
       <Route
         path="/change-password"
         element={
-          <RequireSession>
+          <RequireSession roles={['CANDIDATE']}>
             <ForcedPasswordChangePage brand={<Brand />} />
           </RequireSession>
         }
       />
       <Route
         element={
-          <RequireSession>
+          <RequireSession roles={['CANDIDATE']}>
             <CandidateLayout />
           </RequireSession>
         }

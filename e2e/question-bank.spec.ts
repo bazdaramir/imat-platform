@@ -1,11 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_URL, DESIGNER_STATE } from './env';
+import { makePng } from './png';
 
-// 2×2 red PNG.
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAAZKwEDuRhXiwAAAABJRU5ErkJggg==',
-  'base64',
-);
+const PNG = makePng(320, 200);
 
 async function addFormula(page: Page, opts: { block?: boolean; latex: string }) {
   await page

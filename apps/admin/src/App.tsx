@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Route, Routes } from 'react-router-dom';
-import type { Role } from '@imat/shared';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { ADMIN_ROLES, type Role } from '@imat/shared';
 import {
   ComingSoon,
+  ExternalRedirect,
   ForbiddenPage,
   ForcedPasswordChangePage,
-  LoginPage,
   NotFoundPage,
   RequireSession,
   t,
@@ -31,33 +31,31 @@ function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }
 }
 
 const SUPER: Role[] = ['SUPER_ADMIN'];
+const STAFF = [...ADMIN_ROLES];
+
+/** The site has ONE sign-in page (at `/login`); the admin section hands over to it. */
+function SiteLogin() {
+  const loc = useLocation();
+  const from = (loc.state as { from?: string } | null)?.from ?? '/';
+  return <ExternalRedirect to={`/login?next=${encodeURIComponent(`/admin${from}`)}`} />;
+}
 
 export function App() {
   return (
     <Routes>
-      <Route
-        path="/login"
-        element={
-          <LoginPage
-            app="admin"
-            brand={<Brand />}
-            heading={t('auth.adminHeading')}
-            sub={t('auth.adminSub')}
-          />
-        }
-      />
+      <Route path="/login" element={<SiteLogin />} />
       <Route path="/typography" element={<TypographyCheck />} />
       <Route
         path="/change-password"
         element={
-          <RequireSession>
+          <RequireSession roles={STAFF}>
             <ForcedPasswordChangePage brand={<Brand />} />
           </RequireSession>
         }
       />
       <Route
         element={
-          <RequireSession>
+          <RequireSession roles={STAFF}>
             <AdminLayout />
           </RequireSession>
         }

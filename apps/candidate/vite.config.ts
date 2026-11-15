@@ -8,7 +8,11 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: { '/api': { target: apiTarget, changeOrigin: false } },
+    proxy: {
+      '/api': { target: apiTarget, changeOrigin: false },
+      // One domain in dev too: the admin section (its own Vite server) is reached under /admin.
+      '/admin': { target: process.env.ADMIN_DEV_TARGET ?? 'http://localhost:5173', ws: true },
+    },
   },
   preview: { port: 4174, proxy: { '/api': { target: apiTarget } } },
   build: {

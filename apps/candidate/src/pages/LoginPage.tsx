@@ -2,7 +2,7 @@ import { Globe } from 'lucide-react';
 import { LoginPage, t, usePublicConfig } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
 
-/** Candidate sign-in with the cross-region hint (§3.2: two independent domains, no GeoDNS). */
+/** The site's single sign-in page (candidates → exam section, staff → /admin), with the cross-region hint (§3.2: two independent domains, no GeoDNS). */
 export function CandidateLoginPage() {
   const cfg = usePublicConfig();
   const peer = cfg.data?.peerCandidateUrl;
@@ -23,10 +23,9 @@ export function CandidateLoginPage() {
   ) : undefined;
   return (
     <LoginPage
-      app="candidate"
       brand={<Brand />}
-      heading={t('auth.candidateHeading')}
-      sub={t('auth.candidateSub')}
+      heading={t('auth.siteHeading')}
+      sub={t('auth.siteSub')}
       footer={footer}
     />
   );

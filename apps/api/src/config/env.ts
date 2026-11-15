@@ -13,7 +13,7 @@ const envSchema = z.object({
   REGION: z.enum(['IR', 'INTL']).default('IR'),
   BRAND_NAME: z.string().default('IMAT Mock'),
   PUBLIC_BASE_URL: z.string().default('http://localhost:5174'),
-  ADMIN_BASE_URL: z.string().default('http://localhost:5173'),
+  ADMIN_BASE_URL: z.string().default('http://localhost:5174/admin'),
   PEER_URL: z.string().default(''),
   PEER_PUBLIC_URL: z.string().default(''),
   SYNC_SHARED_SECRET: z.string().default(''),

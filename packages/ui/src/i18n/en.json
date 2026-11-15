@@ -35,10 +35,6 @@
   "auth.signingIn": "Signing in…",
   "auth.username": "Username",
   "auth.password": "Password",
-  "auth.adminHeading": "Admin sign in",
-  "auth.candidateHeading": "Sign in to your exams",
-  "auth.candidateSub": "Use the username and password you received from the exam team.",
-  "auth.adminSub": "For the exam team only.",
   "auth.abroad": "Studying from abroad?",
   "auth.inIran": "In Iran?",
   "auth.useOther": "Use {url}",
@@ -232,5 +228,7 @@
   "editor.preview": "Preview",
   "editor.altText": "Describe the image (alt text)",
   "editor.imageWidth": "Image width",
-  "editor.fullWidth": "Full width"
+  "editor.fullWidth": "Full width",
+  "auth.siteHeading": "Sign in",
+  "auth.siteSub": "Candidates and the exam team use the same sign-in. You will be taken to your section."
 }
