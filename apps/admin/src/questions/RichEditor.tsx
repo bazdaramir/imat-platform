@@ -52,9 +52,12 @@ function ToolButton({
   onClick,
   disabled,
   testId,
+  text,
 }: {
   icon: LucideIcon;
   label: string;
+  /** Visible caption next to the icon (for actions that must be easy to find). */
+  text?: string;
   active?: boolean;
   onClick: () => void;
   disabled?: boolean;
@@ -71,11 +74,13 @@ function ToolButton({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink disabled:opacity-40',
+        'inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink disabled:opacity-40',
+        text ? 'px-2 text-xs font-medium' : 'w-8',
         active && 'bg-brand-50 text-brand-700',
       )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className={cn('h-4 w-4', Icon === Loader2 && 'animate-spin')} />
+      {text ? <span>{text}</span> : null}
     </button>
   );
 }
@@ -86,32 +91,48 @@ export async function uploadImage(file: File): Promise<MediaDto> {
   return api<MediaDto>('/admin/media', { method: 'POST', body: fd });
 }
 
-function Toolbar({ editor, compact }: { editor: Editor; compact?: boolean }) {
-  const toast = useToast();
-  const file = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    setUploading(true);
-    try {
-      const m = await uploadImage(f);
-      editor
-        .chain()
-        .focus()
-        // Block atoms are followed by a paragraph so the cursor moves past them (otherwise the
-        // next insert would replace the selected block).
-        .insertContent([
-          { type: 'image', attrs: { mediaId: m.id, alt: '', width: null } },
-          { type: 'paragraph' },
-        ])
-        .run();
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setUploading(false);
-      if (file.current) file.current.value = '';
+/** Image files carried by a paste/drop event (screenshots, files from the desktop…). */
+export function imageFiles(list: FileList | null | undefined): File[] {
+  return Array.from(list ?? []).filter((f) => IMAGE_TYPES.includes(f.type));
+}
+
+/**
+ * Uploads images and inserts them at `pos` (or the cursor). Each image block is followed by a
+ * paragraph so the cursor moves past it (otherwise the next insert would replace the block).
+ */
+async function insertImages(editor: Editor, files: File[], pos?: number): Promise<void> {
+  for (const f of files) {
+    const m = await uploadImage(f);
+    const content = [
+      { type: 'image', attrs: { mediaId: m.id, alt: '', width: null } },
+      { type: 'paragraph' },
+    ];
+    if (pos === undefined) editor.chain().focus().insertContent(content).run();
+    else {
+      editor.chain().focus().insertContentAt(pos, content).run();
+      pos = undefined; // following images go after the first one
     }
+  }
+}
+
+function Toolbar({
+  editor,
+  compact,
+  uploading,
+  onImages,
+}: {
+  editor: Editor;
+  compact?: boolean;
+  uploading: boolean;
+  onImages: (files: File[]) => void;
+}) {
+  const file = useRef<HTMLInputElement>(null);
+  const onFile = (list: FileList | null) => {
+    const files = Array.from(list ?? []);
+    if (files.length) onImages(files);
+    if (file.current) file.current.value = '';
   };
 
   return (
@@ -169,6 +190,7 @@ function Toolbar({ editor, compact }: { editor: Editor; compact?: boolean }) {
       <ToolButton
         icon={uploading ? Loader2 : ImagePlus}
         label={t('editor.image')}
+        text={compact ? undefined : t('editor.imageShort')}
         disabled={uploading}
         testId="insert-image"
         onClick={() => file.current?.click()}
@@ -176,10 +198,11 @@ function Toolbar({ editor, compact }: { editor: Editor; compact?: boolean }) {
       <input
         ref={file}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
+        multiple
+        accept={IMAGE_TYPES.join(',')}
         className="hidden"
         data-testid="image-file"
-        onChange={(e) => void onFile(e.target.files?.[0])}
+        onChange={(e) => onFile(e.target.files)}
       />
       <span className="flex-1" />
       <ToolButton
@@ -217,6 +240,26 @@ export function RichEditor({
   invalid?: boolean;
   testId?: string;
 }) {
+  const toast = useToast();
+  const [uploading, setUploading] = useState(false);
+  const editorRef = useRef<Editor | null>(null);
+
+  const addImages = async (files: File[], pos?: number) => {
+    const ed = editorRef.current;
+    if (!ed || files.length === 0) return;
+    setUploading(true);
+    try {
+      await insertImages(ed, files, pos);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setUploading(false);
+    }
+  };
+  // useEditor reads its options once; the handlers call the latest addImages through a ref.
+  const addImagesRef = useRef(addImages);
+  addImagesRef.current = addImages;
+
   const editor = useEditor({
     extensions: editorExtensions(placeholder),
     content: initial ?? { type: 'doc', content: [{ type: 'paragraph' }] },
@@ -229,6 +272,27 @@ export function RichEditor({
         ),
         ...(testId ? { 'data-testid': testId } : {}),
       },
+      // Paste a screenshot / copied image: upload it.
+      handlePaste: (_view, event) => {
+        const files = imageFiles(event.clipboardData?.files);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        void addImagesRef.current(files);
+        return true;
+      },
+      // Drag an image file from the desktop: upload it where it was dropped.
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = imageFiles(event.dataTransfer?.files);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        void addImagesRef.current(files, at?.pos);
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => {
+      editorRef.current = e;
     },
     onUpdate: ({ editor: e }) => onChange(e.getJSON() as ContentDoc),
   });
@@ -241,8 +305,27 @@ export function RichEditor({
       )}
       dir="ltr"
     >
-      {editor ? <Toolbar editor={editor} compact={compact} /> : null}
+      {editor ? (
+        <Toolbar
+          editor={editor}
+          compact={compact}
+          uploading={uploading}
+          onImages={(files) => void addImages(files)}
+        />
+      ) : null}
       <EditorContent editor={editor} />
+      {uploading ? (
+        <p
+          className="flex items-center gap-1.5 border-t border-line px-3 py-1.5 text-xs text-ink-muted"
+          role="status"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('editor.uploadingImage')}
+        </p>
+      ) : !compact ? (
+        <p className="border-t border-line px-3 py-1.5 text-xs text-ink-faint">
+          {t('editor.imageHint')}
+        </p>
+      ) : null}
     </div>
   );
 }

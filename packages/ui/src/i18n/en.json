@@ -216,7 +216,7 @@
   "editor.superscript": "Superscript",
   "editor.inlineFormula": "Formula (Ctrl+M)",
   "editor.blockFormula": "Formula on its own line",
-  "editor.image": "Insert image",
+  "editor.image": "Insert image (or paste / drop it here)",
   "editor.undo": "Undo",
   "editor.redo": "Redo",
   "editor.formula": "Formula",
@@ -230,5 +230,8 @@
   "editor.imageWidth": "Image width",
   "editor.fullWidth": "Full width",
   "auth.siteHeading": "Sign in",
-  "auth.siteSub": "Candidates and the exam team use the same sign-in. You will be taken to your section."
+  "auth.siteSub": "Candidates and the exam team use the same sign-in. You will be taken to your section.",
+  "editor.imageShort": "Image",
+  "editor.imageHint": "Images: use the Image button, paste a screenshot (Ctrl+V) or drag a file into the box.",
+  "editor.uploadingImage": "Uploading image…"
 }

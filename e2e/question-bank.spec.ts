@@ -127,3 +127,66 @@ test.describe('question bank (Stage 2)', () => {
     await expect(page.getByRole('dialog').getByText('Edited.')).toHaveCount(0);
   });
 });
+
+test.describe('question images', () => {
+  test.use({ storageState: DESIGNER_STATE });
+
+  /** Fires a real paste / drop event carrying an image file on an editor. */
+  async function sendImage(page: Page, testId: string, kind: 'paste' | 'drop', png: Buffer) {
+    await page.getByTestId(testId).evaluate(
+      (el, { bytes, kind }) => {
+        const file = new File([new Uint8Array(bytes)], 'screenshot.png', { type: 'image/png' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        if (kind === 'paste') {
+          (el as HTMLElement).focus();
+          el.dispatchEvent(
+            new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }),
+          );
+        } else {
+          const r = el.getBoundingClientRect();
+          const at = {
+            clientX: r.left + 10,
+            clientY: r.top + 10,
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: dt,
+          };
+          el.dispatchEvent(new DragEvent('dragover', at));
+          el.dispatchEvent(new DragEvent('drop', at));
+        }
+      },
+      { bytes: [...png], kind },
+    );
+  }
+
+  test('an image can be added to the question by button, paste or drag & drop, and is saved', async ({
+    page,
+  }) => {
+    await page.goto(`${ADMIN_URL}/question-bank/new`);
+    await expect(page.getByRole('button', { name: /Insert image/ }).first()).toContainText('Image');
+
+    await page.getByTestId('stem-editor').click();
+    await page.keyboard.type('Which graph matches the screenshot below?');
+    await sendImage(page, 'stem-editor', 'paste', makePng(200, 120, [200, 40, 40]));
+    await expect(page.getByTestId('stem-editor').getByTestId('editor-image')).toHaveCount(1);
+
+    await sendImage(page, 'option-A-editor', 'drop', makePng(80, 80, [40, 160, 40]));
+    await expect(page.getByTestId('option-A-editor').getByTestId('editor-image')).toHaveCount(1);
+
+    for (const l of ['B', 'C', 'D', 'E']) {
+      await page.getByTestId(`option-${l}-editor`).click();
+      await page.keyboard.type(`Graph ${l}`);
+    }
+    await page.getByTestId('save-question').click();
+    await expect(page).toHaveURL(/\/question-bank\/[0-9a-f-]{36}$/);
+    await page.reload();
+    const preview = page.getByTestId('question-preview');
+    await expect(preview.locator('img')).toHaveCount(2);
+    for (const img of await preview.locator('img').all()) {
+      expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(
+        true,
+      );
+    }
+  });
+});
