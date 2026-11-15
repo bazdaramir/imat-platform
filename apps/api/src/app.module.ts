@@ -1,0 +1,61 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ConfigModule } from './config/config.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
+import { StorageModule } from './storage/storage.service';
+import { QueueModule } from './queue/queue.module';
+import { AuditService } from './audit/audit.service';
+import { AuditController } from './audit/audit.controller';
+import { PasswordService } from './auth/password.service';
+import { SessionService } from './auth/session.service';
+import { AuthService } from './auth/auth.service';
+import { AuthController } from './auth/auth.controller';
+import { RateLimitService } from './common/rate-limit.service';
+import { AuthGuard, CsrfGuard, GenericRateLimitGuard, RolesGuard } from './common/guards';
+import { PhoneStripInterceptor } from './common/phone-strip.interceptor';
+import { UsersService } from './users/users.service';
+import { DashboardController, UsersController } from './users/users.controller';
+import { TagsService } from './tags/tags.service';
+import { TagsController } from './tags/tags.controller';
+import { ImportsService } from './imports/imports.service';
+import { ImportsProcessor } from './imports/imports.processor';
+import { ImportsController } from './imports/imports.controller';
+import { HealthController, PublicController } from './health/health.controller';
+import { MeController } from './me/me.controller';
+
+/**
+ * Single modular monolith (no microservices). Guard order matters:
+ * CSRF → Auth (session + forced password change) → Roles (RBAC) → generic rate limit.
+ */
+@Module({
+  imports: [ConfigModule, PrismaModule, RedisModule, StorageModule, QueueModule],
+  controllers: [
+    HealthController,
+    PublicController,
+    AuthController,
+    UsersController,
+    DashboardController,
+    TagsController,
+    ImportsController,
+    AuditController,
+    MeController,
+  ],
+  providers: [
+    AuditService,
+    PasswordService,
+    SessionService,
+    AuthService,
+    RateLimitService,
+    UsersService,
+    TagsService,
+    ImportsService,
+    ImportsProcessor,
+    { provide: APP_GUARD, useClass: CsrfGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: GenericRateLimitGuard },
+    { provide: APP_INTERCEPTOR, useClass: PhoneStripInterceptor },
+  ],
+})
+export class AppModule {}

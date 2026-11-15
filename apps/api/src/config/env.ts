@@ -1,0 +1,64 @@
+import { z } from 'zod';
+
+const bool = (def: boolean) =>
+  z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((v) => (v === undefined ? def : v === 'true' || v === '1'));
+
+const int = (def: number) => z.coerce.number().int().positive().default(def);
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  REGION: z.enum(['IR', 'INTL']).default('IR'),
+  BRAND_NAME: z.string().default('IMAT Mock'),
+  PUBLIC_BASE_URL: z.string().default('http://localhost:5174'),
+  ADMIN_BASE_URL: z.string().default('http://localhost:5173'),
+  PEER_URL: z.string().default(''),
+  PEER_PUBLIC_URL: z.string().default(''),
+  SYNC_SHARED_SECRET: z.string().default(''),
+  DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().default('redis://localhost:6379'),
+  REDIS_KEY_PREFIX: z.string().default('imat:'),
+  STORAGE_DIR: z.string().default('./storage'),
+  SESSION_TTL_HOURS: int(12),
+  COOKIE_SECURE: bool(true),
+  RATE_LIMIT_LOGIN_USER_PER_MIN: int(5),
+  RATE_LIMIT_LOGIN_IP_PER_MIN: int(20),
+  RATE_LIMIT_GENERIC_PER_MIN: int(100),
+  LOCKOUT_FAILURES: int(5),
+  LOCKOUT_MINUTES: int(5),
+  TZ_DEFAULT: z.string().default('Asia/Tehran'),
+  PORT: int(3000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  RUN_WORKER: bool(false),
+  SEED_ADMIN_USERNAME: z.string().default('admin'),
+  SEED_ADMIN_PASSWORD: z.string().default(''),
+  SEED_DEMO: bool(false),
+  SEED_DEMO_PASSWORD: z.string().default('Demo12345'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | null = null;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Invalid environment: ${issues}`);
+  }
+  return parsed.data;
+}
+
+export function env(): Env {
+  if (!cached) cached = loadEnv();
+  return cached;
+}
+
+/** Test helper: re-read process.env. */
+export function resetEnvCache(): void {
+  cached = null;
+}
+
+export const ENV = Symbol('ENV');

@@ -1,0 +1,35 @@
+{
+  "name": "imat-platform",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev:infra": "docker compose up -d postgres redis",
+    "dev": "pnpm --filter @imat/shared build && dotenv -e .env -- pnpm -r --parallel --filter ./apps/* dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter @imat/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @imat/shared build && pnpm -r --workspace-concurrency=1 test",
+    "test:unit": "pnpm --filter @imat/shared --filter @imat/ui --filter @imat/content test",
+    "test:api": "pnpm --filter @imat/api test",
+    "e2e": "playwright test",
+    "db:migrate": "dotenv -e .env -- pnpm --filter @imat/api prisma:deploy",
+    "db:seed": "pnpm --filter @imat/shared build && dotenv -e .env -- pnpm --filter @imat/api seed:dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.14.0",
+    "@playwright/test": "^1.48.2",
+    "@types/node": "^22.9.0",
+    "dotenv-cli": "^7.4.4",
+    "eslint": "^9.14.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.13.0"
+  }
+}
