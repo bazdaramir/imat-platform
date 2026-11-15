@@ -40,7 +40,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   );
   await app.register(
     multipart as never,
-    { limits: { fileSize: 5 * 1024 * 1024, files: 1 } } as never,
+    { limits: { fileSize: 10 * 1024 * 1024, files: 1 } } as never,
   );
   app.setGlobalPrefix('api/v1', { exclude: ['healthz', 'readyz', 'metrics'] });
   app.enableShutdownHooks();

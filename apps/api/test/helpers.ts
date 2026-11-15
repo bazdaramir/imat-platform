@@ -24,6 +24,10 @@ export async function startApp(): Promise<TestCtx> {
 }
 
 const TABLES = [
+  'question_tags',
+  'question_versions',
+  'questions',
+  'source_exams',
   'audit_log',
   'sync_outbox',
   'login_attempts',

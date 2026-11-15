@@ -129,19 +129,19 @@ model User {
   createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions             Session[]
-  tags                 UserTag[]
-  externalIdentities   UserExternalIdentity[]
-  questionsCreated     Question[]
-  questionVersions     QuestionVersion[]
-  mediaCreated         Media[]
-  examsCreated         Exam[]
-  accessRules          ExamAccessRule[]
-  attempts             Attempt[]
-  videosCreated        Video[]
-  importJobs           ImportJob[]
-  exportJobs           ExportJob[]
-  auditEntries         AuditLog[]
+  sessions           Session[]
+  tags               UserTag[]
+  externalIdentities UserExternalIdentity[]
+  questionsCreated   Question[]
+  questionVersions   QuestionVersion[]
+  mediaCreated       Media[]
+  examsCreated       Exam[]
+  accessRules        ExamAccessRule[]
+  attempts           Attempt[]
+  videosCreated      Video[]
+  importJobs         ImportJob[]
+  exportJobs         ExportJob[]
+  auditEntries       AuditLog[]
 
   @@index([role, status])
   @@index([homeRegion])
@@ -265,33 +265,37 @@ model Question {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  subject        Subject          @relation(fields: [subjectId], references: [id])
-  sourceExam     SourceExam?      @relation(fields: [sourceExamId], references: [id])
-  currentVersion QuestionVersion? @relation("QuestionCurrentVersion", fields: [currentVersionId], references: [id])
+  subject        Subject           @relation(fields: [subjectId], references: [id])
+  sourceExam     SourceExam?       @relation(fields: [sourceExamId], references: [id])
+  currentVersion QuestionVersion?  @relation("QuestionCurrentVersion", fields: [currentVersionId], references: [id])
   versions       QuestionVersion[] @relation("QuestionVersions")
-  createdBy      User             @relation(fields: [createdById], references: [id])
+  createdBy      User              @relation(fields: [createdById], references: [id])
   tags           QuestionTag[]
 
   @@index([subjectId])
   @@index([sourceExamId])
   @@index([createdById])
+  @@index([updatedAt], map: "questions_updated_at_idx")
   @@index([status])
   @@map("questions")
 }
 
 model QuestionVersion {
-  id           String                   @id @default(uuid(7)) @db.Uuid
-  questionId   String                   @map("question_id") @db.Uuid
-  version      Int
-  stem         Json
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  questionId     String                   @map("question_id") @db.Uuid
+  version        Int
+  stem           Json
   /// [{ label: 'A', body: <tiptap json> }, … ×5]
-  options      Json
-  correctLabel String                   @map("correct_label") @db.Char(1)
-  explanation  Json?
-  plainText    Unsupported("tsvector")? @map("plain_text")
-  createdById  String                   @map("created_by") @db.Uuid
-  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  options        Json
+  correctLabel   String                   @map("correct_label") @db.Char(1)
+  explanation    Json?
+  plainText      Unsupported("tsvector")? @map("plain_text")
+  /// Denormalized for bank filters (A3).
+  hasImage       Boolean                  @default(false) @map("has_image")
+  hasExplanation Boolean                  @default(false) @map("has_explanation")
+  createdById    String                   @map("created_by") @db.Uuid
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   question      Question       @relation("QuestionVersions", fields: [questionId], references: [id])
   currentOf     Question?      @relation("QuestionCurrentVersion")
@@ -375,17 +379,17 @@ model Exam {
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  parentExam   Exam?             @relation("ExamMakeup", fields: [parentExamId], references: [id])
-  makeups      Exam[]            @relation("ExamMakeup")
-  createdBy    User              @relation(fields: [createdById], references: [id])
-  sections     ExamSection[]
-  questions    ExamQuestion[]
-  accessRules  ExamAccessRule[]
-  attempts     Attempt[]
-  rankings     ExamRanking[]
-  rankingRuns  ExamRankingRun[]
-  stats        ExamStats?
-  videos       Video[]
+  parentExam  Exam?            @relation("ExamMakeup", fields: [parentExamId], references: [id])
+  makeups     Exam[]           @relation("ExamMakeup")
+  createdBy   User             @relation(fields: [createdById], references: [id])
+  sections    ExamSection[]
+  questions   ExamQuestion[]
+  accessRules ExamAccessRule[]
+  attempts    Attempt[]
+  rankings    ExamRanking[]
+  rankingRuns ExamRankingRun[]
+  stats       ExamStats?
+  videos      Video[]
 
   @@index([parentExamId])
   @@index([createdById])
@@ -402,8 +406,8 @@ model ExamSection {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  exam      Exam                    @relation(fields: [examId], references: [id], onDelete: Cascade)
-  subject   Subject                 @relation(fields: [subjectId], references: [id])
+  exam      Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject   Subject                @relation(fields: [subjectId], references: [id])
   questions ExamQuestion[]
   results   AttemptSectionResult[]
 

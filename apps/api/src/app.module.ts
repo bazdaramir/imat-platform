@@ -23,6 +23,11 @@ import { ImportsProcessor } from './imports/imports.processor';
 import { ImportsController } from './imports/imports.controller';
 import { HealthController, PublicController } from './health/health.controller';
 import { MeController } from './me/me.controller';
+import { MediaService } from './media/media.service';
+import { MediaAdminController, MediaController } from './media/media.controller';
+import { CatalogController, CatalogService } from './questions/catalog.controller';
+import { QuestionsService } from './questions/questions.service';
+import { QuestionsController } from './questions/questions.controller';
 
 /**
  * Single modular monolith (no microservices). Guard order matters:
@@ -40,6 +45,10 @@ import { MeController } from './me/me.controller';
     ImportsController,
     AuditController,
     MeController,
+    MediaAdminController,
+    MediaController,
+    CatalogController,
+    QuestionsController,
   ],
   providers: [
     AuditService,
@@ -51,6 +60,9 @@ import { MeController } from './me/me.controller';
     TagsService,
     ImportsService,
     ImportsProcessor,
+    MediaService,
+    CatalogService,
+    QuestionsService,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

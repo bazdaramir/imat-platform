@@ -1,0 +1,418 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  docHasImage,
+  docsEqual,
+  isEmptyDoc,
+  mediaIds,
+  OPTION_LABELS,
+  plainText,
+  sanitizeDoc,
+  type ContentDoc,
+} from '@imat/content';
+import {
+  ErrorCodes,
+  type ListQuestionsQuery,
+  type Paginated,
+  type QuestionDetailDto,
+  type QuestionInput,
+  type QuestionListItemDto,
+  type QuestionVersionDto,
+} from '@imat/shared';
+import { PrismaService, Tx } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { MediaService } from '../media/media.service';
+import { apiError, AuthContext } from '../common/http';
+import { uuidv7 } from '../common/uuid';
+
+interface Actor {
+  auth: AuthContext;
+  ip: string;
+}
+
+interface CleanContent {
+  stem: ContentDoc;
+  options: { label: string; body: ContentDoc }[];
+  correctLabel: string;
+  explanation: ContentDoc | null;
+}
+
+const staffSelect = {
+  select: { id: true, username: true, firstName: true, lastName: true },
+} as const;
+
+const listInclude = {
+  subject: true,
+  sourceExam: true,
+  tags: true,
+  createdBy: staffSelect,
+  currentVersion: { include: { createdBy: staffSelect } },
+} satisfies Prisma.QuestionInclude;
+
+type QuestionRow = Prisma.QuestionGetPayload<{ include: typeof listInclude }>;
+type VersionRow = NonNullable<QuestionRow['currentVersion']>;
+
+const notFound = () => apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Question not found.');
+
+/** Turns free text into a safe prefix tsquery ("newt law" → "newt:* & law:*"). */
+export function toTsQuery(q: string): string | null {
+  const tokens = q
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((t) => t.length > 0)
+    .slice(0, 10);
+  return tokens.length ? tokens.map((t) => `${t}:*`).join(' & ') : null;
+}
+
+@Injectable()
+export class QuestionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly media: MediaService,
+  ) {}
+
+  // ───────────── content validation ─────────────
+
+  private async cleanContent(input: QuestionInput): Promise<CleanContent> {
+    const issues: { path: string; message: string }[] = [];
+    const stem = sanitizeDoc(input.stem);
+    if (isEmptyDoc(stem)) issues.push({ path: 'stem', message: 'The question text is empty.' });
+
+    const labels = input.options.map((o) => o.label);
+    if (new Set(labels).size !== 5)
+      issues.push({ path: 'options', message: 'Options must be labelled A–E exactly once.' });
+    const byLabel = new Map(input.options.map((o) => [o.label, sanitizeDoc(o.body)]));
+    const options = OPTION_LABELS.map((label) => {
+      const body = byLabel.get(label) ?? sanitizeDoc(null);
+      if (isEmptyDoc(body))
+        issues.push({ path: `options.${label}`, message: `Option ${label} is empty.` });
+      return { label, body };
+    });
+
+    let explanation: ContentDoc | null = null;
+    if (input.explanation !== undefined && input.explanation !== null) {
+      const e = sanitizeDoc(input.explanation);
+      explanation = isEmptyDoc(e) ? null : e;
+    }
+    if (issues.length) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, issues[0]!.message, { issues });
+    }
+    await this.media.assertImagesExist([
+      ...mediaIds(stem),
+      ...options.flatMap((o) => mediaIds(o.body)),
+      ...mediaIds(explanation),
+    ]);
+    return { stem, options, correctLabel: input.correctLabel, explanation };
+  }
+
+  private async assertRefs(
+    subjectId: string,
+    sourceExamId: string | null | undefined,
+  ): Promise<void> {
+    if (!(await this.prisma.subject.findUnique({ where: { id: subjectId } }))) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Unknown subject.', {
+        issues: [{ path: 'subjectId', message: 'Unknown subject' }],
+      });
+    }
+    if (
+      sourceExamId &&
+      !(await this.prisma.sourceExam.findUnique({ where: { id: sourceExamId } }))
+    ) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Unknown source exam.', {
+        issues: [{ path: 'sourceExamId', message: 'Unknown source exam' }],
+      });
+    }
+  }
+
+  /** Inserts an immutable version (raw SQL so the tsvector is written in the same INSERT). */
+  private async insertVersion(
+    tx: Tx,
+    questionId: string,
+    version: number,
+    c: CleanContent,
+    userId: string,
+  ): Promise<string> {
+    const id = uuidv7();
+    const text = [
+      plainText(c.stem),
+      ...c.options.map((o) => plainText(o.body)),
+      plainText(c.explanation),
+    ].join('\n');
+    const hasImage =
+      docHasImage(c.stem) ||
+      c.options.some((o) => docHasImage(o.body)) ||
+      docHasImage(c.explanation);
+    await tx.$executeRaw`
+      INSERT INTO "question_versions"
+        ("id", "question_id", "version", "stem", "options", "correct_label", "explanation",
+         "plain_text", "has_image", "has_explanation", "created_by", "created_at", "updated_at")
+      VALUES
+        (${id}::uuid, ${questionId}::uuid, ${version}, ${JSON.stringify(c.stem)}::jsonb, ${JSON.stringify(c.options)}::jsonb,
+         ${c.correctLabel}, ${c.explanation ? JSON.stringify(c.explanation) : null}::jsonb,
+         to_tsvector('simple', ${text}), ${hasImage}, ${c.explanation !== null}, ${userId}::uuid, now(), now())`;
+    return id;
+  }
+
+  private async setTags(tx: Tx, questionId: string, tags: string[]): Promise<void> {
+    const wanted = [...new Map(tags.map((t) => [t.trim().toLowerCase(), t.trim()])).values()];
+    await tx.questionTag.deleteMany({
+      where: {
+        questionId,
+        ...(wanted.length ? { NOT: { tag: { in: wanted, mode: 'insensitive' } } } : {}),
+      },
+    });
+    if (wanted.length) {
+      await tx.questionTag.createMany({
+        data: wanted.map((tag) => ({ questionId, tag })),
+        skipDuplicates: true,
+      });
+    }
+  }
+
+  // ───────────── mutations ─────────────
+
+  async create(input: QuestionInput, actor: Actor): Promise<QuestionDetailDto> {
+    await this.assertRefs(input.subjectId, input.sourceExamId);
+    const c = await this.cleanContent(input);
+    const id = await this.prisma.$transaction(async (tx) => {
+      const q = await tx.question.create({
+        data: {
+          subjectId: input.subjectId,
+          sourceExamId: input.sourceExamId ?? null,
+          status: input.status,
+          difficulty: input.difficulty ?? null,
+          createdById: actor.auth.userId,
+        },
+      });
+      const versionId = await this.insertVersion(tx, q.id, 1, c, actor.auth.userId);
+      await tx.question.update({ where: { id: q.id }, data: { currentVersionId: versionId } });
+      await this.setTags(tx, q.id, input.tags);
+      await this.audit.log(
+        {
+          actorId: actor.auth.userId,
+          action: 'question.create',
+          entity: 'question',
+          entityId: q.id,
+          diff: { version: 1, subjectId: input.subjectId },
+          ip: actor.ip,
+        },
+        tx,
+      );
+      return q.id;
+    });
+    return this.get(id);
+  }
+
+  async update(id: string, input: QuestionInput, actor: Actor): Promise<QuestionDetailDto> {
+    const current = await this.prisma.question.findFirst({
+      where: { id, deletedAt: null },
+      include: { currentVersion: true, tags: true },
+    });
+    if (!current?.currentVersion) throw notFound();
+    const cv = current.currentVersion;
+    if (input.baseVersion !== undefined && input.baseVersion !== cv.version) {
+      throw apiError(
+        HttpStatus.CONFLICT,
+        ErrorCodes.CONFLICT,
+        `This question was changed by someone else (now version ${cv.version}). Reload to see the latest version.`,
+        { currentVersion: cv.version },
+      );
+    }
+    await this.assertRefs(input.subjectId, input.sourceExamId);
+    const c = await this.cleanContent(input);
+
+    const contentChanged =
+      !docsEqual(c.stem, cv.stem) ||
+      !docsEqual(c.options, cv.options) ||
+      c.correctLabel !== cv.correctLabel ||
+      !docsEqual(c.explanation, cv.explanation);
+    const meta = {
+      subjectId: input.subjectId,
+      sourceExamId: input.sourceExamId ?? null,
+      status: input.status,
+      difficulty: input.difficulty ?? null,
+    };
+    const metaDiff = Object.fromEntries(
+      Object.entries(meta).filter(
+        ([k, v]) => (current as unknown as Record<string, unknown>)[k] !== v,
+      ),
+    );
+    const oldTags = current.tags.map((t) => t.tag.toLowerCase()).sort();
+    const newTags = [...new Set(input.tags.map((t) => t.trim().toLowerCase()))].sort();
+    const tagsChanged = JSON.stringify(oldTags) !== JSON.stringify(newTags);
+
+    if (!contentChanged && Object.keys(metaDiff).length === 0 && !tagsChanged) return this.get(id);
+
+    await this.prisma.$transaction(async (tx) => {
+      let newVersion: number | null = null;
+      if (contentChanged) {
+        newVersion = cv.version + 1;
+        const versionId = await this.insertVersion(tx, id, newVersion, c, actor.auth.userId);
+        await tx.question.update({ where: { id }, data: { ...meta, currentVersionId: versionId } });
+      } else {
+        // Metadata is not versioned (subject, source, status, difficulty, tags).
+        await tx.question.update({ where: { id }, data: meta });
+      }
+      if (tagsChanged) await this.setTags(tx, id, input.tags);
+      await this.audit.log(
+        {
+          actorId: actor.auth.userId,
+          action: 'question.update',
+          entity: 'question',
+          entityId: id,
+          diff: {
+            newVersion,
+            meta: metaDiff,
+            ...(tagsChanged ? { tags: { from: oldTags, to: newTags } } : {}),
+          },
+          ip: actor.ip,
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
+  /** Soft delete: past exams keep their (immutable) versions. */
+  async remove(id: string, actor: Actor): Promise<{ ok: true }> {
+    const r = await this.prisma.question.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (r.count === 0) throw notFound();
+    await this.audit.log({
+      actorId: actor.auth.userId,
+      action: 'question.delete',
+      entity: 'question',
+      entityId: id,
+      ip: actor.ip,
+    });
+    return { ok: true };
+  }
+
+  // ───────────── queries ─────────────
+
+  async list(q: ListQuestionsQuery): Promise<Paginated<QuestionListItemDto>> {
+    const where: Prisma.Sql[] = [Prisma.sql`q."deleted_at" IS NULL`];
+    if (q.subjectId) where.push(Prisma.sql`q."subject_id" = ${q.subjectId}::uuid`);
+    if (q.sourceExamId) where.push(Prisma.sql`q."source_exam_id" = ${q.sourceExamId}::uuid`);
+    if (q.status) where.push(Prisma.sql`q."status" = ${q.status}::"QuestionStatus"`);
+    if (q.hasImage !== undefined) where.push(Prisma.sql`v."has_image" = ${q.hasImage}`);
+    if (q.hasExplanation !== undefined)
+      where.push(Prisma.sql`v."has_explanation" = ${q.hasExplanation}`);
+    if (q.from) where.push(Prisma.sql`q."updated_at" >= ${q.from}`);
+    if (q.to) where.push(Prisma.sql`q."updated_at" <= ${q.to}`);
+    if (q.tag) {
+      where.push(
+        Prisma.sql`EXISTS (SELECT 1 FROM "question_tags" t WHERE t."question_id" = q."id" AND t."tag" = ${q.tag}::citext)`,
+      );
+    }
+    const tsq = q.q ? toTsQuery(q.q) : null;
+    if (q.q && tsq) where.push(Prisma.sql`v."plain_text" @@ to_tsquery('simple', ${tsq})`);
+    else if (q.q) return { items: [], total: 0, page: q.page, pageSize: q.pageSize };
+
+    const col = q.sort === 'createdAt' ? Prisma.sql`q."created_at"` : Prisma.sql`q."updated_at"`;
+    const dir = q.order === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const rows = await this.prisma.$queryRaw<{ id: string; total: bigint }[]>`
+      SELECT q."id"::text AS id, count(*) OVER () AS total
+      FROM "questions" q
+      JOIN "question_versions" v ON v."id" = q."current_version_id"
+      WHERE ${Prisma.join(where, ' AND ')}
+      ORDER BY ${col} ${dir}, q."id" ${dir}
+      LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`;
+    const ids = rows.map((r) => r.id);
+    const total = rows.length ? Number(rows[0]!.total) : 0;
+    const found = await this.prisma.question.findMany({
+      where: { id: { in: ids } },
+      include: listInclude,
+    });
+    const byId = new Map(found.map((f) => [f.id, f]));
+    return {
+      items: ids.map((id) => this.toListItem(byId.get(id)!)),
+      total,
+      page: q.page,
+      pageSize: q.pageSize,
+    };
+  }
+
+  async get(id: string): Promise<QuestionDetailDto> {
+    const q = await this.prisma.question.findFirst({
+      where: { id, deletedAt: null },
+      include: listInclude,
+    });
+    if (!q?.currentVersion) throw notFound();
+    const versions = await this.prisma.questionVersion.findMany({
+      where: { questionId: id },
+      orderBy: { version: 'desc' },
+      select: { id: true, version: true, createdAt: true, createdBy: staffSelect },
+    });
+    return {
+      ...this.toListItem(q),
+      currentVersion: this.toVersion(q.currentVersion),
+      versions: versions.map((v) => ({
+        id: v.id,
+        version: v.version,
+        createdAt: v.createdAt.toISOString(),
+        createdBy: v.createdBy,
+      })),
+    };
+  }
+
+  async getVersion(id: string, version: number): Promise<QuestionVersionDto> {
+    const v = await this.prisma.questionVersion.findFirst({
+      where: { questionId: id, version, question: { deletedAt: null } },
+      include: { createdBy: staffSelect },
+    });
+    if (!v) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Version not found.');
+    return this.toVersion(v);
+  }
+
+  async tags(): Promise<{ tag: string; count: number }[]> {
+    const rows = await this.prisma.$queryRaw<{ tag: string; count: bigint }[]>`
+      SELECT t."tag"::text AS tag, count(*) AS count
+      FROM "question_tags" t JOIN "questions" q ON q."id" = t."question_id"
+      WHERE q."deleted_at" IS NULL
+      GROUP BY t."tag" ORDER BY count(*) DESC, t."tag" ASC LIMIT 500`;
+    return rows.map((r) => ({ tag: r.tag, count: Number(r.count) }));
+  }
+
+  private toVersion(v: VersionRow): QuestionVersionDto {
+    return {
+      id: v.id,
+      version: v.version,
+      createdAt: v.createdAt.toISOString(),
+      createdBy: v.createdBy,
+      stem: v.stem,
+      options: v.options as { label: string; body: unknown }[],
+      correctLabel: v.correctLabel,
+      explanation: v.explanation ?? null,
+    };
+  }
+
+  private toListItem(q: QuestionRow): QuestionListItemDto {
+    const v = q.currentVersion!;
+    return {
+      id: q.id,
+      subject: {
+        id: q.subject.id,
+        code: q.subject.code,
+        name: q.subject.name,
+        color: q.subject.color,
+      },
+      sourceExam: q.sourceExam
+        ? { id: q.sourceExam.id, name: q.sourceExam.name, year: q.sourceExam.year }
+        : null,
+      status: q.status,
+      difficulty: q.difficulty,
+      tags: q.tags.map((t) => t.tag).sort((a, b) => a.localeCompare(b, 'en')),
+      version: v.version,
+      stem: v.stem,
+      hasImage: v.hasImage,
+      hasExplanation: v.hasExplanation,
+      createdBy: q.createdBy,
+      createdAt: q.createdAt.toISOString(),
+      updatedAt: q.updatedAt.toISOString(),
+    };
+  }
+}

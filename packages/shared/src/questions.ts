@@ -1,0 +1,142 @@
+import { z } from 'zod';
+
+/** Question bank (A3/A5). Content docs are validated structurally by @imat/content on the server. */
+
+export const QUESTION_STATUSES = ['DRAFT', 'READY', 'ARCHIVED'] as const;
+export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
+
+export const OPTION_LABEL_VALUES = ['A', 'B', 'C', 'D', 'E'] as const;
+
+const contentDoc = z.unknown();
+const tagName = z.string().trim().min(1).max(40);
+
+export const questionInputSchema = z.object({
+  subjectId: z.string().uuid(),
+  sourceExamId: z.string().uuid().nullable().optional(),
+  status: z.enum(QUESTION_STATUSES).default('DRAFT'),
+  difficulty: z.number().int().min(1).max(5).nullable().optional(),
+  tags: z.array(tagName).max(20).default([]),
+  stem: contentDoc,
+  options: z
+    .array(z.object({ label: z.enum(OPTION_LABEL_VALUES), body: contentDoc }))
+    .length(5, 'Exactly 5 options (A–E) are required'),
+  correctLabel: z.enum(OPTION_LABEL_VALUES),
+  explanation: contentDoc.nullable().optional(),
+  /** Optimistic locking for updates: the version the editor started from. */
+  baseVersion: z.number().int().min(1).optional(),
+});
+export type QuestionInput = z.infer<typeof questionInputSchema>;
+
+export const QUESTION_SORT_FIELDS = ['updatedAt', 'createdAt'] as const;
+
+const boolParam = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === 'true'));
+
+export const listQuestionsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  q: z.string().trim().max(200).optional(),
+  subjectId: z.string().uuid().optional(),
+  sourceExamId: z.string().uuid().optional(),
+  tag: z.string().trim().max(40).optional(),
+  status: z.enum(QUESTION_STATUSES).optional(),
+  hasImage: boolParam,
+  hasExplanation: boolParam,
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  sort: z.enum(QUESTION_SORT_FIELDS).default('updatedAt'),
+  order: z.enum(['asc', 'desc']).default('desc'),
+});
+export type ListQuestionsQuery = z.infer<typeof listQuestionsQuerySchema>;
+
+export const subjectInputSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Z][A-Z0-9_]{1,31}$/, 'Code: 2–32 chars, A–Z, 0–9, underscore'),
+  name: z.string().trim().min(1).max(100),
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional(),
+});
+
+export const sourceExamInputSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  year: z.number().int().min(1990).max(2100).nullable().optional(),
+  notes: z.string().max(1000).nullable().optional(),
+});
+
+// ───────────── DTOs ─────────────
+
+export interface SubjectDto {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  color: string | null;
+  questionCount?: number;
+}
+
+export interface SourceExamDto {
+  id: string;
+  name: string;
+  year: number | null;
+  notes: string | null;
+  questionCount?: number;
+}
+
+export interface StaffRefDto {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface MediaDto {
+  id: string;
+  mime: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  url: string;
+}
+
+export interface QuestionListItemDto {
+  id: string;
+  subject: Pick<SubjectDto, 'id' | 'code' | 'name' | 'color'>;
+  sourceExam: Pick<SourceExamDto, 'id' | 'name' | 'year'> | null;
+  status: QuestionStatus;
+  difficulty: number | null;
+  tags: string[];
+  version: number;
+  stem: unknown;
+  hasImage: boolean;
+  hasExplanation: boolean;
+  createdBy: StaffRefDto;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuestionVersionSummaryDto {
+  id: string;
+  version: number;
+  createdAt: string;
+  createdBy: StaffRefDto;
+}
+
+export interface QuestionVersionDto extends QuestionVersionSummaryDto {
+  stem: unknown;
+  options: { label: string; body: unknown }[];
+  correctLabel: string;
+  explanation: unknown | null;
+}
+
+export interface QuestionDetailDto extends QuestionListItemDto {
+  currentVersion: QuestionVersionDto;
+  versions: QuestionVersionSummaryDto[];
+}
