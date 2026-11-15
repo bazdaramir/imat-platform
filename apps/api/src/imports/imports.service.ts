@@ -21,7 +21,12 @@ import { Queues } from '../queue/queue.module';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { apiError, AuthContext } from '../common/http';
-import { buildCredentialsXlsx, ImportFormatError, parseImportFile, RawImportRow } from './import-parser';
+import {
+  buildCredentialsXlsx,
+  ImportFormatError,
+  parseImportFile,
+  RawImportRow,
+} from './import-parser';
 
 interface Actor {
   auth: AuthContext;
@@ -62,7 +67,10 @@ export class ImportsService {
 
   // ───────────── validation ─────────────
 
-  private async validate(raw: RawImportRow[], generatePasswords: boolean): Promise<{
+  private async validate(
+    raw: RawImportRow[],
+    generatePasswords: boolean,
+  ): Promise<{
     rows: ValidatedRow[];
     newTags: string[];
   }> {
@@ -88,8 +96,10 @@ export class ImportsService {
 
       const username = normalizeUsername(v.username);
       if (!username) err('username', 'Username is required.');
-      else if (!isValidUsername(username)) err('username', 'Invalid username (3–32 chars: a–z, 0–9, . _ -).');
-      else if (seen.has(username)) err('username', `Duplicate username in file (first seen on row ${seen.get(username)}).`);
+      else if (!isValidUsername(username))
+        err('username', 'Invalid username (3–32 chars: a–z, 0–9, . _ -).');
+      else if (seen.has(username))
+        err('username', `Duplicate username in file (first seen on row ${seen.get(username)}).`);
       else if (existing.has(username)) err('username', 'Username already exists.');
       if (username && !seen.has(username)) seen.set(username, r.row);
 
@@ -111,7 +121,14 @@ export class ImportsService {
       if (region === 'INTL' || region === 'IR') homeRegion = region;
       else if (region) err('home_region', 'home_region must be IR or INTL.');
 
-      const tags = [...new Set(v.tags.split(';').map((t) => t.trim()).filter(Boolean))];
+      const tags = [
+        ...new Set(
+          v.tags
+            .split(';')
+            .map((t) => t.trim())
+            .filter(Boolean),
+        ),
+      ];
       tags.forEach((t) => allTagNames.add(t));
       if (tags.some((t) => t.length > 60)) err('tags', 'Tag names must be at most 60 characters.');
 
@@ -133,7 +150,9 @@ export class ImportsService {
 
     const known = new Set(
       (
-        await this.prisma.tag.findMany({ where: { name: { in: [...allTagNames], mode: 'insensitive' } } })
+        await this.prisma.tag.findMany({
+          where: { name: { in: [...allTagNames], mode: 'insensitive' } },
+        })
       ).map((t) => t.name.toLowerCase()),
     );
     const newTags = [...allTagNames].filter((t) => !known.has(t.toLowerCase()));
@@ -151,10 +170,12 @@ export class ImportsService {
     try {
       raw = await parseImportFile(file.buffer, file.filename);
     } catch (e) {
-      if (e instanceof ImportFormatError) throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, e.message);
+      if (e instanceof ImportFormatError)
+        throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, e.message);
       throw e;
     }
-    if (raw.length === 0) throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'The file has no data rows.');
+    if (raw.length === 0)
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'The file has no data rows.');
 
     const { rows, newTags } = await this.validate(raw, generatePasswords);
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
@@ -164,7 +185,13 @@ export class ImportsService {
     await this.storage.put(storageKey, file.buffer);
     const media = await this.prisma.media.upsert({
       where: { sha256 },
-      create: { sha256, mime: file.mimetype, bytes: file.buffer.length, storageKey, createdById: actor.auth.userId },
+      create: {
+        sha256,
+        mime: file.mimetype,
+        bytes: file.buffer.length,
+        storageKey,
+        createdById: actor.auth.userId,
+      },
       update: {},
     });
 
@@ -204,14 +231,22 @@ export class ImportsService {
     if (!job) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Import not found.');
     const report = job.report as unknown as StoredReport;
     if (report.rows.length === report.invalidRows) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'There are no valid rows to import.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'There are no valid rows to import.',
+      );
     }
     const updated = await this.prisma.importJob.updateMany({
       where: { id: jobId, status: 'PREVIEW' },
       data: { status: 'QUEUED' },
     });
     if (updated.count === 0) {
-      throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'This import was already confirmed.');
+      throw apiError(
+        HttpStatus.CONFLICT,
+        ErrorCodes.CONFLICT,
+        'This import was already confirmed.',
+      );
     }
     await this.queues.imports.add('import-users', { jobId }, { jobId });
     await this.audit.log({
@@ -233,7 +268,13 @@ export class ImportsService {
     });
     if (updated.count === 1) {
       await this.storage.delete((job.report as unknown as StoredReport).storageKey);
-      await this.audit.log({ actorId: actor.auth.userId, action: 'import.cancel', entity: 'import_job', entityId: jobId, ip: actor.ip });
+      await this.audit.log({
+        actorId: actor.auth.userId,
+        action: 'import.cancel',
+        entity: 'import_job',
+        entityId: jobId,
+        ip: actor.ip,
+      });
     }
     return this.toDto(jobId);
   }
@@ -252,16 +293,31 @@ export class ImportsService {
       const buf = await this.storage.get(report.storageKey);
       if (!buf) throw new Error('Uploaded file is no longer available.');
       // Re-validate at run time: usernames may have been taken since the preview.
-      const { rows } = await this.validate(await parseImportFile(buf, report.filename), report.generatePasswords);
+      const { rows } = await this.validate(
+        await parseImportFile(buf, report.filename),
+        report.generatePasswords,
+      );
 
-      const tagIds = await this.ensureTags(rows.filter((r) => r.preview.errors.length === 0).flatMap((r) => r.preview.tags));
+      const tagIds = await this.ensureTags(
+        rows.filter((r) => r.preview.errors.length === 0).flatMap((r) => r.preview.tags),
+      );
       const results: ImportResultRow[] = [];
-      const credentials: { firstName: string; lastName: string; username: string; password: string }[] = [];
+      const credentials: {
+        firstName: string;
+        lastName: string;
+        username: string;
+        password: string;
+      }[] = [];
 
       for (const r of rows) {
         const p = r.preview;
         if (p.errors.length > 0) {
-          results.push({ row: p.row, username: p.username, ok: false, message: p.errors.map((e) => e.message).join(' ') });
+          results.push({
+            row: p.row,
+            username: p.username,
+            ok: false,
+            message: p.errors.map((e) => e.message).join(' '),
+          });
           continue;
         }
         const generated = !r.password;
@@ -293,7 +349,13 @@ export class ImportsService {
             );
           });
           results.push({ row: p.row, username: p.username, ok: true });
-          if (generated) credentials.push({ firstName: p.firstName, lastName: p.lastName, username: p.username, password });
+          if (generated)
+            credentials.push({
+              firstName: p.firstName,
+              lastName: p.lastName,
+              username: p.username,
+              password,
+            });
         } catch (e) {
           const msg =
             e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002'
@@ -369,11 +431,20 @@ export class ImportsService {
   async takeCredentials(jobId: string, actor: Actor): Promise<Buffer> {
     const had = await this.redis.getdel(credKey(jobId));
     if (!had) {
-      throw apiError(HttpStatus.GONE, ErrorCodes.NOT_FOUND, 'Credentials were already downloaded or have expired.');
+      throw apiError(
+        HttpStatus.GONE,
+        ErrorCodes.NOT_FOUND,
+        'Credentials were already downloaded or have expired.',
+      );
     }
     const buf = await this.storage.get(credStorageKey(jobId));
     await this.storage.delete(credStorageKey(jobId));
-    if (!buf) throw apiError(HttpStatus.GONE, ErrorCodes.NOT_FOUND, 'Credentials file is no longer available.');
+    if (!buf)
+      throw apiError(
+        HttpStatus.GONE,
+        ErrorCodes.NOT_FOUND,
+        'Credentials file is no longer available.',
+      );
     await this.audit.log({
       actorId: actor.auth.userId,
       action: 'import.credentials_download',

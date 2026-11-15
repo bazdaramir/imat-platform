@@ -1,0 +1,41 @@
+import * as path from 'node:path';
+
+export const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:5173';
+export const CANDIDATE_URL = process.env.CANDIDATE_URL ?? 'http://localhost:5174';
+export const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'Demo12345';
+export const ADMIN_USER = process.env.E2E_ADMIN_USER ?? 'demo.admin';
+export const DESIGNER_USER = 'designer';
+export const CANDIDATE_USER = process.env.E2E_CANDIDATE_USER ?? 'cand1';
+
+export const AUTH_DIR = path.resolve(__dirname, '.auth');
+export const ADMIN_STATE = path.join(AUTH_DIR, 'admin.json');
+export const DESIGNER_STATE = path.join(AUTH_DIR, 'designer.json');
+export const CANDIDATE_STATE = path.join(AUTH_DIR, 'candidate.json');
+
+/** Persian (U+06F0–U+06F9) or Arabic-Indic (U+0660–U+0669) digits. */
+export const NON_LATIN_DIGITS = /[۰-۹٠-٩]/;
+
+export const ADMIN_PAGES = [
+  '/',
+  '/users',
+  '/users/new',
+  '/users/import',
+  '/admins',
+  '/tags',
+  '/audit',
+  '/settings',
+  '/question-bank',
+  '/exams',
+  '/results',
+  '/typography',
+  '/does-not-exist',
+];
+
+export const CANDIDATE_PAGES = [
+  '/',
+  '/results',
+  '/archive',
+  '/profile',
+  '/typography',
+  '/does-not-exist',
+];

@@ -48,9 +48,19 @@ export async function resetDb(ctx: TestCtx): Promise<void> {
 let hashCache: string | null = null;
 export async function createUser(
   ctx: TestCtx,
-  data: Partial<{ username: string; role: Role; status: 'ACTIVE' | 'DISABLED'; mustChangePassword: boolean; phone: string | null }> = {},
+  data: Partial<{
+    username: string;
+    role: Role;
+    status: 'ACTIVE' | 'DISABLED';
+    mustChangePassword: boolean;
+    phone: string | null;
+  }> = {},
 ) {
-  hashCache ??= await argon2.hash(PASSWORD, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2 });
+  hashCache ??= await argon2.hash(PASSWORD, {
+    type: argon2.argon2id,
+    memoryCost: 19456,
+    timeCost: 2,
+  });
   return ctx.prisma.user.create({
     data: {
       username: data.username ?? `user${Math.random().toString(36).slice(2, 8)}`,
@@ -76,7 +86,14 @@ export async function call(
   ctx: TestCtx,
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   url: string,
-  opts: { cookie?: string; bearer?: string; body?: unknown; csrf?: boolean; headers?: Record<string, string>; payload?: Buffer } = {},
+  opts: {
+    cookie?: string;
+    bearer?: string;
+    body?: unknown;
+    csrf?: boolean;
+    headers?: Record<string, string>;
+    payload?: Buffer;
+  } = {},
 ): Promise<Res> {
   const headers: Record<string, string> = { ...(opts.headers ?? {}) };
   if (opts.csrf !== false) headers['x-requested-with'] = 'XMLHttpRequest';
@@ -106,13 +123,22 @@ export function sessionCookie(res: Res): string {
   return sid.split(';')[0]!;
 }
 
-export async function login(ctx: TestCtx, username: string, app: 'admin' | 'candidate', password = PASSWORD) {
+export async function login(
+  ctx: TestCtx,
+  username: string,
+  app: 'admin' | 'candidate',
+  password = PASSWORD,
+) {
   const r = await call(ctx, 'POST', '/api/v1/auth/login', { body: { username, password, app } });
   if (r.status !== 200) throw new Error(`login failed ${r.status} ${JSON.stringify(r.body)}`);
   return sessionCookie(r);
 }
 
-export function multipart(filename: string, content: Buffer, contentType: string): { payload: Buffer; headers: Record<string, string> } {
+export function multipart(
+  filename: string,
+  content: Buffer,
+  contentType: string,
+): { payload: Buffer; headers: Record<string, string> } {
   const boundary = '----imat' + Math.random().toString(16).slice(2);
   const head = Buffer.from(
     `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${contentType}\r\n\r\n`,
@@ -124,7 +150,11 @@ export function multipart(filename: string, content: Buffer, contentType: string
   };
 }
 
-export async function waitFor<T>(fn: () => Promise<T>, ok: (v: T) => boolean, timeoutMs = 60_000): Promise<T> {
+export async function waitFor<T>(
+  fn: () => Promise<T>,
+  ok: (v: T) => boolean,
+  timeoutMs = 60_000,
+): Promise<T> {
   const start = Date.now();
   for (;;) {
     const v = await fn();

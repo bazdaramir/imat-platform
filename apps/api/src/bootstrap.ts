@@ -19,7 +19,11 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
         : {
             level: cfg.LOG_LEVEL,
             // Never log secrets (§3.7).
-            redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+            redact: [
+              'req.headers.cookie',
+              'req.headers.authorization',
+              'res.headers["set-cookie"]',
+            ],
           },
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
@@ -27,11 +31,17 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     bufferLogs: false,
   });
   await app.register(cookie as never);
-  await app.register(helmet as never, {
-    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
-    crossOriginResourcePolicy: { policy: 'same-origin' },
-  } as never);
-  await app.register(multipart as never, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } } as never);
+  await app.register(
+    helmet as never,
+    {
+      contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      crossOriginResourcePolicy: { policy: 'same-origin' },
+    } as never,
+  );
+  await app.register(
+    multipart as never,
+    { limits: { fileSize: 5 * 1024 * 1024, files: 1 } } as never,
+  );
   app.setGlobalPrefix('api/v1', { exclude: ['healthz', 'readyz', 'metrics'] });
   app.enableShutdownHooks();
   return app;

@@ -7,7 +7,8 @@ import * as path from 'node:path';
  */
 export default function setup(): void {
   const url =
-    process.env.TEST_DATABASE_URL ?? 'postgresql://imat:imat@localhost:5432/imat_test?schema=public';
+    process.env.TEST_DATABASE_URL ??
+    'postgresql://imat:imat@localhost:5432/imat_test?schema=public';
   if (!/imat_test|_test\b|test/.test(url)) {
     throw new Error(`Refusing to run integration tests against a non-test database: ${url}`);
   }

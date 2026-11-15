@@ -1,4 +1,15 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { ErrorCodes } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
@@ -30,13 +41,21 @@ export class ImportsController {
     @CurrentAuth() auth: AuthContext,
   ) {
     if (!req.isMultipart()) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Expected a multipart file upload.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'Expected a multipart file upload.',
+      );
     }
     const part = await req.file();
     if (!part) throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'No file uploaded.');
     const name = part.filename || 'upload.xlsx';
     if (!/\.(xlsx|csv)$/i.test(name)) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Only .xlsx and .csv files are supported.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'Only .xlsx and .csv files are supported.',
+      );
     }
     const buffer = await part.toBuffer();
     return this.imports.upload(
@@ -53,13 +72,21 @@ export class ImportsController {
 
   @Post(':id/confirm')
   @HttpCode(200)
-  confirm(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  confirm(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.imports.confirm(id, { auth, ip: clientIp(req) });
   }
 
   @Post(':id/cancel')
   @HttpCode(200)
-  cancel(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.imports.cancel(id, { auth, ip: clientIp(req) });
   }
 

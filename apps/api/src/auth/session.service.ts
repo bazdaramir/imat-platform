@@ -61,12 +61,20 @@ export class SessionService {
       const value = header.slice(7).trim();
       return value ? { value, viaBearer: true } : null;
     }
-    const cookie = (req as unknown as { cookies?: Record<string, string | undefined> }).cookies?.[SESSION_COOKIE];
+    const cookie = (req as unknown as { cookies?: Record<string, string | undefined> }).cookies?.[
+      SESSION_COOKIE
+    ];
     return cookie ? { value: cookie, viaBearer: false } : null;
   }
 
   async create(
-    user: { id: string; username: string; role: Role; status: UserStatus; mustChangePassword: boolean },
+    user: {
+      id: string;
+      username: string;
+      role: Role;
+      status: UserStatus;
+      mustChangePassword: boolean;
+    },
     meta: { ip?: string; userAgent?: string },
   ): Promise<{ token: string; sessionId: string; expiresAt: Date }> {
     const token = randomBytes(32).toString('base64url');
@@ -147,7 +155,11 @@ export class SessionService {
   /** Revokes every active session of a user (disable, password reset, explicit revoke). */
   async revokeAllForUser(userId: string, exceptSessionId?: string): Promise<number> {
     const active = await this.prisma.session.findMany({
-      where: { userId, revokedAt: null, ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}) },
+      where: {
+        userId,
+        revokedAt: null,
+        ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}),
+      },
       select: { id: true, tokenHash: true },
     });
     if (active.length === 0) return 0;

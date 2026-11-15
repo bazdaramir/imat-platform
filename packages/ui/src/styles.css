@@ -1,0 +1,40 @@
+@import './theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Strictly LTR everywhere (G1, §3.5). */
+    direction: ltr;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface-muted font-sans text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    /* Latin, lining digits — never locale digit shaping. */
+    font-variant-numeric: lining-nums;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-surface;
+  }
+  bdi,
+  .bdi {
+    unicode-bidi: isolate;
+  }
+}
+
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  /* Formulas are always LTR islands (Stage 2). */
+  .math {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface shadow-card;
+  }
+}

@@ -1,0 +1,36 @@
+import { Route, Routes } from 'react-router-dom';
+import { ForcedPasswordChangePage, NotFoundPage, RequireSession, TypographyCheck } from '@imat/ui';
+import { Brand, CandidateLayout } from './layout/CandidateLayout';
+import { CandidateLoginPage } from './pages/LoginPage';
+import { ArchivePage, MyExamsPage, ResultsPage } from './pages/EmptyPages';
+import { ProfilePage } from './pages/ProfilePage';
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<CandidateLoginPage />} />
+      <Route path="/typography" element={<TypographyCheck />} />
+      <Route
+        path="/change-password"
+        element={
+          <RequireSession>
+            <ForcedPasswordChangePage brand={<Brand />} />
+          </RequireSession>
+        }
+      />
+      <Route
+        element={
+          <RequireSession>
+            <CandidateLayout />
+          </RequireSession>
+        }
+      >
+        <Route index element={<MyExamsPage />} />
+        <Route path="results" element={<ResultsPage />} />
+        <Route path="archive" element={<ArchivePage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}

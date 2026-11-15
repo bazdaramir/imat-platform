@@ -37,7 +37,9 @@ describe('bulk import (acceptance 7)', () => {
     expect(prev.body.status).toBe('PREVIEW');
     expect(prev.body.total).toBe(200);
     expect(prev.body.invalidRows).toBe(5);
-    const badRows = prev.body.rows.filter((r: { errors: unknown[] }) => r.errors.length > 0).map((r: { row: number }) => r.row);
+    const badRows = prev.body.rows
+      .filter((r: { errors: unknown[] }) => r.errors.length > 0)
+      .map((r: { row: number }) => r.row);
     expect(badRows).toEqual(BAD_ROWS);
     const byRow = (n: number) => prev.body.rows.find((r: { row: number }) => r.row === n).errors[0];
     expect(byRow(11).field).toBe('phone');
@@ -48,9 +50,14 @@ describe('bulk import (acceptance 7)', () => {
     expect(prev.body.newTags.sort()).toEqual(['Installments', 'Intake 1405']);
     expect(await ctx.prisma.user.count()).toBe(2); // nothing imported yet
 
-    const conf = await call(ctx, 'POST', `/api/v1/admin/imports/${prev.body.id}/confirm`, { cookie: admin });
+    const conf = await call(ctx, 'POST', `/api/v1/admin/imports/${prev.body.id}/confirm`, {
+      cookie: admin,
+    });
     expect(conf.status).toBe(200);
-    expect((await call(ctx, 'POST', `/api/v1/admin/imports/${prev.body.id}/confirm`, { cookie: admin })).status).toBe(409);
+    expect(
+      (await call(ctx, 'POST', `/api/v1/admin/imports/${prev.body.id}/confirm`, { cookie: admin }))
+        .status,
+    ).toBe(409);
 
     const done = await waitFor(
       () => call(ctx, 'GET', `/api/v1/admin/imports/${prev.body.id}`, { cookie: admin }),
@@ -61,13 +68,19 @@ describe('bulk import (acceptance 7)', () => {
     expect(done.body.ok).toBe(195);
     expect(done.body.failed).toBe(5);
     expect(done.body.credentialsAvailable).toBe(true);
-    expect(await ctx.prisma.user.count({ where: { username: { startsWith: 'import.' } } })).toBe(195);
-    const intl = await ctx.prisma.user.count({ where: { username: { startsWith: 'import.' }, homeRegion: 'INTL' } });
+    expect(await ctx.prisma.user.count({ where: { username: { startsWith: 'import.' } } })).toBe(
+      195,
+    );
+    const intl = await ctx.prisma.user.count({
+      where: { username: { startsWith: 'import.' }, homeRegion: 'INTL' },
+    });
     expect(intl).toBe(4);
     const persianPhone = await ctx.prisma.user.findUnique({ where: { username: 'import.005' } });
     expect(persianPhone?.phoneE164).toBe('+989121000005');
 
-    const cred = await call(ctx, 'GET', `/api/v1/admin/imports/${prev.body.id}/credentials`, { cookie: admin });
+    const cred = await call(ctx, 'GET', `/api/v1/admin/imports/${prev.body.id}/credentials`, {
+      cookie: admin,
+    });
     expect(cred.status).toBe(200);
     expect(String(cred.headers['content-type'])).toContain('spreadsheetml');
     const wb = new ExcelJS.Workbook();
@@ -77,11 +90,22 @@ describe('bulk import (acceptance 7)', () => {
     const first = ws.getRow(2).values as string[];
     await login(ctx, String(first[3]), 'candidate', String(first[4]));
 
-    const again = await call(ctx, 'GET', `/api/v1/admin/imports/${prev.body.id}/credentials`, { cookie: admin });
+    const again = await call(ctx, 'GET', `/api/v1/admin/imports/${prev.body.id}/credentials`, {
+      cookie: admin,
+    });
     expect(again.status).toBe(410);
 
-    const actions = (await ctx.prisma.auditLog.findMany({ where: { entity: 'import_job' } })).map((a) => a.action);
-    expect(actions).toEqual(expect.arrayContaining(['import.upload', 'import.confirm', 'import.complete', 'import.credentials_download']));
+    const actions = (await ctx.prisma.auditLog.findMany({ where: { entity: 'import_job' } })).map(
+      (a) => a.action,
+    );
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'import.upload',
+        'import.confirm',
+        'import.complete',
+        'import.credentials_download',
+      ]),
+    );
   });
 
   it('accepts CSV and requires passwords when auto-generate is off', async () => {

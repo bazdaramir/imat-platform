@@ -1,0 +1,31 @@
+/*
+ * THEME TOKENS — the client's visual identity lives here.
+ * Values are space-separated RGB channels (used as rgb(var(--x) / alpha)).
+ * Replace these with the brand palette when the client supplies it.
+ */
+:root {
+  --brand-50: 238 242 255;
+  --brand-100: 224 231 255;
+  --brand-200: 199 210 254;
+  --brand-500: 99 102 241;
+  --brand-600: 79 70 229;
+  --brand-700: 67 56 202;
+  --brand-900: 30 27 75;
+
+  /* "Potato" accent */
+  --accent-100: 254 243 199;
+  --accent-500: 217 119 6;
+  --accent-700: 161 98 7;
+
+  --surface: 255 255 255;
+  --surface-muted: 248 250 252;
+  --surface-sunken: 241 245 249;
+  --ink: 15 23 42;
+  --ink-muted: 71 85 105;
+  --ink-faint: 148 163 184;
+  --line: 226 232 240;
+
+  --success: 22 163 74;
+  --warning: 202 138 4;
+  --danger: 220 38 38;
+}

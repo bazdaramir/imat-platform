@@ -68,7 +68,9 @@ export class AuthService {
       ? await this.passwords.verify(user.passwordHash, input.password)
       : await this.passwords.verifyDummy(input.password);
 
-    await this.prisma.loginAttempt.create({ data: { username, ip: meta.ip, success: ok && !!user } });
+    await this.prisma.loginAttempt.create({
+      data: { username, ip: meta.ip, success: ok && !!user },
+    });
 
     if (!user || !ok) {
       await this.registerFailure(username);
@@ -79,7 +81,11 @@ export class AuthService {
         diff: { username, app: input.app },
         ip: meta.ip,
       });
-      throw apiError(HttpStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS, 'Invalid username or password.');
+      throw apiError(
+        HttpStatus.UNAUTHORIZED,
+        ErrorCodes.INVALID_CREDENTIALS,
+        'Invalid username or password.',
+      );
     }
 
     await this.redis.del(failKey(username));
@@ -127,11 +133,20 @@ export class AuthService {
 
   async logout(auth: AuthContext, ip: string): Promise<void> {
     await this.sessions.revokeByHash(auth.tokenHash);
-    await this.audit.log({ actorId: auth.userId, action: 'auth.logout', entity: 'session', entityId: auth.sessionId, ip });
+    await this.audit.log({
+      actorId: auth.userId,
+      action: 'auth.logout',
+      entity: 'session',
+      entityId: auth.sessionId,
+      ip,
+    });
   }
 
   async me(auth: AuthContext): Promise<MeDto> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: auth.userId }, include: userInclude });
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: auth.userId },
+      include: userInclude,
+    });
     return { user: toUserDto(user, user.role), region: this.cfg.REGION };
   }
 
@@ -142,19 +157,36 @@ export class AuthService {
   ): Promise<MeDto> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: auth.userId } });
     if (!(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.INVALID_CREDENTIALS, 'Current password is incorrect.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.INVALID_CREDENTIALS,
+        'Current password is incorrect.',
+      );
     }
     if (input.currentPassword === input.newPassword) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'New password must differ from the current one.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'New password must differ from the current one.',
+      );
     }
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await this.passwords.hash(input.newPassword), mustChangePassword: false },
+      data: {
+        passwordHash: await this.passwords.hash(input.newPassword),
+        mustChangePassword: false,
+      },
     });
     // Other devices must sign in again; keep the current session.
     await this.sessions.revokeAllForUser(user.id, auth.sessionId);
     await this.sessions.invalidateUserCache(user.id);
-    await this.audit.log({ actorId: user.id, action: 'auth.change_password', entity: 'user', entityId: user.id, ip });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'auth.change_password',
+      entity: 'user',
+      entityId: user.id,
+      ip,
+    });
     return this.me(auth);
   }
 }

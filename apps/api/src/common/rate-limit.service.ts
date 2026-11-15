@@ -15,11 +15,10 @@ export class RateLimitService {
 
   async hit(key: string, limit: number, windowSec: number): Promise<HitResult> {
     const k = `rl:${key}`;
-    const [[, count], [, ttl]] = (await this.redis
-      .multi()
-      .incr(k)
-      .ttl(k)
-      .exec()) as [[null, number], [null, number]];
+    const [[, count], [, ttl]] = (await this.redis.multi().incr(k).ttl(k).exec()) as [
+      [null, number],
+      [null, number],
+    ];
     if (ttl < 0) await this.redis.expire(k, windowSec);
     return {
       allowed: count <= limit,

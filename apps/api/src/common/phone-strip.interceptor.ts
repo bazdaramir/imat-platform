@@ -30,7 +30,8 @@ export class PhoneStripInterceptor implements NestInterceptor {
       map((body) => {
         if (req.auth?.role === 'SUPER_ADMIN') return body;
         if (body === null || body === undefined || Buffer.isBuffer(body)) return body;
-        if (typeof body === 'object' && typeof (body as { pipe?: unknown }).pipe === 'function') return body;
+        if (typeof body === 'object' && typeof (body as { pipe?: unknown }).pipe === 'function')
+          return body;
         return stripPhones(body);
       }),
     );

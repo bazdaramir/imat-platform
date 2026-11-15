@@ -28,8 +28,10 @@ const HEADER_ALIASES: Record<string, (typeof IMPORT_COLUMNS)[number]> = {
   region: 'home_region',
 };
 
+const BOM_RE = new RegExp(`^${String.fromCharCode(0xfeff)}`);
+
 function canonicalHeader(h: string): (typeof IMPORT_COLUMNS)[number] | undefined {
-  return HEADER_ALIASES[h.replace(/^﻿/, '').trim().toLowerCase()];
+  return HEADER_ALIASES[h.replace(BOM_RE, '').trim().toLowerCase()];
 }
 
 function emptyValues(): RawImportRow['values'] {
@@ -42,7 +44,9 @@ export async function parseImportFile(buf: Buffer, filename: string): Promise<Ra
   const lower = filename.toLowerCase();
   const rows = lower.endsWith('.csv') ? parseCsv(buf) : await parseXlsx(buf);
   if (rows.length > MAX_IMPORT_ROWS) {
-    throw new ImportFormatError(`The file has ${rows.length} rows; the maximum is ${MAX_IMPORT_ROWS}.`);
+    throw new ImportFormatError(
+      `The file has ${rows.length} rows; the maximum is ${MAX_IMPORT_ROWS}.`,
+    );
   }
   return rows;
 }
@@ -119,7 +123,15 @@ export async function buildTemplateXlsx(): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('users');
   ws.addRow([...IMPORT_COLUMNS]);
-  ws.addRow(['Mani', 'Rostami', '09123456789', 'mani.rostami', '', 'Intake 1405;Installments', 'IR']);
+  ws.addRow([
+    'Mani',
+    'Rostami',
+    '09123456789',
+    'mani.rostami',
+    '',
+    'Intake 1405;Installments',
+    'IR',
+  ]);
   ws.getRow(1).font = { bold: true };
   ws.columns.forEach((c) => (c.width = 22));
   const help = wb.addWorksheet('instructions');
@@ -130,7 +142,11 @@ export async function buildTemplateXlsx(): Promise<Buffer> {
     ['phone', 'yes', 'Iranian (09…) or international (+39…). Persian digits are accepted.'],
     ['username', 'yes', '3–32 chars: a–z, 0–9, dot, dash, underscore. Case-insensitive.'],
     ['password', 'no', 'Min 8 chars. Leave empty and tick "auto-generate" to create passwords.'],
-    ['tags', 'no', 'Semicolon-separated, e.g. "Intake 1405;Installments". Missing tags are created.'],
+    [
+      'tags',
+      'no',
+      'Semicolon-separated, e.g. "Intake 1405;Installments". Missing tags are created.',
+    ],
     ['home_region', 'no', 'IR (default) or INTL for candidates abroad.'],
   ].forEach((r) => help.addRow(r));
   help.getRow(1).font = { bold: true };

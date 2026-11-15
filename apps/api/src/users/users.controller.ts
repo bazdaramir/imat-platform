@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import {
   bulkTagSchema,
   createUserSchema,
@@ -30,7 +41,11 @@ export class UsersController {
   }
 
   @Post()
-  create(@Body(zod(createUserSchema)) body: CreateUserInput, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  create(
+    @Body(zod(createUserSchema)) body: CreateUserInput,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.users.create(body, { auth, ip: clientIp(req) });
   }
 
@@ -47,7 +62,8 @@ export class UsersController {
   @Post('bulk-tags')
   @HttpCode(200)
   bulkTags(
-    @Body(zod(bulkTagSchema)) body: { userIds: string[]; tagIds: string[]; action: 'add' | 'remove' },
+    @Body(zod(bulkTagSchema))
+    body: { userIds: string[]; tagIds: string[]; action: 'add' | 'remove' },
     @CurrentAuth() auth: AuthContext,
     @Req() req: AppRequest,
   ) {
@@ -56,25 +72,41 @@ export class UsersController {
 
   @Post(':id/deactivate')
   @HttpCode(200)
-  deactivate(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  deactivate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.users.setStatus(id, 'DISABLED', { auth, ip: clientIp(req) });
   }
 
   @Post(':id/reactivate')
   @HttpCode(200)
-  reactivate(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  reactivate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.users.setStatus(id, 'ACTIVE', { auth, ip: clientIp(req) });
   }
 
   @Post(':id/reset-password')
   @HttpCode(200)
-  resetPassword(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  resetPassword(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.users.resetPassword(id, { auth, ip: clientIp(req) });
   }
 
   @Post(':id/revoke-sessions')
   @HttpCode(200)
-  revokeSessions(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  revokeSessions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.users.revokeSessions(id, { auth, ip: clientIp(req) });
   }
 }

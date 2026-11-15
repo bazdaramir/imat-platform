@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { createTagSchema, updateTagSchema } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
 import { AppRequest, AuthContext, clientIp } from '../common/http';
@@ -18,7 +28,11 @@ export class TagsController {
   }
 
   @Post()
-  create(@Body(zod(createTagSchema)) body: TagBody, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  create(
+    @Body(zod(createTagSchema)) body: TagBody,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.tags.create(body, { auth, ip: clientIp(req) });
   }
 
@@ -33,7 +47,11 @@ export class TagsController {
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentAuth() auth: AuthContext, @Req() req: AppRequest) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
     return this.tags.remove(id, { auth, ip: clientIp(req) });
   }
 }

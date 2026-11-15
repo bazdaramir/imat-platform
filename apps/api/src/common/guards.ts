@@ -3,12 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { ErrorCodes, type Role } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { SessionService } from '../auth/session.service';
-import {
-  ALLOW_PENDING_PASSWORD,
-  IS_PUBLIC,
-  ROLES_KEY,
-  SKIP_RATE_LIMIT,
-} from './decorators';
+import { ALLOW_PENDING_PASSWORD, IS_PUBLIC, ROLES_KEY, SKIP_RATE_LIMIT } from './decorators';
 import { apiError, AppRequest } from './http';
 import { RateLimitService } from './rate-limit.service';
 
@@ -78,7 +73,11 @@ export class RolesGuard implements CanActivate {
     if (!roles || roles.length === 0) return true;
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     if (!req.auth || !roles.includes(req.auth.role)) {
-      throw apiError(HttpStatus.FORBIDDEN, ErrorCodes.FORBIDDEN, 'You do not have access to this resource.');
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        ErrorCodes.FORBIDDEN,
+        'You do not have access to this resource.',
+      );
     }
     return true;
   }
@@ -100,11 +99,20 @@ export class GenericRateLimitGuard implements CanActivate {
     ]);
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     if (skip || !req.auth) return true;
-    const r = await this.limiter.hit(`gen:${req.auth.sessionId}`, this.cfg.RATE_LIMIT_GENERIC_PER_MIN, 60);
+    const r = await this.limiter.hit(
+      `gen:${req.auth.sessionId}`,
+      this.cfg.RATE_LIMIT_GENERIC_PER_MIN,
+      60,
+    );
     if (!r.allowed) {
-      throw apiError(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, 'Too many requests. Please slow down.', {
-        retryAfterSec: r.retryAfterSec,
-      });
+      throw apiError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        ErrorCodes.RATE_LIMITED,
+        'Too many requests. Please slow down.',
+        {
+          retryAfterSec: r.retryAfterSec,
+        },
+      );
     }
     return true;
   }

@@ -39,7 +39,8 @@ export class AuditService {
         action: input.action,
         entity: input.entity,
         entityId: input.entityId ?? null,
-        diff: input.diff === undefined ? Prisma.JsonNull : (scrub(input.diff) as Prisma.InputJsonValue),
+        diff:
+          input.diff === undefined ? Prisma.JsonNull : (scrub(input.diff) as Prisma.InputJsonValue),
         ip: input.ip ?? null,
       },
     });
@@ -58,7 +59,9 @@ export class AuditService {
       ...(q.actorId ? { actorId: q.actorId } : {}),
       ...(q.entity ? { entity: q.entity } : {}),
       ...(q.action ? { action: { contains: q.action, mode: 'insensitive' } } : {}),
-      ...(q.from || q.to ? { at: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
+      ...(q.from || q.to
+        ? { at: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } }
+        : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.auditLog.findMany({
@@ -66,7 +69,9 @@ export class AuditService {
         orderBy: { id: 'desc' },
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
-        include: { actor: { select: { id: true, username: true, firstName: true, lastName: true } } },
+        include: {
+          actor: { select: { id: true, username: true, firstName: true, lastName: true } },
+        },
       }),
       this.prisma.auditLog.count({ where }),
     ]);
@@ -88,7 +93,10 @@ export class AuditService {
   }
 
   async entities(): Promise<string[]> {
-    const rows = await this.prisma.auditLog.findMany({ distinct: ['entity'], select: { entity: true } });
+    const rows = await this.prisma.auditLog.findMany({
+      distinct: ['entity'],
+      select: { entity: true },
+    });
     return rows.map((r) => r.entity).sort();
   }
 }

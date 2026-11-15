@@ -14,3 +14,4 @@ e2e/.auth/
 .vite
 *.tsbuildinfo
 storage-test/
+.claude/

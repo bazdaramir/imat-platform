@@ -12,7 +12,8 @@ beforeEach(async () => {
   await resetDb(ctx);
 });
 
-const outbox = (entity = 'users') => ctx.prisma.syncOutbox.findMany({ where: { entity }, orderBy: { id: 'asc' } });
+const outbox = (entity = 'users') =>
+  ctx.prisma.syncOutbox.findMany({ where: { entity }, orderBy: { id: 'asc' } });
 
 describe('transactional outbox (acceptance 8)', () => {
   it('creating a user writes exactly one sync_outbox row', async () => {
@@ -35,7 +36,13 @@ describe('transactional outbox (acceptance 8)', () => {
     await expect(
       ctx.prisma.$transaction(async (tx) => {
         await tx.user.create({
-          data: { username: 'ghost', firstName: 'G', lastName: 'H', role: 'CANDIDATE', passwordHash: 'x' },
+          data: {
+            username: 'ghost',
+            firstName: 'G',
+            lastName: 'H',
+            role: 'CANDIDATE',
+            passwordHash: 'x',
+          },
         });
         expect(await tx.syncOutbox.count()).toBe(1); // visible inside the tx …
         throw new Error('rollback');
@@ -56,7 +63,13 @@ describe('transactional outbox (acceptance 8)', () => {
     await ctx.prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SET LOCAL app.sync_ingest = 'on'`);
       await tx.user.create({
-        data: { username: 'replica', firstName: 'R', lastName: 'P', role: 'CANDIDATE', passwordHash: 'x' },
+        data: {
+          username: 'replica',
+          firstName: 'R',
+          lastName: 'P',
+          role: 'CANDIDATE',
+          passwordHash: 'x',
+        },
       });
     });
     expect(await ctx.prisma.syncOutbox.count()).toBe(0);
@@ -69,18 +82,34 @@ describe('transactional outbox (acceptance 8)', () => {
 
     const r = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
-      body: { firstName: 'A', lastName: 'B', phone: '09121112233', username: 'apiuser', role: 'CANDIDATE', password: 'Secret123' },
+      body: {
+        firstName: 'A',
+        lastName: 'B',
+        phone: '09121112233',
+        username: 'apiuser',
+        role: 'CANDIDATE',
+        password: 'Secret123',
+      },
     });
     expect(r.status).toBe(201);
     const rows = await ctx.prisma.syncOutbox.findMany();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ entity: 'users', entityId: r.body.user.id });
 
-    const tag = (await call(ctx, 'POST', '/api/v1/admin/tags', { cookie: admin, body: { name: 'Debtor' } })).body;
-    await call(ctx, 'PATCH', `/api/v1/admin/users/${r.body.user.id}`, { cookie: admin, body: { tagIds: [tag.id] } });
+    const tag = (
+      await call(ctx, 'POST', '/api/v1/admin/tags', { cookie: admin, body: { name: 'Debtor' } })
+    ).body;
+    await call(ctx, 'PATCH', `/api/v1/admin/users/${r.body.user.id}`, {
+      cookie: admin,
+      body: { tagIds: [tag.id] },
+    });
     expect(await outbox('tags')).toHaveLength(1);
     expect(await outbox('user_tags')).toHaveLength(1);
     // Sessions/login attempts/audit are region-local and never replicated.
-    expect(await ctx.prisma.syncOutbox.count({ where: { entity: { in: ['sessions', 'audit_log', 'login_attempts'] } } })).toBe(0);
+    expect(
+      await ctx.prisma.syncOutbox.count({
+        where: { entity: { in: ['sessions', 'audit_log', 'login_attempts'] } },
+      }),
+    ).toBe(0);
   });
 });

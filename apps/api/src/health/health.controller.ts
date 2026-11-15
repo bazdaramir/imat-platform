@@ -47,7 +47,9 @@ export class HealthController {
       checks.redis = 'down';
     }
     const ok = Object.values(checks).every((v) => v === 'ok');
-    reply.status(ok ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE).send({ status: ok ? 'ok' : 'degraded', checks });
+    reply
+      .status(ok ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
+      .send({ status: ok ? 'ok' : 'degraded', checks });
   }
 
   /** Prometheus metrics — internal only (blocked by Nginx). */

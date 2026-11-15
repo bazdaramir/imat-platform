@@ -41,10 +41,21 @@ export class TagsService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const t = await tx.tag.create({
-          data: { name: input.name.trim(), color: input.color ?? null, description: input.description ?? null },
+          data: {
+            name: input.name.trim(),
+            color: input.color ?? null,
+            description: input.description ?? null,
+          },
         });
         await this.audit.log(
-          { actorId: actor.auth.userId, action: 'tag.create', entity: 'tag', entityId: t.id, diff: input, ip: actor.ip },
+          {
+            actorId: actor.auth.userId,
+            action: 'tag.create',
+            entity: 'tag',
+            entityId: t.id,
+            diff: input,
+            ip: actor.ip,
+          },
           tx,
         );
         return toTagDto(t, 0);
@@ -74,7 +85,10 @@ export class TagsService {
             action: 'tag.update',
             entity: 'tag',
             entityId: id,
-            diff: { from: { name: before.name, color: before.color, description: before.description }, to: input },
+            diff: {
+              from: { name: before.name, color: before.color, description: before.description },
+              to: input,
+            },
             ip: actor.ip,
           },
           tx,

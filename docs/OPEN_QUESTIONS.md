@@ -1,0 +1,29 @@
+# Open questions for the client
+
+Non-blocking unless marked **(blocking for Stage N)**. Current working assumption in brackets.
+
+## Branding & content
+
+1. **Brand name and domains.** What is `<brand>`? Which `.ir` registrar and which Iranian DNS provider? [placeholders `IMAT Mock`, `exam.example.com`]
+2. **Visual identity:** logo (SVG), brand colors, and the "Potato" mascot files for each slot (login, empty states, exam finished, results, 404, error). [neutral indigo/amber palette, no mascot] **(blocking for final polish)**
+3. **"Client 5-subject" template:** how many questions per subject (Logic & GK / Bio / Chem / Phys / Math)? Same 100 minutes and +1.5/−0.4/0? [9/23/15/7/6, 100 min]
+
+## Accounts
+
+4. Should candidates be forced to change the admin-given password on first login? [No for candidates, yes for staff — per-user checkbox available]
+5. Username convention for candidates (e.g. phone number, `firstname.lastname`, Telegram handle)? [free text, 3–32 chars `a–z 0–9 . _ -`]
+6. Can two candidates share a phone number (siblings)? [allowed]
+7. Session length: 12 h sliding is the default. Should candidates stay signed in longer (e.g. 7 days) on their own phones? [12 h]
+
+## Infrastructure (N3/N4/N6)
+
+8. Which Iranian data center (ArvanCloud, Asiatech, Afranet, ParsPack…)? Please confirm it **does not geo-block foreign IPs** (N6). **(blocking for deployment)**
+9. Who contracts the INTL VM and `.com` domain (must be an eligible party outside Iran)? **(blocking for Stage 6 only)**
+10. TLS certificates for `.ir` during national-internet mode: does the chosen provider offer certificates/renewal that work without international access? **(blocking for deployment)**
+11. Second backup location inside Iran (provider / bucket)? **(blocking for Stage 6 backups)**
+
+## Exams (later stages, collected early)
+
+12. Ranking ties: standard competition ranking (1-2-2-4) is planned. OK? [yes]
+13. Default `ranking_policy` per exam: `PUBLISH_ON_TIME_MERGE_LATER`. OK? [yes]
+14. Make-up exam default availability ("until end of Shahrivar"): fixed date per exam or a global default? [per exam]

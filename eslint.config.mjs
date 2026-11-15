@@ -10,12 +10,12 @@ import globals from 'globals';
  */
 const localeRules = [
   {
-    selector: "Literal[value=/^(fa|fa-IR|ar|ar-.*)$/]",
-    message: "Persian/Arabic locales are banned. Use formatters from @imat/shared (en-US / en-GB).",
+    selector: 'Literal[value=/^(fa|fa-IR|ar|ar-.*)$/]',
+    message: 'Persian/Arabic locales are banned. Use formatters from @imat/shared (en-US / en-GB).',
   },
   {
     selector:
-      "CallExpression[callee.property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString)$/][arguments.length=0]",
+      'CallExpression[callee.property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString)$/][arguments.length=0]',
     message: 'Bare toLocale*String() is banned. Use formatNumber/formatDateTime from @imat/shared.',
   },
 ];
@@ -38,12 +38,24 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: {
       'no-restricted-syntax': ['error', ...localeRules],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
   {
-    files: ['apps/admin/**/*.{ts,tsx}', 'apps/candidate/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: [
+      'apps/admin/**/*.{ts,tsx}',
+      'apps/candidate/**/*.{ts,tsx}',
+      'packages/ui/**/*.{ts,tsx}',
+    ],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

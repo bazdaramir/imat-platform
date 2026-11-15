@@ -64,19 +64,54 @@ const DEMO_TAGS = [
 ];
 
 const DEMO_CANDIDATES = [
-  { username: 'cand1', firstName: 'Mani', lastName: 'Rostami', phone: '+989121111111', tags: ['Intake 1405'] },
-  { username: 'cand2', firstName: 'Sara', lastName: 'Karimi', phone: '+989122222222', tags: ['Intake 1405', 'Installments'] },
-  { username: 'cand3', firstName: 'Reza', lastName: 'Ahmadi', phone: '+989123333333', tags: ['Intake 1405', 'Installments', 'Debtor'] },
+  {
+    username: 'cand1',
+    firstName: 'Mani',
+    lastName: 'Rostami',
+    phone: '+989121111111',
+    tags: ['Intake 1405'],
+  },
+  {
+    username: 'cand2',
+    firstName: 'Sara',
+    lastName: 'Karimi',
+    phone: '+989122222222',
+    tags: ['Intake 1405', 'Installments'],
+  },
+  {
+    username: 'cand3',
+    firstName: 'Reza',
+    lastName: 'Ahmadi',
+    phone: '+989123333333',
+    tags: ['Intake 1405', 'Installments', 'Debtor'],
+  },
   // Persian name fixture for the bidi/isolation tests (user-entered content).
-  { username: 'cand4', firstName: 'مانی', lastName: 'احمدی', phone: '+989124444444', tags: ['Intake 1405'] },
-  { username: 'cand5', firstName: 'Giulia', lastName: 'Bianchi', phone: '+393123456789', tags: [], homeRegion: 'INTL' as const },
+  {
+    username: 'cand4',
+    firstName: 'مانی',
+    lastName: 'احمدی',
+    phone: '+989124444444',
+    tags: ['Intake 1405'],
+  },
+  {
+    username: 'cand5',
+    firstName: 'Giulia',
+    lastName: 'Bianchi',
+    phone: '+393123456789',
+    tags: [],
+    homeRegion: 'INTL' as const,
+  },
 ];
 
 export async function seed(prisma: PrismaClient): Promise<void> {
   const cfg = env();
 
   for (const s of SUBJECTS) {
-    await prisma.subject.upsert({ where: { code: s.code }, create: s, update: { name: s.name, sortOrder: s.sortOrder } });
+    await prisma.subject.upsert({
+      where: { code: s.code },
+      create: s,
+      update: { name: s.name, sortOrder: s.sortOrder },
+    });
   }
   for (const t of TEMPLATES) {
     await prisma.examTemplate.upsert({
@@ -115,8 +150,20 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     tagIds.set(t.name, tag.id);
   }
   const demoStaff = [
-    { username: 'demo.admin', firstName: 'Demo', lastName: 'Admin', role: 'SUPER_ADMIN' as const, phone: '+989120000001' },
-    { username: 'designer', firstName: 'Demo', lastName: 'Designer', role: 'QUESTION_DESIGNER' as const, phone: '+989120000002' },
+    {
+      username: 'demo.admin',
+      firstName: 'Demo',
+      lastName: 'Admin',
+      role: 'SUPER_ADMIN' as const,
+      phone: '+989120000001',
+    },
+    {
+      username: 'designer',
+      firstName: 'Demo',
+      lastName: 'Designer',
+      role: 'QUESTION_DESIGNER' as const,
+      phone: '+989120000002',
+    },
   ];
   for (const s of demoStaff) {
     await prisma.user.upsert({
@@ -154,7 +201,9 @@ export async function seed(prisma: PrismaClient): Promise<void> {
       });
     }
   }
-  console.log('Seeded demo accounts: demo.admin, designer, cand1–cand5 (password: SEED_DEMO_PASSWORD).');
+  console.log(
+    'Seeded demo accounts: demo.admin, designer, cand1–cand5 (password: SEED_DEMO_PASSWORD).',
+  );
 }
 
 if (require.main === module) {

@@ -35,13 +35,20 @@ function findPhone(v: unknown, path = '$'): string | null {
 beforeAll(async () => {
   ctx = await startApp();
   await resetDb(ctx);
-  await createUser(ctx, { username: 'designer', role: 'QUESTION_DESIGNER', phone: '+989120000002' });
+  await createUser(ctx, {
+    username: 'designer',
+    role: 'QUESTION_DESIGNER',
+    phone: '+989120000002',
+  });
   await createUser(ctx, { username: 'boss', role: 'SUPER_ADMIN', phone: '+989120000001' });
   candidateId = (await createUser(ctx, { username: 'cand1' })).id;
   designer = await login(ctx, 'designer', 'admin');
   admin = await login(ctx, 'boss', 'admin');
   candidate = await login(ctx, 'cand1', 'candidate');
-  const t = await call(ctx, 'POST', '/api/v1/admin/tags', { cookie: admin, body: { name: 'Debtor' } });
+  const t = await call(ctx, 'POST', '/api/v1/admin/tags', {
+    cookie: admin,
+    body: { name: 'Debtor' },
+  });
   tagId = t.body.id;
 });
 afterAll(async () => {
@@ -51,7 +58,11 @@ afterAll(async () => {
 const ADMIN_ONLY: [string, string, unknown?][] = [
   ['GET', '/api/v1/admin/users'],
   ['GET', `/api/v1/admin/users/${NIL}`],
-  ['POST', '/api/v1/admin/users', { firstName: 'a', lastName: 'b', username: 'xx1', role: 'CANDIDATE', generatePassword: true }],
+  [
+    'POST',
+    '/api/v1/admin/users',
+    { firstName: 'a', lastName: 'b', username: 'xx1', role: 'CANDIDATE', generatePassword: true },
+  ],
   ['PATCH', `/api/v1/admin/users/${NIL}`, { firstName: 'x' }],
   ['POST', '/api/v1/admin/users/bulk-tags', { userIds: [NIL], tagIds: [NIL], action: 'add' }],
   ['POST', `/api/v1/admin/users/${NIL}/deactivate`],
@@ -87,9 +98,9 @@ describe('RBAC (acceptance 6)', () => {
     expect((await call(ctx, 'GET', '/api/v1/admin/users', { cookie: admin })).status).toBe(200);
     expect((await call(ctx, 'GET', '/api/v1/admin/tags', { cookie: admin })).status).toBe(200);
     expect((await call(ctx, 'GET', '/api/v1/admin/audit', { cookie: admin })).status).toBe(200);
-    expect((await call(ctx, 'GET', `/api/v1/admin/users/${candidateId}`, { cookie: admin })).body.phone).toBe(
-      '+989121234567',
-    );
+    expect(
+      (await call(ctx, 'GET', `/api/v1/admin/users/${candidateId}`, { cookie: admin })).body.phone,
+    ).toBe('+989121234567');
   });
 
   it('staff cannot use candidate endpoints', async () => {
@@ -100,7 +111,9 @@ describe('RBAC (acceptance 6)', () => {
   });
 
   it('designer can use the shared admin endpoints', async () => {
-    expect((await call(ctx, 'GET', '/api/v1/admin/dashboard', { cookie: designer })).status).toBe(200);
+    expect((await call(ctx, 'GET', '/api/v1/admin/dashboard', { cookie: designer })).status).toBe(
+      200,
+    );
   });
 });
 
@@ -119,14 +132,19 @@ describe('phone never reaches designers (contract)', () => {
   });
 
   it('admins do see phones (sanity check of the detector)', async () => {
-    const list = (await call(ctx, 'GET', '/api/v1/admin/users?scope=candidates', { cookie: admin })).body;
+    const list = (await call(ctx, 'GET', '/api/v1/admin/users?scope=candidates', { cookie: admin }))
+      .body;
     expect(findPhone(list)).not.toBeNull();
     void tagId;
   });
 
   it('stripPhones removes nested phone fields', () => {
     expect(
-      stripPhones({ a: 1, phone: 'x', nested: [{ phoneE164: 'y', ok: true, deep: { phone_e164: 'z' } }] }),
+      stripPhones({
+        a: 1,
+        phone: 'x',
+        nested: [{ phoneE164: 'y', ok: true, deep: { phone_e164: 'z' } }],
+      }),
     ).toEqual({ a: 1, nested: [{ ok: true, deep: {} }] });
   });
 });

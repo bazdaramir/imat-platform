@@ -79,12 +79,19 @@ export class UsersService {
     if (tagIds.length === 0) return;
     const n = await this.prisma.tag.count({ where: { id: { in: tagIds } } });
     if (n !== new Set(tagIds).size) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'One or more tags do not exist.');
+      throw apiError(
+        HttpStatus.BAD_REQUEST,
+        ErrorCodes.VALIDATION,
+        'One or more tags do not exist.',
+      );
     }
   }
 
   private async getOrThrow(id: string): Promise<UserWithTags> {
-    const u = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, include: userInclude });
+    const u = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      include: userInclude,
+    });
     if (!u) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'User not found.');
     return u;
   }
@@ -95,7 +102,11 @@ export class UsersService {
       where: { role: 'SUPER_ADMIN', status: 'ACTIVE', deletedAt: null, id: { not: user.id } },
     });
     if (others === 0) {
-      throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'At least one active Super Admin must remain.');
+      throw apiError(
+        HttpStatus.CONFLICT,
+        ErrorCodes.CONFLICT,
+        'At least one active Super Admin must remain.',
+      );
     }
   }
 
@@ -148,7 +159,12 @@ export class UsersService {
       }),
       this.prisma.user.count({ where }),
     ]);
-    return { items: rows.map((r) => toUserDto(r, viewer.role)), total, page: q.page, pageSize: q.pageSize };
+    return {
+      items: rows.map((r) => toUserDto(r, viewer.role)),
+      total,
+      page: q.page,
+      pageSize: q.pageSize,
+    };
   }
 
   async get(id: string, viewer: AuthContext): Promise<UserDto> {
@@ -159,7 +175,9 @@ export class UsersService {
     const [candidates, activeCandidates, admins, tags] = await this.prisma.$transaction([
       this.prisma.user.count({ where: { role: 'CANDIDATE', deletedAt: null } }),
       this.prisma.user.count({ where: { role: 'CANDIDATE', status: 'ACTIVE', deletedAt: null } }),
-      this.prisma.user.count({ where: { role: { in: ['SUPER_ADMIN', 'QUESTION_DESIGNER'] }, deletedAt: null } }),
+      this.prisma.user.count({
+        where: { role: { in: ['SUPER_ADMIN', 'QUESTION_DESIGNER'] }, deletedAt: null },
+      }),
       this.prisma.tag.count(),
     ]);
     return { candidates, activeCandidates, admins, tags };
@@ -167,7 +185,10 @@ export class UsersService {
 
   // ───────────── mutations ─────────────
 
-  async create(input: CreateUserInput, actor: Actor): Promise<{ user: UserDto; generatedPassword?: string }> {
+  async create(
+    input: CreateUserInput,
+    actor: Actor,
+  ): Promise<{ user: UserDto; generatedPassword?: string }> {
     const username = this.validateUsername(input.username);
     const phone = this.validatePhone(input.phone, input.role);
     await this.assertTagsExist(input.tagIds);
@@ -209,9 +230,14 @@ export class UsersService {
       };
     } catch (e) {
       if (isUniqueViolation(e)) {
-        throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'This username is already taken.', {
-          issues: [{ path: 'username', message: 'Already taken' }],
-        });
+        throw apiError(
+          HttpStatus.CONFLICT,
+          ErrorCodes.CONFLICT,
+          'This username is already taken.',
+          {
+            issues: [{ path: 'username', message: 'Already taken' }],
+          },
+        );
       }
       throw e;
     }
@@ -228,7 +254,11 @@ export class UsersService {
     const role = input.role ?? before.role;
     if (input.role && input.role !== before.role) {
       if (id === actor.auth.userId) {
-        throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'You cannot change your own role.');
+        throw apiError(
+          HttpStatus.CONFLICT,
+          ErrorCodes.CONFLICT,
+          'You cannot change your own role.',
+        );
       }
       if (before.role === 'SUPER_ADMIN') await this.assertNotLastSuperAdmin(before);
       data.role = input.role;
@@ -243,13 +273,21 @@ export class UsersService {
     }
     if (input.phone !== undefined || input.role !== undefined) {
       const phone =
-        input.phone !== undefined ? this.validatePhone(input.phone, role) : this.validatePhone(before.phoneE164, role);
+        input.phone !== undefined
+          ? this.validatePhone(input.phone, role)
+          : this.validatePhone(before.phoneE164, role);
       if (phone !== before.phoneE164) {
         data.phoneE164 = phone;
         diff.phone = { from: '[changed]', to: '[changed]' };
       }
     }
-    for (const f of ['firstName', 'lastName', 'notes', 'homeRegion', 'mustChangePassword'] as const) {
+    for (const f of [
+      'firstName',
+      'lastName',
+      'notes',
+      'homeRegion',
+      'mustChangePassword',
+    ] as const) {
       const v = input[f];
       if (v !== undefined && v !== before[f]) {
         (data as Record<string, unknown>)[f] = v;
@@ -302,9 +340,14 @@ export class UsersService {
       return toUserDto(user, actor.auth.role);
     } catch (e) {
       if (isUniqueViolation(e)) {
-        throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'This username is already taken.', {
-          issues: [{ path: 'username', message: 'Already taken' }],
-        });
+        throw apiError(
+          HttpStatus.CONFLICT,
+          ErrorCodes.CONFLICT,
+          'This username is already taken.',
+          {
+            issues: [{ path: 'username', message: 'Already taken' }],
+          },
+        );
       }
       throw e;
     }
@@ -314,7 +357,11 @@ export class UsersService {
     const before = await this.getOrThrow(id);
     if (status === 'DISABLED') {
       if (id === actor.auth.userId) {
-        throw apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, 'You cannot deactivate your own account.');
+        throw apiError(
+          HttpStatus.CONFLICT,
+          ErrorCodes.CONFLICT,
+          'You cannot deactivate your own account.',
+        );
       }
       await this.assertNotLastSuperAdmin(before);
     }
@@ -344,16 +391,28 @@ export class UsersService {
     const user = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id },
-        data: { passwordHash: await this.passwords.hash(password), mustChangePassword: defaultMustChange(before.role) },
+        data: {
+          passwordHash: await this.passwords.hash(password),
+          mustChangePassword: defaultMustChange(before.role),
+        },
         include: userInclude,
       });
       await this.audit.log(
-        { actorId: actor.auth.userId, action: 'user.reset_password', entity: 'user', entityId: id, ip: actor.ip },
+        {
+          actorId: actor.auth.userId,
+          action: 'user.reset_password',
+          entity: 'user',
+          entityId: id,
+          ip: actor.ip,
+        },
         tx,
       );
       return u;
     });
-    await this.sessions.revokeAllForUser(id, id === actor.auth.userId ? actor.auth.sessionId : undefined);
+    await this.sessions.revokeAllForUser(
+      id,
+      id === actor.auth.userId ? actor.auth.sessionId : undefined,
+    );
     return { password, user: toUserDto(user, actor.auth.role) };
   }
 
@@ -394,7 +453,9 @@ export class UsersService {
         });
         n = r.count;
       } else {
-        const r = await tx.userTag.deleteMany({ where: { userId: { in: ids }, tagId: { in: input.tagIds } } });
+        const r = await tx.userTag.deleteMany({
+          where: { userId: { in: ids }, tagId: { in: input.tagIds } },
+        });
         n = r.count;
       }
       await this.audit.log(

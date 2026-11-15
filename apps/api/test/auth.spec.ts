@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { call, createUser, login, PASSWORD, resetDb, sessionCookie, startApp, TestCtx } from './helpers';
+import {
+  call,
+  createUser,
+  login,
+  PASSWORD,
+  resetDb,
+  sessionCookie,
+  startApp,
+  TestCtx,
+} from './helpers';
 
 let ctx: TestCtx;
 beforeAll(async () => {
@@ -12,8 +21,12 @@ beforeEach(async () => {
   await resetDb(ctx);
 });
 
-const loginReq = (username: string, password: string, app: 'admin' | 'candidate', extra: object = {}) =>
-  call(ctx, 'POST', '/api/v1/auth/login', { body: { username, password, app, ...extra } });
+const loginReq = (
+  username: string,
+  password: string,
+  app: 'admin' | 'candidate',
+  extra: object = {},
+) => call(ctx, 'POST', '/api/v1/auth/login', { body: { username, password, app, ...extra } });
 
 describe('login', () => {
   it('sets an HttpOnly SameSite=Lax sid cookie and stores only the token hash', async () => {
@@ -75,12 +88,15 @@ describe('login', () => {
     expect(locked.status).toBe(429);
     expect(locked.body.code).toBe('LOCKED_OUT');
     expect(locked.body.retryAfterSec).toBeGreaterThan(240);
-    expect(await ctx.prisma.loginAttempt.count({ where: { username: 'cand1', success: false } })).toBe(5);
+    expect(
+      await ctx.prisma.loginAttempt.count({ where: { username: 'cand1', success: false } }),
+    ).toBe(5);
   });
 
   it('rate-limits per username (5/min)', async () => {
     await createUser(ctx, { username: 'cand1' });
-    for (let i = 0; i < 5; i++) expect((await loginReq('cand1', PASSWORD, 'candidate')).status).toBe(200);
+    for (let i = 0; i < 5; i++)
+      expect((await loginReq('cand1', PASSWORD, 'candidate')).status).toBe(200);
     const r = await loginReq('cand1', PASSWORD, 'candidate');
     expect(r.status).toBe(429);
     expect(r.body.code).toBe('RATE_LIMITED');
@@ -93,7 +109,9 @@ describe('login', () => {
     const candCookie = await login(ctx, 'cand1', 'candidate');
     expect((await call(ctx, 'GET', '/api/v1/me/exams', { cookie: candCookie })).status).toBe(200);
 
-    const d = await call(ctx, 'POST', `/api/v1/admin/users/${cand.id}/deactivate`, { cookie: admin });
+    const d = await call(ctx, 'POST', `/api/v1/admin/users/${cand.id}/deactivate`, {
+      cookie: admin,
+    });
     expect(d.status).toBe(200);
     expect(d.body.status).toBe('DISABLED');
 
