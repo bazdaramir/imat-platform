@@ -37,4 +37,50 @@
   .card {
     @apply rounded-xl border border-line bg-surface shadow-card;
   }
+
+  /* ── Question content (rendered by @imat/content) ── */
+  .rich-content {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .rich-content p {
+    margin: 0 0 0.6em;
+  }
+  .rich-content p:last-child,
+  .rich-content-inline p {
+    margin-bottom: 0;
+  }
+  .rich-content .math-block {
+    @apply my-2 overflow-x-auto overflow-y-hidden py-1;
+  }
+  .rich-content .content-image {
+    @apply my-3;
+  }
+  .rich-content .content-image img {
+    @apply mx-auto block h-auto max-w-full rounded-md;
+  }
+  .rich-content-compact .content-image,
+  .rich-content-compact .math-block {
+    @apply my-1;
+  }
+  .rich-content-compact .content-image img {
+    @apply mx-0 max-h-24 w-auto;
+  }
+  .math-error {
+    @apply rounded bg-danger/10 px-1 font-mono text-danger;
+  }
+
+  /* ── Tiptap editor ── */
+  .prose-editor p {
+    margin: 0 0 0.5em;
+  }
+  .prose-editor p:last-child {
+    margin-bottom: 0;
+  }
+  .prose-editor p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-left h-0 text-ink-faint;
+  }
 }

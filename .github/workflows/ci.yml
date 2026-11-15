@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @imat/shared build
+      - run: pnpm build:libs
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @imat/shared build
+      - run: pnpm build:libs
       - run: pnpm test:api
 
   e2e:

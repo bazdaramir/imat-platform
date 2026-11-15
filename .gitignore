@@ -16,3 +16,4 @@ e2e/.auth/
 *.tsbuildinfo
 apps/api/storage-test/
 .claude/
+apps/admin/public/mathlive/

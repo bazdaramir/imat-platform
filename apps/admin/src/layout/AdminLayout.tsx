@@ -41,7 +41,7 @@ const SUPER: Role[] = ['SUPER_ADMIN'];
 
 export const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, roles: ALL },
-  { to: '/question-bank', label: 'nav.questionBank', icon: BookOpenCheck, roles: ALL, stage: 2 },
+  { to: '/question-bank', label: 'nav.questionBank', icon: BookOpenCheck, roles: ALL },
   { to: '/exams', label: 'nav.exams', icon: ClipboardList, roles: ALL, stage: 3 },
   { to: '/results', label: 'nav.results', icon: BarChart3, roles: ALL, stage: 5 },
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },

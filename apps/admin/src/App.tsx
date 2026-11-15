@@ -20,6 +20,9 @@ import { ImportPage } from './pages/ImportPage';
 import { TagsPage } from './pages/TagsPage';
 import { AuditPage } from './pages/AuditPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { QuestionBankPage } from './questions/QuestionBankPage';
+import { QuestionEditorPage } from './questions/QuestionEditorPage';
+import { CatalogPage } from './questions/CatalogPage';
 
 function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const me = useMe();
@@ -60,10 +63,10 @@ export function App() {
         }
       >
         <Route index element={<DashboardPage />} />
-        <Route
-          path="question-bank"
-          element={<ComingSoon title={t('nav.questionBank')} stage={2} />}
-        />
+        <Route path="question-bank" element={<QuestionBankPage />} />
+        <Route path="question-bank/new" element={<QuestionEditorPage />} />
+        <Route path="question-bank/catalog" element={<CatalogPage />} />
+        <Route path="question-bank/:id" element={<QuestionEditorPage />} />
         <Route path="exams" element={<ComingSoon title={t('nav.exams')} stage={3} />} />
         <Route path="results" element={<ComingSoon title={t('nav.results')} stage={5} />} />
         <Route

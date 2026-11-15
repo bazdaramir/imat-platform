@@ -12,4 +12,4 @@ COPY packages/ui/package.json packages/ui/
 COPY packages/content/package.json packages/content/
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm --filter @imat/shared build && pnpm --filter @imat/api build
+RUN pnpm build:libs && pnpm --filter @imat/api build

@@ -7,18 +7,19 @@
   },
   "scripts": {
     "dev:infra": "docker compose up -d postgres redis",
-    "dev": "pnpm --filter @imat/shared build && dotenv -e .env -- pnpm -r --parallel --filter ./apps/* dev",
+    "dev": "pnpm build:libs && dotenv -e .env -- pnpm -r --parallel --filter ./apps/* dev",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm --filter @imat/shared build && pnpm -r typecheck",
-    "test": "pnpm --filter @imat/shared build && pnpm -r --workspace-concurrency=1 test",
+    "typecheck": "pnpm build:libs && pnpm -r typecheck",
+    "test": "pnpm build:libs && pnpm -r --workspace-concurrency=1 test",
     "test:unit": "pnpm --filter @imat/shared --filter @imat/ui --filter @imat/content test",
     "test:api": "pnpm --filter @imat/api test",
     "e2e": "playwright test",
     "db:migrate": "dotenv -e .env -- pnpm --filter @imat/api prisma:deploy",
-    "db:seed": "pnpm --filter @imat/shared build && dotenv -e .env -- pnpm --filter @imat/api seed:dev"
+    "db:seed": "pnpm build:libs && dotenv -e .env -- pnpm --filter @imat/api seed:dev",
+    "build:libs": "pnpm --filter @imat/shared --filter @imat/content build"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",

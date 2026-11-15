@@ -7,10 +7,12 @@ COPY apps/admin/package.json apps/admin/
 COPY apps/candidate/package.json apps/candidate/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
+COPY packages/content/package.json packages/content/
 RUN pnpm install --frozen-lockfile --filter @imat/admin... --filter @imat/candidate...
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/ui packages/ui
+COPY packages/content packages/content
 COPY apps/admin apps/admin
 COPY apps/candidate apps/candidate
 RUN pnpm --filter @imat/admin build && pnpm --filter @imat/candidate build
