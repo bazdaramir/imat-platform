@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { request } from '@playwright/test';
+import { apiContext, saveState } from './api-context';
 import {
   ADMIN_STATE,
   ADMIN_URL,
@@ -15,15 +15,12 @@ import {
 
 /** Signs in once per role and stores the session cookie (keeps us under the 5/min login limit). */
 async function signIn(baseURL: string, username: string, app: 'admin' | 'candidate', file: string) {
-  const ctx = await request.newContext({
-    baseURL,
-    extraHTTPHeaders: { 'X-Requested-With': 'XMLHttpRequest' },
-  });
+  const { ctx, cookieDomain } = await apiContext(baseURL);
   const r = await ctx.post('/api/v1/auth/login', {
     data: { username, password: DEMO_PASSWORD, app },
   });
   if (!r.ok()) throw new Error(`E2E login for ${username} failed: ${r.status()} ${await r.text()}`);
-  await ctx.storageState({ path: file });
+  await saveState(ctx, cookieDomain, file);
   await ctx.dispose();
 }
 

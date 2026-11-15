@@ -1,4 +1,5 @@
-import { expect, request, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { apiContext } from './api-context';
 import { ADMIN_STATE, ADMIN_URL, CANDIDATE_URL, DEMO_PASSWORD, DESIGNER_STATE } from './env';
 
 test('acceptance 5: a candidate cannot sign in to the admin panel', async ({ page }) => {
@@ -19,11 +20,7 @@ test('acceptance 5: staff cannot sign in to the candidate site', async ({ page }
 });
 
 test('acceptance 5: forced password change on first login', async ({ page }) => {
-  const admin = await request.newContext({
-    baseURL: ADMIN_URL,
-    storageState: ADMIN_STATE,
-    extraHTTPHeaders: { 'X-Requested-With': 'XMLHttpRequest' },
-  });
+  const { ctx: admin } = await apiContext(ADMIN_URL, ADMIN_STATE);
   const username = `e2e.${Date.now().toString(36)}`;
   const created = await admin.post('/api/v1/admin/users', {
     data: {
@@ -71,8 +68,8 @@ test.describe('designer', () => {
     }
     await page.goto(`${ADMIN_URL}/users`);
     await expect(page.getByText('No access')).toBeVisible();
-    const res = await page.request.get(`${ADMIN_URL}/api/v1/admin/users`);
-    expect(res.status()).toBe(403);
+    const status = await page.evaluate(async () => (await fetch('/api/v1/admin/users')).status);
+    expect(status).toBe(403);
   });
 });
 

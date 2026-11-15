@@ -78,6 +78,7 @@ services:
 
   api:
     image: imat-api:latest
+    pull_policy: never
     restart: unless-stopped
     environment:
       <<: *api-env
@@ -103,6 +104,7 @@ services:
 
   worker:
     image: imat-api:latest
+    pull_policy: never
     restart: unless-stopped
     environment:
       <<: *api-env

@@ -5,7 +5,8 @@ coverage
 .env.*
 !.env.example
 !.env.ci
-storage/
+/storage/
+apps/api/storage/
 playwright-report/
 test-results/
 e2e/.auth/
@@ -13,5 +14,5 @@ e2e/.auth/
 .DS_Store
 .vite
 *.tsbuildinfo
-storage-test/
+apps/api/storage-test/
 .claude/
