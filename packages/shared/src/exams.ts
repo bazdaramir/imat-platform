@@ -215,6 +215,18 @@ export const examAccessSchema = z.object({
 });
 export type ExamAccessInput = z.infer<typeof examAccessSchema>;
 
+export const regionOverrideSchema = z.object({
+  region: z.enum(['IR', 'INTL']),
+  windowEnd: iso,
+  reason: z.string().trim().min(3, 'A reason is required').max(300),
+});
+export type RegionOverrideInput = z.infer<typeof regionOverrideSchema>;
+
+export const extraTimeSchema = z.object({
+  minutes: z.number().int().min(1).max(240),
+  reason: z.string().trim().min(3, 'A reason is required').max(300),
+});
+
 export const makeupCreateSchema = z.object({
   title: title.optional(),
   windowStart: iso,
@@ -298,6 +310,10 @@ export interface ExamDetailDto extends ExamListItemDto {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   excludeParentParticipants: boolean;
+  /** Extra time for one region after an outage (CR6). The latest end over all regions decides the results release. */
+  regionOverrides: { region: Region; windowEnd: string; reason: string }[];
+  /** null = single region; otherwise is the exam fully copied to INTL? */
+  syncedToIntl: boolean | null;
   sections: ExamSectionDto[];
   rules: ExamAccessRuleDto[];
   parent: { id: string; title: string } | null;

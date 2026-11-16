@@ -45,6 +45,8 @@ export interface ReportCardDto {
   sections: SectionResultDto[];
   /** Only for ranked exams, once released. */
   rank: RankDto | null;
+  /** The exam is ranked and released, but this candidate's rank has not been merged in yet. */
+  rankPending: boolean;
   /** Average / best score of all participants who finished. */
   average: number | null;
   highest: number | null;

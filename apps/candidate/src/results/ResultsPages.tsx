@@ -213,6 +213,11 @@ export function ReportCardPage() {
             </p>
             <p className="tabular text-lg font-semibold">{c.participants}</p>
           </div>
+          {c.rankPending ? (
+            <p className="text-sm text-ink-muted sm:col-span-3" data-testid="rank-pending">
+              {t('results.rankPending')}
+            </p>
+          ) : null}
           {c.rank ? (
             <p className="tabular text-sm text-ink-muted sm:col-span-3">
               {t('results.percentile', { n: formatNumber(c.rank.percentile, 1) })}

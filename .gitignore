@@ -18,3 +18,4 @@ apps/api/storage-test/
 .claude/
 apps/admin/public/mathlive/
 loadtest/out/
+backups/

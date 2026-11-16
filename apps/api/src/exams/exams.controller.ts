@@ -18,12 +18,15 @@ import {
   examCreateSchema,
   examSettingsSchema,
   examStructureSchema,
+  extraTimeSchema,
+  regionOverrideSchema,
   listExamsQuerySchema,
   makeupCreateSchema,
   type ExamAccessInput,
   type ExamCreateInput,
   type ExamSettingsInput,
   type ExamStructureInput,
+  type RegionOverrideInput,
   type ListExamsQuery,
 } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
@@ -123,6 +126,49 @@ export class ExamsController {
     @Req() req: AppRequest,
   ) {
     return this.exams.publish(id, { auth, ip: clientIp(req) });
+  }
+
+  /** CR6: more time for one region after an outage (also moves the results release). */
+  @Post('exams/:id/region-overrides')
+  @HttpCode(200)
+  @Roles('SUPER_ADMIN')
+  setOverride(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(zod(regionOverrideSchema)) body: RegionOverrideInput,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.exams.setRegionOverride(id, body, { auth, ip: clientIp(req) });
+  }
+
+  @Delete('exams/:id/region-overrides/:region')
+  @Roles('SUPER_ADMIN')
+  clearOverride(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('region') region: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.exams.clearRegionOverride(id, region === 'INTL' ? 'INTL' : 'IR', {
+      auth,
+      ip: clientIp(req),
+    });
+  }
+
+  /** CR6: extra minutes for one candidate (audited). */
+  @Post('attempts/:attemptId/extra-time')
+  @HttpCode(200)
+  @Roles('SUPER_ADMIN')
+  extraTime(
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Body(zod(extraTimeSchema)) body: { minutes: number; reason: string },
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.exams.grantExtraTime(attemptId, body.minutes, body.reason, {
+      auth,
+      ip: clientIp(req),
+    });
   }
 
   @Post('exams/:id/unpublish')

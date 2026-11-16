@@ -17,6 +17,7 @@
     "test:unit": "pnpm --filter @imat/shared --filter @imat/ui --filter @imat/content test",
     "test:api": "pnpm --filter @imat/api test",
     "e2e": "playwright test",
+    "ops": "pnpm --filter @imat/api ops",
     "db:migrate": "dotenv -e .env -- pnpm --filter @imat/api prisma:deploy",
     "db:seed": "pnpm build:libs && dotenv -e .env -- pnpm --filter @imat/api seed:dev",
     "build:libs": "pnpm --filter @imat/shared --filter @imat/content build"

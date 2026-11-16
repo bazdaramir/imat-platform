@@ -31,6 +31,7 @@ const examSelect = {
   accessMode: true,
   parentExamId: true,
   accessRules: { select: { tagId: true, userId: true } },
+  regionOverrides: { select: { region: true, windowEndOverride: true } },
   _count: { select: { questions: true } },
 } satisfies Prisma.ExamSelect;
 
@@ -92,7 +93,10 @@ export class CandidateExamsService {
     };
   }
 
-  private toDto(e: Row, user: AccessUser, now: Date): CandidateExamDto | null {
+  private toDto(row: Row, user: AccessUser, now: Date): CandidateExamDto | null {
+    // CR6: after an outage one region may be given more time; everyone sees their own region's end.
+    const ov = row.regionOverrides.find((o) => o.region === this.cfg.REGION)?.windowEndOverride;
+    const e = { ...row, windowEnd: ov && ov > row.windowEnd ? ov : row.windowEnd };
     const status = effectiveExamStatus(e, now);
     const decision = evaluateAccess(
       { kind: e.kind, accessMode: e.accessMode, rules: e.accessRules, status },

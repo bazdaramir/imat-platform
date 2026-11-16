@@ -42,8 +42,12 @@ export class ResultsAdminController {
   /** Manual release, or recompute ranking and statistics. */
   @Post('exams/:id/results/publish')
   @HttpCode(200)
-  async publish(@Param('id', ParseUUIDPipe) id: string) {
-    await this.results.adminPublish(id);
+  async publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { force?: boolean } | undefined,
+  ) {
+    // force = "treat the ranking as final now" (WAIT_FOR_ALL_REGIONS, §7)
+    await this.results.adminPublish(id, body?.force === true);
     return this.results.adminResults(id, { page: 1, pageSize: 50 });
   }
 

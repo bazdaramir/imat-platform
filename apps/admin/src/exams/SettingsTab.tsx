@@ -28,10 +28,12 @@ import {
   Select,
   t,
   Textarea,
+  useMe,
   useToast,
   type MessageKey,
 } from '@imat/ui';
 import { examKey, TIME_ZONES } from './common';
+import { RegionsCard } from './RegionsCard';
 
 interface Form {
   title: string;
@@ -124,6 +126,7 @@ const LATE = new Set([
 export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
   const qc = useQueryClient();
   const toast = useToast();
+  const isSuper = useMe().data?.user.role === 'SUPER_ADMIN';
   const [f, setF] = useState<Form>(() => toForm(exam));
   useEffect(() => setF(toForm(exam)), [exam]);
   const up = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -497,6 +500,8 @@ export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
           )}
         </Field>
       </Card>
+
+      {isSuper ? <RegionsCard exam={exam} /> : null}
 
       {save.error && save.error.issues.length === 0 ? (
         <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">

@@ -297,8 +297,18 @@ export class AttemptsService {
       }
       const row = await this.prisma.exam.findUniqueOrThrow({
         where: { id: examId },
-        select: { durationMinutes: true, windowEnd: true },
+        select: {
+          durationMinutes: true,
+          windowEnd: true,
+          regionOverrides: {
+            where: { region: this.cfg.REGION },
+            select: { windowEndOverride: true },
+          },
+        },
       });
+      // CR6: a region that was given more time after an outage has a later end.
+      const regionEnd = row.regionOverrides[0]?.windowEndOverride;
+      const windowEnd = regionEnd && regionEnd > row.windowEnd ? regionEnd : row.windowEnd;
       const now = new Date();
       // UNIQUE(exam_id, user_id): a second tab/device racing us simply resumes the same attempt.
       const created = await this.prisma.attempt.createMany({
@@ -308,7 +318,7 @@ export class AttemptsService {
             userId,
             region: this.cfg.REGION,
             startedAt: now,
-            deadlineAt: attemptDeadline(now, row.durationMinutes, row.windowEnd),
+            deadlineAt: attemptDeadline(now, row.durationMinutes, windowEnd),
           },
         ],
         skipDuplicates: true,

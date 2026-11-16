@@ -15,6 +15,22 @@ server {
     listen 80;
     server_name ${SITE_HOST};
     root /usr/share/nginx/site;
+
+    # Server-to-server sync (signed requests, §5.2): reachable ONLY from the other region's address.
+    # PEER_IP defaults to 127.0.0.1, which never matches a real client, so nothing gets in unless it is set.
+    location /api/v1/internal/ {
+        allow ${PEER_IP};
+        deny all;
+        client_max_body_size 2m;
+        set $api_backend api:3000;
+        proxy_pass http://$api_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 120s;
+    }
+
     include /etc/nginx/snippets/app.conf;
 }
 

@@ -24,6 +24,7 @@ import { CatalogPage } from './questions/CatalogPage';
 import { ExamsPage } from './exams/ExamsPage';
 import { ExamEditorPage } from './exams/ExamEditorPage';
 import { RegistrationPage } from './registration/RegistrationPage';
+import { SyncPage } from './pages/SyncPage';
 
 function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const me = useMe();
@@ -69,6 +70,14 @@ export function App() {
         <Route path="exams" element={<ExamsPage />} />
         <Route path="exams/:id" element={<ExamEditorPage />} />
         <Route path="results" element={<Navigate to="/exams" replace />} />
+        <Route
+          path="sync"
+          element={
+            <RequireRole roles={SUPER}>
+              <SyncPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="registration"
           element={

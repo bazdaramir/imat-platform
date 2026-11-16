@@ -103,3 +103,16 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 76. **No FINANCE permission flag yet**: payments are Super Admin only. A separate finance role can be added without changes to the data model.
 77. **Receipts** are re-encoded images (≤ 5 MB, EXIF stripped) stored as private media: only staff can open them.
 78. **Admin-created accounts** keep working as before (`registration_source = ADMIN`, status ACTIVE). They do not yet have fields for national ID/university in the admin form; self-registered users show them (masked) on the user page.
+
+## Stage 6
+
+79. **Sync direction**: IR initiates every call; INTL only answers (works when only IR→abroad is open). Master data flows IR → INTL; attempts/answers INTL → IR; ranks and statistics IR → INTL after each ranking run.
+80. **Attempts are pulled by an `updated_at` change feed**, not through the outbox (they are written on every answer); the feed uses a keyset cursor so replays and restarts are safe.
+81. **INTL never computes ranks.** It scores its own candidates locally (same pure function, same result) and receives ranks and exam statistics from IR; until then the report card says the rank is pending.
+82. **Provisional ranking**: a ranking is final only when a complete pull _started_ at least a minute after the latest end of the exam in any region. With no peer configured (single region) it is always final.
+83. **Edit freeze**: while the link is down, any exam that has left DRAFT is read-only on IR (settings, structure, access). This replaces the two-phase "confirmed by INTL" commit of the change request by a simpler rule with the same effect: both sides never differ.
+84. **Extensions are per region** and audited; they can only lengthen the window. The results release is moved to the latest end for scheduled-release exams. On INTL a signed ops command applies an extension offline; the operator repeats it on IR afterwards.
+85. **Extra time for a candidate** works only where the attempt lives (IR attempts in the panel; INTL attempts through the ops command).
+86. **Backups** are AES-256 encrypted dumps (openssl, passphrase outside the server) rather than age/GPG, to need no extra tool on the server. WAL archiving is a later option.
+87. **TLS** is terminated by the provider's load balancer or certificates mounted into nginx; the compose file does not enforce it.
+88. **Video (Stage 7)** is not built; the schema and the national-ID masking are ready.

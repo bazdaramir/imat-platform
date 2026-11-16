@@ -10,6 +10,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  RefreshCcw,
   Tags,
   Users,
   X,
@@ -47,6 +48,7 @@ export const NAV: NavItem[] = [
   { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },
   { to: '/tags', label: 'nav.tags', icon: Tags, roles: SUPER },
   { to: '/admins', label: 'nav.admins', icon: ShieldCheck, roles: SUPER },
+  { to: '/sync', label: 'nav.sync', icon: RefreshCcw, roles: SUPER },
   { to: '/audit', label: 'nav.audit', icon: ScrollText, roles: SUPER },
   { to: '/settings', label: 'nav.settings', icon: Settings, roles: ALL },
 ];

@@ -1,0 +1,104 @@
+# Operations runbook
+
+For the person on duty. Commands assume the repository folder on the server and a `.env` file next to
+`docker-compose.prod.yml` (start from `.env.example`). Everything below is the same for IR and INTL; the region
+is decided by `REGION` in `.env`.
+
+## 1. Deploy and update
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build   # first time and every update
+docker compose -f docker-compose.prod.yml ps                              # everything "healthy"
+```
+
+- Migrations run automatically (the one-shot `migrate` service) before the API starts. Roll back = deploy the previous
+  git tag; never edit the database by hand.
+- nginx re-resolves the API containers every 5 seconds, so scaling (`API_REPLICAS=4`) or recreating API containers
+  needs no nginx restart.
+- Releases are git tags (`v1.x.y`); keep `CHANGELOG.md` current.
+
+## 2. First connection of the two servers
+
+1. Both `.env` files: the same `SYNC_SHARED_SECRET` (long random), `PEER_URL` on **IR** = the INTL site URL,
+   `PEER_IP` on **INTL** = IR's public IP (nginx lets only that address reach `/api/v1/internal/`).
+2. Start both stacks. On IR open **Admin → Sync status → Queue a full copy**; the worker sends everything (users,
+   questions, images, exams). Watch "Changes waiting to be sent" fall to 0.
+3. Check on INTL: sign in as a test candidate who lives abroad, open _My Exams_.
+
+## 3. Exam-day checklist
+
+| When             | Check                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T−24 h           | Exam published and **"Fully copied to the international server"** (exam page → Schedule & scoring → Two servers). Sync status: healthy, 0 waiting, clock difference < 1 s. |
+| T−24 h           | A test candidate on each server can open the exam page. Backups of the last night exist (`backups/LATEST`).                                                                |
+| T−1 h            | `docker compose ps` all healthy; disk > 20 % free; Uptime Kuma green; Sync status healthy.                                                                                 |
+| T−10 min         | Tell candidates to log in now (sessions last all day).                                                                                                                     |
+| During           | Watch Uptime Kuma and Sync status. Do **not** edit the exam, do not deploy.                                                                                                |
+| After the window | Results are released at the set time by the worker (or "Publish results"). Rank shows _Provisional_ until the other server's attempts are merged.                          |
+| Next morning     | Sync status: nothing waiting; ranking run FINAL (exam → Results tab); take a manual backup.                                                                                |
+
+## 4. When the link between the servers is cut
+
+Recognise it: Sync status says **The link is down**, "Changes waiting" grows, alert "sync lag > 10 min".
+
+- Both sides keep serving their own candidates. Answers are saved locally on each server.
+- **Do not** edit exams, users or questions on either side. Shared exams are locked on the main server while the link
+  is down (the page says why). Drafts are not affected.
+- If the cut hurt one side during the exam, give it more time (exam page → _Two servers_ → Extend, choose the server,
+  the new end and the reason). The results release of both sides moves to after the latest end. If the main server
+  cannot reach INTL, run on the INTL server (signature made on the main server):
+
+  ```bash
+  # on IR
+  pnpm ops sign extend-window <examId> INTL 2026-11-20T18:30:00Z      # prints a signature
+  # on INTL
+  pnpm ops extend-window --exam <examId> --region INTL --until 2026-11-20T18:30:00Z --reason "link down" --signature <sig>
+  # one candidate
+  pnpm ops sign extra-time <attemptId> 15   /   pnpm ops extra-time --attempt <id> --minutes 15 --reason "…" --signature <sig>
+  ```
+
+  Repeat the extension on the main server after the link is back, so both agree.
+
+- Results: IR releases on time. If the other server's attempts are missing the rank shows _Provisional_.
+
+**Heal:** nothing to do. The worker resumes from its saved position, sends the waiting changes, fetches the other
+side's attempts and recomputes the ranking. Verify: Sync status shows 0 waiting and a recent "received up to";
+the exam's ranking run is FINAL; attempt counts match (Results tab vs. the other server).
+If a ranking policy is _wait for all regions_ and the other side cannot be recovered, a Super Admin can press
+**Publish results** with force (API `force: true`) to treat the ranking as final.
+
+## 5. Backups
+
+- Service `backup` writes an encrypted dump of the database and an archive of the media every night
+  (`BACKUP_HOUR`, UTC) into `./backups/{daily,weekly,monthly}` (14 daily, 8 weekly, 6 monthly) and a heartbeat file.
+- `BACKUP_SECOND_DEST` (rsync target at **another provider/data centre**) receives a copy after each run. A failed
+  second copy makes the job fail loudly.
+- **The passphrase (`BACKUP_PASSPHRASE`) and the application keys (`NATIONAL_ID_KEY`, `NATIONAL_ID_HMAC_KEY`,
+  `SYNC_SHARED_SECRET`, `SIGNING_SECRET`) must be stored outside the server** — one copy with the client, one with
+  the development team. Without them a backup is useless.
+- INTL attempt data is copied to IR by the sync, so IR's backup contains it.
+- Alert: heartbeat older than 26 h (add an Uptime Kuma "push" or file check), disk space, sync lag.
+
+## 6. Restore
+
+See `docs/RESTORE.md`. Practise it **monthly** with `ops/restore-drill.sh` (about 12 seconds on the test data).
+
+## 7. Time
+
+Both servers must run chrony/NTP (`timedatectl` shows "synchronized: yes"). The sync status shows the measured
+clock difference; above 1 second is flagged. Exam windows are absolute UTC times, identical on both sides.
+
+## 8. Secrets and rotation
+
+- Rotate `SYNC_SHARED_SECRET` on both servers at the same time (restart `api`, `worker`); signed requests older than
+  5 minutes are refused anyway.
+- Changing `NATIONAL_ID_KEY` makes stored IDs unreadable: never change it without re-encrypting.
+- After a suspected leak: rotate `SIGNING_SECRET` (image links), `CAPTCHA_SECRET`, reset admin passwords, check the audit log.
+
+## 9. Monitoring
+
+- Uptime Kuma (SSH tunnel to port 3001): `/healthz` of each site, TCP of Postgres and Redis.
+- Prometheus metrics at `/metrics` (blocked from the internet): `imat_sync_lag_seconds`, `imat_sync_outbox_pending`,
+  `imat_sync_link_up`, `imat_sync_clock_skew_ms` plus the default process metrics.
+- Alerts to configure: sync lag > 600 s during an open exam, link down > 5 min, backup heartbeat > 26 h, disk > 80 %,
+  clock skew > 1000 ms.

@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   ErrorCodes,
@@ -21,6 +21,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisConnections } from '../redis/redis.module';
 import { apiError } from '../common/http';
 import { AttemptsService } from '../attempts/attempts.service';
+import { ENV, Env } from '../config/env';
+import { SyncStateService } from '../sync/sync-state.service';
 
 const KEYS_TTL_MS = 60_000;
 const AGG_TTL_S = 60;
@@ -30,6 +32,7 @@ interface ExamKeys {
   id: string;
   title: string;
   windowStart: Date;
+  rankingPolicy: 'PUBLISH_ON_TIME_MERGE_LATER' | 'WAIT_FOR_ALL_REGIONS';
   release: ReleaseExam;
   coeffs: { correct: number; wrong: number; blank: number };
   sections: { id: string; title: string; weight: number }[];
@@ -43,6 +46,7 @@ const RELEASE_SELECT = {
   resultsReleaseAt: true,
   resultsPublishedAt: true,
   windowEnd: true,
+  regionOverrides: { select: { windowEndOverride: true } },
 } as const;
 const toRelease = (e: Prisma.ExamGetPayload<{ select: typeof RELEASE_SELECT }>): ReleaseExam => ({
   resultsRelease: e.resultsRelease,
@@ -50,7 +54,11 @@ const toRelease = (e: Prisma.ExamGetPayload<{ select: typeof RELEASE_SELECT }>):
   rankingEnabled: e.rankingEnabled,
   resultsReleaseAt: e.resultsReleaseAt,
   resultsPublishedAt: e.resultsPublishedAt,
-  windowEnd: e.windowEnd,
+  // The answer key opens when the LAST region has finished.
+  windowEnd: e.regionOverrides.reduce(
+    (m, o) => (o.windowEndOverride > m ? o.windowEndOverride : m),
+    e.windowEnd,
+  ),
 });
 const toNum = (d: Prisma.Decimal | number | null | undefined): number => Number(d ?? 0);
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
@@ -64,6 +72,8 @@ export class ResultsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisConnections,
     private readonly attempts: AttemptsService,
+    private readonly syncState: SyncStateService,
+    @Inject(ENV) private readonly cfg: Env,
   ) {}
 
   // ───────────── exam keys (correct options, sections, release rules) ─────────────
@@ -85,6 +95,7 @@ export class ResultsService {
         title: true,
         windowStart: true,
         windowEnd: true,
+        rankingPolicy: true,
         resultsRelease: true,
         answerKeyRelease: true,
         rankingEnabled: true,
@@ -121,14 +132,10 @@ export class ResultsService {
       id: e.id,
       title: e.title,
       windowStart: e.windowStart,
-      release: {
-        resultsRelease: e.resultsRelease,
-        answerKeyRelease: e.answerKeyRelease,
-        rankingEnabled: e.rankingEnabled,
-        resultsReleaseAt: e.resultsReleaseAt,
-        resultsPublishedAt: e.resultsPublishedAt,
-        windowEnd: e.windowEnd,
-      },
+      rankingPolicy: e.rankingPolicy,
+      release: toRelease(
+        await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: RELEASE_SELECT }),
+      ),
       coeffs: {
         correct: toNum(e.scoreCorrect),
         wrong: toNum(e.scoreWrong),
@@ -242,7 +249,12 @@ export class ResultsService {
    * Final scoring, ranking and statistics. Safe to call repeatedly and from several processes
    * (a Redis lock keeps one running); recomputing gives the same result.
    */
-  async publishResults(examId: string, opts: { manual?: boolean; now?: Date } = {}): Promise<void> {
+  async publishResults(
+    examId: string,
+    opts: { manual?: boolean; now?: Date; force?: boolean } = {},
+  ): Promise<void> {
+    // IR owns scoring-for-ranking and ranks; INTL receives them (docs §7).
+    if (this.cfg.REGION !== 'IR') return;
     const now = opts.now ?? new Date();
     const lock = await this.redis.main.set(`lock:publish:${examId}`, '1', 'EX', 300, 'NX');
     if (!lock) return;
@@ -257,6 +269,10 @@ export class ResultsService {
       });
       const ranked =
         keys.release.rankingEnabled && keys.release.resultsRelease !== 'INSTANT_AFTER_SUBMIT';
+      // Provisional while INTL attempts may still be on their way (a Super Admin can force "final").
+      const end = await this.latestEnd(examId, keys.release.windowEnd);
+      const complete = opts.force || (await this.syncState.intlComplete(end, now));
+      const rankStatus = complete ? ('FINAL' as const) : ('PROVISIONAL' as const);
       await this.prisma.$transaction(async (tx) => {
         if (ranked) {
           const r = rankScores(submitted.map((s) => ({ id: s.id, score: toNum(s.score) })));
@@ -267,8 +283,16 @@ export class ResultsService {
               attemptId: x.id,
               rank: x.rank,
               percentile: x.percentile,
-              status: 'FINAL' as const,
+              status: rankStatus,
             })),
+          });
+          await tx.examRankingRun.create({
+            data: {
+              examId,
+              status: rankStatus,
+              attemptsCount: submitted.length,
+              intlWatermark: await this.syncState.pullCompleteAt(),
+            },
           });
         }
         const scores = submitted.map((s) => toNum(s.score));
@@ -311,28 +335,44 @@ export class ResultsService {
     }
   }
 
+  /** The last moment anyone (in any region) may still be taking the exam. */
+  async latestEnd(examId: string, windowEnd: Date): Promise<Date> {
+    const o = await this.prisma.examRegionOverride.findMany({
+      where: { examId },
+      select: { windowEndOverride: true },
+    });
+    return o.reduce((m, x) => (x.windowEndOverride > m ? x.windowEndOverride : m), windowEnd);
+  }
+
   /** Worker tick: publishes every scheduled exam whose release time has passed. */
   async publishDue(now = new Date()): Promise<number> {
-    const due = await this.prisma.exam.findMany({
+    if (this.cfg.REGION !== 'IR') return 0;
+    const cand = await this.prisma.exam.findMany({
       where: {
         deletedAt: null,
         resultsRelease: 'AT_SCHEDULED_TIME',
         resultsReleaseAt: { lte: now },
+        resultsPublishedAt: null,
         status: { in: ['SCHEDULED', 'OPEN', 'CLOSED'] },
         windowEnd: { lte: now },
       },
-      select: { id: true },
+      select: { id: true, windowEnd: true },
       take: 20,
     });
-    for (const e of due) await this.publishResults(e.id, { now });
-    return due.length;
+    let n = 0;
+    for (const e of cand) {
+      if ((await this.latestEnd(e.id, e.windowEnd)) > now) continue; // a region was given more time
+      await this.publishResults(e.id, { now });
+      n += 1;
+    }
+    return n;
   }
 
   /** Ranked exams need their ranking before the first candidate reads it. */
   private async ensureRanking(keys: ExamKeys, now: Date): Promise<void> {
     const r = keys.release;
     if (!r.rankingEnabled || r.resultsRelease === 'INSTANT_AFTER_SUBMIT') return;
-    if (r.resultsPublishedAt) return;
+    if (r.resultsPublishedAt || this.cfg.REGION !== 'IR') return;
     await this.publishResults(keys.id, { now });
   }
 
@@ -348,6 +388,25 @@ export class ResultsService {
         max: number | null;
         sections: Record<string, number>;
       };
+    // A released, ranked exam: the statistics IR computed over BOTH regions (INTL only holds its own attempts).
+    const stats = await this.prisma.examStats.findUnique({ where: { examId } });
+    const ex = await this.prisma.exam.findUnique({
+      where: { id: examId },
+      select: { rankingEnabled: true, resultsRelease: true },
+    });
+    if (stats && ex?.rankingEnabled && ex.resultsRelease !== 'INSTANT_AFTER_SUBMIT') {
+      const sec = (stats.perSection as { sectionId: string; avgPercent: number }[]) ?? [];
+      const out = {
+        n: stats.participants,
+        avg: Math.round(toNum(stats.avgScore) * 100) / 100,
+        max: toNum(stats.maxScore),
+        sections: Object.fromEntries(
+          sec.map((x) => [x.sectionId, Math.round(x.avgPercent * 100) / 100]),
+        ),
+      };
+      await this.redis.main.set(key, JSON.stringify(out), 'EX', AGG_TTL_S);
+      return out;
+    }
     const a = await this.prisma.attempt.aggregate({
       where: { examId, submittedAt: { not: null }, score: { not: null } },
       _count: { _all: true },
@@ -477,7 +536,10 @@ export class ResultsService {
       new Map(),
       keys.coeffs,
     );
-    const rk = showRank ? a.rankings[0] : undefined;
+    const rk0 = showRank ? a.rankings[0] : undefined;
+    // WAIT_FOR_ALL_REGIONS: no rank until every region's attempts are merged (§7).
+    const hidden = rk0?.status === 'PROVISIONAL' && keys.rankingPolicy === 'WAIT_FOR_ALL_REGIONS';
+    const rk = hidden ? undefined : rk0;
     return {
       examId: keys.id,
       title: keys.title,
@@ -503,6 +565,7 @@ export class ResultsService {
             status: rk.status,
           }
         : null,
+      rankPending: showRank && !rk,
       average: agg.avg,
       highest: agg.max,
       participants: agg.n,
@@ -801,7 +864,7 @@ export class ResultsService {
   }
 
   /** Super Admin: release now (manual mode) or recompute ranking/statistics. */
-  async adminPublish(examId: string): Promise<void> {
+  async adminPublish(examId: string, force = false): Promise<void> {
     const e = await this.prisma.exam.findFirst({
       where: { id: examId, deletedAt: null },
       select: { id: true },
@@ -814,6 +877,6 @@ export class ResultsService {
         ErrorCodes.CONFLICT,
         'Results can be published after the exam window has ended.',
       );
-    await this.publishResults(examId, { manual: true });
+    await this.publishResults(examId, { manual: true, force });
   }
 }

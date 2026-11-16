@@ -52,6 +52,11 @@ import {
 } from './registration/registration.controller';
 import { RatesService } from './rates/rates.service';
 import { RatesProcessor } from './rates/rates.processor';
+import { SyncIngestService } from './sync/sync-ingest.service';
+import { SyncStateService } from './sync/sync-state.service';
+import { SyncService } from './sync/sync.service';
+import { SyncAdminController, SyncInternalController } from './sync/sync.controller';
+import { SyncProcessor } from './sync/sync.processor';
 
 /**
  * Single modular monolith (no microservices). Guard order matters:
@@ -79,6 +84,8 @@ import { RatesProcessor } from './rates/rates.processor';
     PublicRegistrationController,
     MyRegistrationController,
     RegistrationAdminController,
+    SyncInternalController,
+    SyncAdminController,
   ],
   providers: [
     AuditService,
@@ -109,6 +116,10 @@ import { RatesProcessor } from './rates/rates.processor';
     RegistrationCatalogService,
     RatesService,
     RatesProcessor,
+    SyncIngestService,
+    SyncStateService,
+    SyncService,
+    SyncProcessor,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

@@ -14,6 +14,7 @@ import {
   type ExamDetailDto,
   type ExamListItemDto,
   type ExamSettingsInput,
+  type RegionOverrideInput,
   type ExamStatus,
   type ExamStructureInput,
   type ExamTemplateDto,
@@ -23,6 +24,8 @@ import {
 import { ENV, Env } from '../config/env';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SyncService } from '../sync/sync.service';
+import { SyncStateService } from '../sync/sync-state.service';
 import { apiError, AuthContext } from '../common/http';
 
 interface Actor {
@@ -41,6 +44,7 @@ const invalid = (message: string, path?: string) =>
 const conflict = (message: string) => apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, message);
 
 const detailInclude = {
+  regionOverrides: true,
   sections: {
     orderBy: { sortOrder: 'asc' },
     include: {
@@ -109,6 +113,8 @@ export class ExamsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly syncState: SyncStateService,
+    private readonly sync: SyncService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
@@ -228,6 +234,12 @@ export class ExamsService {
         })),
       })),
       rules: e.accessRules.map((r) => ({ tag: r.tag, user: r.user })),
+      regionOverrides: e.regionOverrides.map((o) => ({
+        region: o.region,
+        windowEnd: o.windowEndOverride.toISOString(),
+        reason: o.reason,
+      })),
+      syncedToIntl: null,
       parent: e.parentExam,
       makeups: e.makeups.map((m) => this.toListItem(m)),
       editable: editability(status, e._count.attempts),
@@ -337,7 +349,147 @@ export class ExamsService {
   }
 
   async get(id: string): Promise<ExamDetailDto> {
-    return this.toDetail(await this.load(id));
+    const d = this.toDetail(await this.load(id));
+    d.syncedToIntl = await this.sync.examSynced(id);
+    return d;
+  }
+
+  /** Exams INTL already knows about may not change while the link is down (both sides must stay identical, CR6 §2). */
+  private async assertLinkForEdit(e: { status: ExamStatus }): Promise<void> {
+    if (e.status === 'DRAFT') return;
+    if (!(await this.syncState.linkHealthy()))
+      throw apiError(
+        HttpStatus.CONFLICT,
+        'LINK_DOWN',
+        'The link to the international server is down. This exam is already shared with it, so it cannot be changed until the link is back (changes would make the two sides differ).',
+      );
+  }
+
+  // ───────────── regional extensions (CR6 §4) ─────────────
+
+  /**
+   * Gives one region more time after an outage. The results release of every region moves to at least
+   * the new latest end, so nobody can see scores while anyone is still taking the exam.
+   */
+  async setRegionOverride(
+    id: string,
+    input: RegionOverrideInput,
+    actor: Actor,
+  ): Promise<ExamDetailDto> {
+    if (this.cfg.REGION !== 'IR')
+      throw conflict(
+        'Extensions are set on the main server (or with the signed ops command on INTL).',
+      );
+    const e = await this.load(id);
+    if (e.status === 'DRAFT' || e.status === 'ARCHIVED')
+      throw conflict('Only a published exam can be extended.');
+    const current =
+      e.regionOverrides.find((o) => o.region === input.region)?.windowEndOverride ?? e.windowEnd;
+    if (input.windowEnd <= current)
+      throw invalid('The new end must be later than the current one.', 'windowEnd');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.examRegionOverride.upsert({
+        where: { examId_region: { examId: id, region: input.region } },
+        create: {
+          examId: id,
+          region: input.region,
+          windowEndOverride: input.windowEnd,
+          reason: input.reason,
+          createdById: actor.auth.userId,
+        },
+        update: {
+          windowEndOverride: input.windowEnd,
+          reason: input.reason,
+          createdById: actor.auth.userId,
+        },
+      });
+      const latest = [
+        e.windowEnd,
+        ...e.regionOverrides
+          .filter((o) => o.region !== input.region)
+          .map((o) => o.windowEndOverride),
+        input.windowEnd,
+      ].reduce((a, b) => (a > b ? a : b));
+      let moved: string | null = null;
+      if (
+        e.resultsRelease === 'AT_SCHEDULED_TIME' &&
+        (!e.resultsReleaseAt || e.resultsReleaseAt < latest)
+      ) {
+        await tx.exam.update({ where: { id }, data: { resultsReleaseAt: latest } });
+        moved = latest.toISOString();
+      }
+      await this.audit.log(
+        {
+          actorId: actor.auth.userId,
+          action: 'exam.region_override',
+          entity: 'exam',
+          entityId: id,
+          diff: {
+            region: input.region,
+            windowEnd: input.windowEnd,
+            reason: input.reason,
+            resultsReleaseMovedTo: moved,
+          },
+          ip: actor.ip,
+        },
+        tx,
+      );
+    });
+    return this.get(id);
+  }
+
+  async clearRegionOverride(
+    id: string,
+    region: 'IR' | 'INTL',
+    actor: Actor,
+  ): Promise<ExamDetailDto> {
+    const e = await this.load(id);
+    if (e.status === 'OPEN' || this.status(e) === 'OPEN')
+      throw conflict('An extension cannot be removed while the exam is open.');
+    await this.prisma.examRegionOverride.deleteMany({ where: { examId: id, region } });
+    await this.audit.log({
+      actorId: actor.auth.userId,
+      action: 'exam.region_override_clear',
+      entity: 'exam',
+      entityId: id,
+      diff: { region },
+      ip: actor.ip,
+    });
+    return this.get(id);
+  }
+
+  /** Extra minutes for one candidate whose attempt lives on this server (audited). */
+  async grantExtraTime(
+    attemptId: string,
+    minutes: number,
+    reason: string,
+    actor: Actor,
+  ): Promise<{ attemptId: string; extraMinutes: number }> {
+    const a = await this.prisma.attempt.findUnique({
+      where: { id: attemptId },
+      select: { id: true, region: true, submittedAt: true, extraMinutes: true },
+    });
+    if (!a) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Attempt not found.');
+    if (a.region !== this.cfg.REGION)
+      throw conflict('This attempt lives on the other server. Use the signed ops command there.');
+    const extra = a.extraMinutes + minutes;
+    // A finished attempt can be reopened only if the new deadline is still in the future.
+    const updated = await this.prisma.attempt.update({
+      where: { id: attemptId },
+      data: {
+        extraMinutes: extra,
+        ...(a.submittedAt ? { submittedAt: null, submitReason: null } : {}),
+      },
+    });
+    await this.audit.log({
+      actorId: actor.auth.userId,
+      action: 'attempt.extra_time',
+      entity: 'attempt',
+      entityId: attemptId,
+      diff: { minutes, total: extra, reason, reopened: a.submittedAt !== null },
+      ip: actor.ip,
+    });
+    return { attemptId, extraMinutes: updated.extraMinutes };
   }
 
   // ───────────── create (A4: blank / template / copy / compose) ─────────────
@@ -488,6 +640,7 @@ export class ExamsService {
 
   async updateSettings(id: string, input: ExamSettingsInput, actor: Actor): Promise<ExamDetailDto> {
     const e = await this.load(id);
+    await this.assertLinkForEdit(e);
     const status = this.status(e);
     if (status === 'ARCHIVED') throw conflict('Archived exams cannot be changed.');
     const ed = editability(status, e._count.attempts);
@@ -563,6 +716,7 @@ export class ExamsService {
     actor: Actor,
   ): Promise<ExamDetailDto> {
     const e = await this.load(id);
+    await this.assertLinkForEdit(e);
     if (!editability(this.status(e), e._count.attempts).structure) {
       throw conflict('Questions can only be changed before the exam window opens.');
     }

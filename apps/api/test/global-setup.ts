@@ -12,9 +12,12 @@ export default function setup(): void {
   if (!/imat_test|_test\b|test/.test(url)) {
     throw new Error(`Refusing to run integration tests against a non-test database: ${url}`);
   }
-  execSync('npx prisma migrate deploy', {
-    cwd: path.resolve(__dirname, '..'),
-    env: { ...process.env, DATABASE_URL: url, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
-    stdio: 'pipe',
-  });
+  // The second database stands in for the INTL server in the dual-region tests.
+  for (const u of [url, url.replace('imat_test', 'imat_test_intl')]) {
+    execSync('npx prisma migrate deploy', {
+      cwd: path.resolve(__dirname, '..'),
+      env: { ...process.env, DATABASE_URL: u, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
+      stdio: 'pipe',
+    });
+  }
 }

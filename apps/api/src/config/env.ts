@@ -33,6 +33,9 @@ const envSchema = z.object({
   /** Bonbast quotes Toman; we store IRR. */
   BONBAST_UNIT: z.enum(['TOMAN', 'IRR']).default('TOMAN'),
   RATE_REFRESH_MINUTES: int(15),
+  /** IR → INTL sync cycle (ms) and rows per batch. */
+  SYNC_INTERVAL_MS: int(5000),
+  SYNC_BATCH: int(200),
   RATE_MAX_AGE_HOURS: int(6),
   /** HMAC key for signed image links inside exams. Set a long random value in production. */
   SIGNING_SECRET: z.string().min(16).default('dev-only-signing-secret-change-me'),
