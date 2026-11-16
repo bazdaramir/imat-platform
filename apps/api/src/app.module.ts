@@ -28,6 +28,10 @@ import { MediaAdminController, MediaController } from './media/media.controller'
 import { CatalogController, CatalogService } from './questions/catalog.controller';
 import { QuestionsService } from './questions/questions.service';
 import { QuestionsController } from './questions/questions.controller';
+import { ExamsService } from './exams/exams.service';
+import { CandidateExamsService } from './exams/candidate-exams.service';
+import { ExamsController } from './exams/exams.controller';
+import { LifecycleProcessor } from './exams/lifecycle.processor';
 
 /**
  * Single modular monolith (no microservices). Guard order matters:
@@ -49,6 +53,7 @@ import { QuestionsController } from './questions/questions.controller';
     MediaController,
     CatalogController,
     QuestionsController,
+    ExamsController,
   ],
   providers: [
     AuditService,
@@ -63,6 +68,9 @@ import { QuestionsController } from './questions/questions.controller';
     MediaService,
     CatalogService,
     QuestionsService,
+    ExamsService,
+    CandidateExamsService,
+    LifecycleProcessor,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
