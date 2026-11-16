@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import 'katex/dist/katex.min.css';
 import '@imat/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

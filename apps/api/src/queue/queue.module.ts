@@ -4,10 +4,12 @@ import { ENV, Env } from '../config/env';
 import { RedisConnections } from '../redis/redis.module';
 
 export const QUEUE_IMPORTS = 'imports';
+export const QUEUE_ATTEMPTS = 'attempts';
 
 @Injectable()
 export class Queues implements OnModuleDestroy {
   readonly imports: Queue;
+  readonly attempts: Queue;
   readonly prefix: string;
 
   constructor(redis: RedisConnections, @Inject(ENV) cfg: Env) {
@@ -22,10 +24,20 @@ export class Queues implements OnModuleDestroy {
         removeOnFail: 1000,
       },
     });
+    this.attempts = new Queue(QUEUE_ATTEMPTS, {
+      connection: redis.createBullConnection(),
+      prefix: this.prefix,
+      defaultJobOptions: {
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 1000 },
+        removeOnFail: 1000,
+      },
+    });
   }
 
   async onModuleDestroy(): Promise<void> {
     await this.imports.close();
+    await this.attempts.close();
   }
 }
 

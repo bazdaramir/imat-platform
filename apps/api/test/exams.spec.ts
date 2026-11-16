@@ -24,10 +24,9 @@ async function question(
       status: 'READY',
       stem: textDoc(text),
       options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({
-        label,
         body: textDoc(`${label} for ${text}`),
       })),
-      correctLabel: 'B',
+      correctIndex: 1,
     },
   });
   expect(r.status).toBe(201);
@@ -175,8 +174,8 @@ describe('creating exams (A4)', () => {
         subjectId: phys,
         status: 'READY',
         stem: textDoc('Newton (edited)'),
-        options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label, body: textDoc(label) })),
-        correctLabel: 'A',
+        options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ body: textDoc(label) })),
+        correctIndex: 0,
       },
     });
 

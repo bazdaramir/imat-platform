@@ -217,3 +217,40 @@ Ranking method: standard competition ranking (1-2-2-4), ties share a rank (Stage
 5. Heal: verify watermarks, ranking run FINAL, spot-check counts per region.
 6. Restore from backup (IR / INTL), DNS change procedure (Iranian DNS panel), expected RTO/RPO.
 7. Rotating `SYNC_SHARED_SECRET` and session invalidation.
+
+## 11. Fairness between IR and INTL (CR-01 §7)
+
+The client's concern: one side's exam ends while the other side is still taking it. These rules are part of the
+design now; the code that enforces them lands in Stage 6. What is already true after Stage 4: the deadline is computed
+by each server from UTC timestamps (`min(start + duration, window end)`), attempts carry `extra_minutes`, and
+`exam_region_overrides` exists.
+
+1. **One absolute time for everyone.** Exam windows are stored in UTC and are identical on both regions. Both servers
+   run chrony/NTP; clock drift is monitored and alerts above 1 s. Each region enforces the deadline with its own
+   clock, so a cut link changes nothing about timing.
+2. **Exams are frozen once synced.** After an exam is synced to INTL, its questions, window and duration can change
+   only while the link is up and the change syncs successfully (two-phase: apply on IR → confirmed by INTL → marked
+   committed). With the link down the admin UI blocks the change and says why.
+3. **No early leak.** For `AT_SCHEDULED_TIME` exams, `results_release_at` must be ≥ the latest window end over **all**
+   regions (validated). Neither server shows scores, the answer key or statistics before that moment.
+4. **Regional outage during an exam.** Options, in order of preference:
+   - per-candidate extra time (`attempts.extra_minutes`, audit-logged) — already honoured by the engine;
+   - a per-region window extension (`exam_region_overrides`); any extension moves `results_release_at` for all
+     regions to ≥ the new latest end; with the link down the INTL override is applied by a signed ops command on the
+     INTL server and synced later;
+   - or moving affected candidates to the make-up exam (instant results, no rank).
+5. **Late INTL data** merges into the ranking per `ranking_policy` (provisional → final).
+6. **Chaos test (Stage 6):** cut the link mid-exam → both sides keep running and finish at the same UTC time → heal →
+   no lost or duplicated attempts, ranking becomes final, nothing was visible before `results_release_at`.
+
+## 12. Capacity notes (CR-01 §6, Stage 4)
+
+- The exam room loads the whole exam once per attempt; switching questions needs no request. Per candidate the steady
+  load is one debounced save per answer change plus one heartbeat every 30 s.
+- Per region: nginx → 4+ API processes → PgBouncer (transaction pooling) → Postgres; Redis for sessions, queues and the
+  per-exam content cache. nginx re-resolves the `api` name every 5 s, so scaling or redeploying API containers needs
+  no nginx restart.
+- Argon2id (19 MiB, t=2) runs behind a per-process gate (`ARGON2_CONCURRENCY`) so a login burst queues instead of
+  exhausting memory. Candidates can log in early; sessions last the whole exam day.
+- Targets: IR 8 vCPU / 16 GB (scale path 16 vCPU / 32 GB or Postgres on its own VM); INTL 2–4 vCPU / 4–8 GB.
+  Measured numbers: `loadtest/REPORT.md`.

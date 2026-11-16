@@ -17,6 +17,8 @@ const envSchema = z.object({
   PEER_URL: z.string().default(''),
   PEER_PUBLIC_URL: z.string().default(''),
   SYNC_SHARED_SECRET: z.string().default(''),
+  /** HMAC key for signed image links inside exams. Set a long random value in production. */
+  SIGNING_SECRET: z.string().min(16).default('dev-only-signing-secret-change-me'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   REDIS_KEY_PREFIX: z.string().default('imat:'),

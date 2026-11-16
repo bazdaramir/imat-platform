@@ -16,17 +16,40 @@ const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const DIGITS = '23456789';
 const ALL = LOWER + UPPER + DIGITS;
 
+/**
+ * Caps concurrent Argon2 work per process (CR5). Each hash needs ~19 MiB and a thread; a login
+ * burst (1,000 candidates within minutes) must queue instead of exhausting RAM/CPU. Excess logins
+ * simply wait their turn — the per-user/IP rate limits still apply in front of this.
+ */
+class Gate {
+  private active = 0;
+  private readonly waiting: (() => void)[] = [];
+  constructor(private readonly limit: number) {}
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.active >= this.limit) await new Promise<void>((r) => this.waiting.push(r));
+    this.active += 1;
+    try {
+      return await fn();
+    } finally {
+      this.active -= 1;
+      this.waiting.shift()?.();
+    }
+  }
+}
+const concurrency = Math.max(1, Number(process.env.ARGON2_CONCURRENCY) || 4);
+
 @Injectable()
 export class PasswordService {
   private dummyHash: Promise<string> | null = null;
+  private readonly gate = new Gate(concurrency);
 
   hash(password: string): Promise<string> {
-    return argon2.hash(password, ARGON_OPTS);
+    return this.gate.run(() => argon2.hash(password, ARGON_OPTS));
   }
 
   async verify(hash: string, password: string): Promise<boolean> {
     try {
-      return await argon2.verify(hash, password);
+      return await this.gate.run(() => argon2.verify(hash, password));
     } catch {
       return false;
     }

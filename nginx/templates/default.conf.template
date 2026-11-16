@@ -6,11 +6,10 @@
 # SITE_HOST e.g. exam.brand.ir (IR) / exam.brand.com (INTL).
 # TLS: terminate here by mounting certs and adding `listen 443 ssl` (see docs), or at the provider's LB.
 
-upstream api_upstream {
-    # Docker DNS returns every `api` replica; nginx round-robins between them.
-    server api:3000 max_fails=3 fail_timeout=10s;
-    keepalive 32;
-}
+# Docker's embedded DNS returns every `api` replica. The name is re-resolved every few seconds, so
+# scaling the replicas or recreating an API container during a deploy never needs an nginx restart
+# (a fixed `upstream` block would keep the old container IPs until nginx restarts).
+resolver 127.0.0.11 valid=5s ipv6=off;
 
 server {
     listen 80;

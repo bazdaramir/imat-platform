@@ -27,3 +27,17 @@ Non-blocking unless marked **(blocking for Stage N)**. Current working assumptio
 12. Ranking ties: standard competition ranking (1-2-2-4) is planned. OK? [yes]
 13. Default `ranking_policy` per exam: `PUBLISH_ON_TIME_MERGE_LATER`. OK? [yes]
 14. Make-up exam default availability ("until end of Shahrivar"): fixed date per exam or a global default? [per exam]
+
+## Change request CR-01 (new client requirements)
+
+CR-1. Does "ضریب" (coefficient) on the reference platform mean negative marking, per-section weights, or both? We support both, independently.
+CR-2. Full list of exam modes on eazm.ir — fill `docs/REFERENCE-EAZM-MODES.md` with Mani (use test accounts, not real student codes). Until then presets 1–5 exist as settings only.
+CR-3. Bonbast API subscription: who buys it, and which rate (buy / sell / average)? Fallback is a manual rate set by an admin.
+CR-4. Destination card(s)/IBAN and the account-holder name for card-to-card. One card, or several in rotation?
+CR-5. How do candidates abroad pay (EUR bank transfer? another way)? This is the `MANUAL_OTHER` method; the client writes the instructions.
+CR-6. Is Enamad needed now that the site has public registration and takes payments (even card-to-card)? Legal check by the client.
+CR-7. Registration plans and prices (e.g. €30). Does a plan expire (end of an intake year)? Which tags does each plan grant?
+CR-8. List of IMAT universities for the registration drop-down — will the client provide it?
+CR-9. Show the full national ID on videos, or only part (last 4 digits + name)? Default is the full number, as requested.
+CR-10. Is the video module confirmed for phase 1, and what is the expected volume (hours / GB)?
+CR-11. Exam-day capacity target is now 1,000 concurrent candidates. Please confirm the production server size (8 vCPU / 16 GB / NVMe) so the load test can be repeated on it.

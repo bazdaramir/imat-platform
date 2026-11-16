@@ -5,6 +5,7 @@ import { CandidateLoginPage } from './pages/LoginPage';
 import { ArchivePage, ResultsPage } from './pages/EmptyPages';
 import { ExamInfoPage, MyExamsPage } from './pages/MyExamsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ExamRoomPage } from './room/ExamRoomPage';
 
 export function App() {
   return (
@@ -16,6 +17,14 @@ export function App() {
         element={
           <RequireSession roles={['CANDIDATE']}>
             <ForcedPasswordChangePage brand={<Brand />} />
+          </RequireSession>
+        }
+      />
+      <Route
+        path="exams/:id/room"
+        element={
+          <RequireSession roles={['CANDIDATE']}>
+            <ExamRoomPage />
           </RequireSession>
         }
       />

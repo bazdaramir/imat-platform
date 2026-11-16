@@ -9,3 +9,4 @@ export * from './dto';
 export * from './questions';
 export * from './tz';
 export * from './exams';
+export * from './attempts';

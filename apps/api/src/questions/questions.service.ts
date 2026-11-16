@@ -5,7 +5,8 @@ import {
   docsEqual,
   isEmptyDoc,
   mediaIds,
-  OPTION_LABELS,
+  MAX_OPTIONS,
+  MIN_OPTIONS,
   plainText,
   sanitizeDoc,
   type ContentDoc,
@@ -32,8 +33,8 @@ interface Actor {
 
 interface CleanContent {
   stem: ContentDoc;
-  options: { label: string; body: ContentDoc }[];
-  correctLabel: string;
+  options: { id: string; body: ContentDoc }[];
+  correctOptionId: string;
   explanation: ContentDoc | null;
 }
 
@@ -79,16 +80,28 @@ export class QuestionsService {
     const stem = sanitizeDoc(input.stem);
     if (isEmptyDoc(stem)) issues.push({ path: 'stem', message: 'The question text is empty.' });
 
-    const labels = input.options.map((o) => o.label);
-    if (new Set(labels).size !== 5)
-      issues.push({ path: 'options', message: 'Options must be labelled A–E exactly once.' });
-    const byLabel = new Map(input.options.map((o) => [o.label, sanitizeDoc(o.body)]));
-    const options = OPTION_LABELS.map((label) => {
-      const body = byLabel.get(label) ?? sanitizeDoc(null);
+    if (input.options.length < MIN_OPTIONS || input.options.length > MAX_OPTIONS)
+      issues.push({
+        path: 'options',
+        message: `A question needs ${MIN_OPTIONS} to ${MAX_OPTIONS} options.`,
+      });
+    const ids = input.options.map((o) => o.id).filter((x): x is string => !!x);
+    if (new Set(ids).size !== ids.length)
+      issues.push({ path: 'options', message: 'Option ids must be unique.' });
+    const options = input.options.map((o, i) => {
+      const body = sanitizeDoc(o.body);
       if (isEmptyDoc(body))
-        issues.push({ path: `options.${label}`, message: `Option ${label} is empty.` });
-      return { label, body };
+        issues.push({
+          path: `options.${i}`,
+          message: `Option ${String.fromCharCode(65 + i)} is empty.`,
+        });
+      return { id: o.id ?? uuidv7(), body };
     });
+    let correctOptionId = input.correctOptionId;
+    if (!correctOptionId && input.correctIndex !== undefined)
+      correctOptionId = options[input.correctIndex]?.id;
+    if (!correctOptionId || !options.some((o) => o.id === correctOptionId))
+      issues.push({ path: 'correctOptionId', message: 'Mark exactly one option as correct.' });
 
     let explanation: ContentDoc | null = null;
     if (input.explanation !== undefined && input.explanation !== null) {
@@ -103,7 +116,7 @@ export class QuestionsService {
       ...options.flatMap((o) => mediaIds(o.body)),
       ...mediaIds(explanation),
     ]);
-    return { stem, options, correctLabel: input.correctLabel, explanation };
+    return { stem, options, correctOptionId: correctOptionId!, explanation };
   }
 
   private async assertRefs(
@@ -145,11 +158,11 @@ export class QuestionsService {
       docHasImage(c.explanation);
     await tx.$executeRaw`
       INSERT INTO "question_versions"
-        ("id", "question_id", "version", "stem", "options", "correct_label", "explanation",
+        ("id", "question_id", "version", "stem", "options", "correct_option_id", "explanation",
          "plain_text", "has_image", "has_explanation", "created_by", "created_at", "updated_at")
       VALUES
         (${id}::uuid, ${questionId}::uuid, ${version}, ${JSON.stringify(c.stem)}::jsonb, ${JSON.stringify(c.options)}::jsonb,
-         ${c.correctLabel}, ${c.explanation ? JSON.stringify(c.explanation) : null}::jsonb,
+         ${c.correctOptionId}::uuid, ${c.explanation ? JSON.stringify(c.explanation) : null}::jsonb,
          to_tsvector('simple', ${text}), ${hasImage}, ${c.explanation !== null}, ${userId}::uuid, now(), now())`;
     return id;
   }
@@ -179,6 +192,7 @@ export class QuestionsService {
       const q = await tx.question.create({
         data: {
           subjectId: input.subjectId,
+          topicId: input.subjectId,
           sourceExamId: input.sourceExamId ?? null,
           status: input.status,
           difficulty: input.difficulty ?? null,
@@ -225,10 +239,11 @@ export class QuestionsService {
     const contentChanged =
       !docsEqual(c.stem, cv.stem) ||
       !docsEqual(c.options, cv.options) ||
-      c.correctLabel !== cv.correctLabel ||
+      c.correctOptionId !== cv.correctOptionId ||
       !docsEqual(c.explanation, cv.explanation);
     const meta = {
       subjectId: input.subjectId,
+      topicId: input.subjectId,
       sourceExamId: input.sourceExamId ?? null,
       status: input.status,
       difficulty: input.difficulty ?? null,
@@ -384,8 +399,8 @@ export class QuestionsService {
       createdAt: v.createdAt.toISOString(),
       createdBy: v.createdBy,
       stem: v.stem,
-      options: v.options as { label: string; body: unknown }[],
-      correctLabel: v.correctLabel,
+      options: v.options as { id: string; body: unknown }[],
+      correctOptionId: v.correctOptionId,
       explanation: v.explanation ?? null,
     };
   }

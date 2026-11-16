@@ -45,9 +45,20 @@ function physicsDoc(mediaId: string): ContentDoc {
   };
 }
 
-const opts = (prefix = '') =>
-  (['A', 'B', 'C', 'D', 'E'] as const).map((label, i) => ({
-    label,
+const OPT_IDS = [
+  '0190a000-0000-7000-8000-00000000000a',
+  '0190a000-0000-7000-8000-00000000000b',
+  '0190a000-0000-7000-8000-00000000000c',
+  '0190a000-0000-7000-8000-00000000000d',
+  '0190a000-0000-7000-8000-00000000000e',
+  '0190a000-0000-7000-8000-00000000000f',
+  '0190a000-0000-7000-8000-000000000010',
+] as const;
+const LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+
+const opts = (prefix = '', n = 5) =>
+  LABELS.slice(0, n).map((label, i) => ({
+    id: OPT_IDS[i]!,
     body:
       i === 2
         ? {
@@ -70,7 +81,7 @@ function input(over: Record<string, unknown> = {}) {
     tags: ['mechanics', 'Kinematics'],
     stem: textDoc('What is the derivative of x squared?'),
     options: opts(),
-    correctLabel: 'C',
+    correctOptionId: OPT_IDS[2],
     explanation: textDoc('Because d/dx x^2 = 2x.'),
     ...over,
   };
@@ -119,7 +130,8 @@ describe('media pipeline', () => {
     expect(img.status).toBe(200);
     expect(img.headers['content-type']).toBe('image/webp');
     expect((await sharp(img.raw).metadata()).format).toBe('webp');
-    expect((await call(ctx, 'GET', r.body.url, { cookie: candidate })).status).toBe(403);
+    // A candidate without a signed in-exam link learns nothing: same 404 as a missing image.
+    expect((await call(ctx, 'GET', r.body.url, { cookie: candidate })).status).toBe(404);
     expect((await call(ctx, 'GET', r.body.url)).status).toBe(401);
   });
 
@@ -181,7 +193,7 @@ describe('question bank', () => {
       .body;
     expect(got.currentVersion.stem).toEqual(stem);
     expect(got.currentVersion.options).toEqual(opts());
-    expect(got.currentVersion.correctLabel).toBe('C');
+    expect(got.currentVersion.correctOptionId).toBe(OPT_IDS[2]);
     expect(got.createdBy).toEqual(expect.objectContaining({ username: 'designer' }));
     expect(JSON.stringify(got)).not.toMatch(/phone/i);
 
@@ -242,19 +254,46 @@ describe('question bank', () => {
     const emptyOpt = await call(ctx, 'POST', '/api/v1/admin/questions', {
       cookie: designer,
       body: input({
-        options: opts().map((o) =>
-          o.label === 'D' ? { ...o, body: { type: 'doc', content: [{ type: 'paragraph' }] } } : o,
+        options: opts().map((o, i) =>
+          i === 3 ? { ...o, body: { type: 'doc', content: [{ type: 'paragraph' }] } } : o,
         ),
       }),
     });
     expect(emptyOpt.status).toBe(400);
-    expect(emptyOpt.body.issues[0].path).toBe('options.D');
+    expect(emptyOpt.body.issues[0].path).toBe('options.3');
 
-    const fourOpts = await call(ctx, 'POST', '/api/v1/admin/questions', {
+    const twoOpts = await call(ctx, 'POST', '/api/v1/admin/questions', {
       cookie: designer,
-      body: input({ options: opts().slice(0, 4) }),
+      body: input({ options: opts('', 2), correctOptionId: OPT_IDS[0] }),
     });
-    expect(fourOpts.status).toBe(400);
+    expect(twoOpts.status).toBe(400);
+    const eightOpts = await call(ctx, 'POST', '/api/v1/admin/questions', {
+      cookie: designer,
+      body: input({ options: [...opts('', 7), { body: textDoc('H') }] }),
+    });
+    expect(eightOpts.status).toBe(400);
+    const noCorrect = await call(ctx, 'POST', '/api/v1/admin/questions', {
+      cookie: designer,
+      body: input({ correctOptionId: '0190a000-0000-7000-8000-0000000000ff' }),
+    });
+    expect(noCorrect.status).toBe(400);
+    // 3 and 7 options are both fine, and new options get server-assigned ids.
+    const three = await call(ctx, 'POST', '/api/v1/admin/questions', {
+      cookie: designer,
+      body: input({
+        options: opts('', 3).map((o) => ({ body: o.body })),
+        correctOptionId: undefined,
+        correctIndex: 1,
+      }),
+    });
+    expect(three.status).toBe(201);
+    expect(three.body.currentVersion.options).toHaveLength(3);
+    expect(three.body.currentVersion.correctOptionId).toBe(three.body.currentVersion.options[1].id);
+    const seven = await call(ctx, 'POST', '/api/v1/admin/questions', {
+      cookie: designer,
+      body: input({ options: opts('', 7), correctOptionId: OPT_IDS[6] }),
+    });
+    expect(seven.status).toBe(201);
     const emptyStem = await call(ctx, 'POST', '/api/v1/admin/questions', {
       cookie: designer,
       body: input({ stem: { type: 'doc', content: [] } }),
@@ -294,7 +333,7 @@ describe('question bank', () => {
 
     const v2 = await call(ctx, 'PUT', `/api/v1/admin/questions/${q.id}`, {
       cookie: designer,
-      body: input({ stem: textDoc('Edited stem.'), correctLabel: 'A', baseVersion: 1 }),
+      body: input({ stem: textDoc('Edited stem.'), correctOptionId: OPT_IDS[0], baseVersion: 1 }),
     });
     expect(v2.body.version).toBe(2);
     expect(v2.body.versions.map((v: { version: number }) => v.version)).toEqual([2, 1]);
@@ -303,7 +342,7 @@ describe('question bank', () => {
       cookie: designer,
     });
     expect(v1.body.stem).toEqual(textDoc('What is the derivative of x squared?'));
-    expect(v1.body.correctLabel).toBe('C');
+    expect(v1.body.correctOptionId).toBe(OPT_IDS[2]);
 
     const stale = await call(ctx, 'PUT', `/api/v1/admin/questions/${q.id}`, {
       cookie: designer,
@@ -313,7 +352,7 @@ describe('question bank', () => {
 
     await expect(
       ctx.prisma.$executeRawUnsafe(
-        `UPDATE "question_versions" SET "correct_label" = 'E' WHERE "question_id" = '${q.id}'`,
+        `UPDATE "question_versions" SET "correct_option_id" = gen_random_uuid() WHERE "question_id" = '${q.id}'`,
       ),
     ).rejects.toThrow(/immutable/);
 
@@ -403,6 +442,25 @@ describe('question bank', () => {
       ).status,
     ).toBe(403);
     expect((await call(ctx, 'GET', '/api/v1/admin/users', { cookie: designer })).status).toBe(403);
+  });
+
+  it('a subject created later is mirrored as a topic, so questions can use it (CR-01 schema)', async () => {
+    const code = 'NEW' + Date.now().toString(36).toUpperCase();
+    const subject = await ctx.prisma.subject.create({ data: { code, name: 'Created later' } });
+    const topic = await ctx.prisma.topic.findUnique({ where: { id: subject.id } });
+    expect(topic?.name).toBe('Created later');
+    const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
+      cookie: designer,
+      body: input({
+        subjectId: subject.id,
+        options: opts().map((o) => ({ body: o.body })),
+        correctOptionId: undefined,
+        correctIndex: 2,
+      }),
+    });
+    expect(r.status).toBe(201);
+    const row = await ctx.prisma.question.findUniqueOrThrow({ where: { id: r.body.id } });
+    expect(row.topicId).toBe(subject.id);
   });
 
   it('toTsQuery only emits safe tokens', () => {

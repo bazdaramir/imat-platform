@@ -45,11 +45,20 @@ export interface ContentDoc {
   content: BlockNode[];
 }
 
-export const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'] as const;
-export type OptionLabel = (typeof OPTION_LABELS)[number];
+/** CR-02: 3–7 options per question; labels are derived from position, never stored. */
+export const MIN_OPTIONS = 3;
+export const MAX_OPTIONS = 7;
+export const DEFAULT_OPTIONS = 5;
+const LABEL_LETTERS = 'ABCDEFG';
+
+/** "A", "B", … for the option at 0-based position `index`. */
+export function optionLabel(index: number): string {
+  return LABEL_LETTERS[index] ?? String(index + 1);
+}
 
 export interface QuestionOption {
-  label: OptionLabel;
+  /** Stable UUID: survives reordering/shuffling and is what answers refer to. */
+  id: string;
   body: ContentDoc;
 }
 

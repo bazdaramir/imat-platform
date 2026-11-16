@@ -55,3 +55,21 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 37. **Make-ups:** the automatic make-up is created when the main exam is published (window = main end → `makeup_until`, same questions and rules, published together; only one per main exam). A manual make-up is a draft copy with a chosen window. Anyone with an attempt on the main exam is excluded.
 38. **My Exams** lists upcoming and open exams plus those closed in the last 7 days (results and archive come in Stage 5). An exam that is not enabled for the candidate answers 404, the same as a missing one. The Start button is disabled until the exam room (Stage 4).
 39. Access rules may list tags and **candidates only**; the "who can take it" preview counts active candidates by home region.
+
+## CR-01 and Stage 4
+
+40. **Migration style for CR-01:** additive, data-preserving migrations on top of the existing four (the dev database holds demo data). Existing question versions were converted in place: new option ids, `correct_option_id`.
+41. **Option ids:** the client may omit ids for new options (server assigns a UUID v7) and give `correctIndex` instead of `correctOptionId`. Editing a question keeps ids stable, so answers and past versions stay meaningful.
+42. **Subjects → topics:** topics are created with the same ids as subjects and `topic_id` is mirrored by a trigger. The code still reads `subjects` until Stage 2B; no data is duplicated or lost in between.
+43. **`exams.kind` and `parent_exam_id` stay** as the legacy make-up link and are backfilled into `results_release`, `ranking_enabled` and `exclude_parent_participants`. They are removed when the settings UI (Stage 3B) replaces them.
+44. **`max_attempts` is 1** (`UNIQUE(exam_id, user_id)` stays). `attempt_no` exists for a later change.
+45. **Shuffle flags** (`shuffle_questions`, `shuffle_options`) are stored but not enforced yet; they default off. `attempts.option_orders` is reserved for per-attempt option order.
+46. **Forward-only navigation** (`navigation = FORWARD_ONLY`) is enforced in the exam room UI (no Previous, navigator locked behind the current question). The server does not forbid a late edit of an earlier answer; the exam room never offers one.
+47. **Exam content is loaded once per attempt** (all questions + options, no answer key, no explanation) and cached in Redis for 15 minutes per exam; each API process also keeps it in memory for 60 s. Questions lock when the window opens, so the cache cannot go stale in a way that matters.
+48. **Time is the server's.** Deadline = min(start + duration, window end) + any `extra_minutes`; saves are accepted until deadline + grace (10 s default). The client clock offset is the median of the last 5 `serverNow` samples.
+49. **Auto-submit:** a delayed BullMQ job at deadline + grace, a 30 s sweep that catches missed jobs, and lazy finalization on any read. A time-up submit records `submitted_at` = the personal deadline (not "now") and reason `TIMEOUT` (or `WINDOW_CLOSED` when the window end was the limit). The exam room itself submits at 0:00 (inside the grace period); in that case the reason is `MANUAL`.
+50. **Answers made while offline past the deadline + grace are rejected** by the server (409 with the final state). The candidate sees the finished screen; this is inherent to a server-side clock.
+51. **Image access during an exam:** signed link `?a=<attempt>&e=<expiry>&s=<HMAC>`, bound to the signed-in user, valid until the attempt's deadline + grace + 10 minutes, and only for images that belong to that exam. Staff keep reading images with their session. Signing key: `SIGNING_SECRET`.
+52. **Rate limits:** the generic 100 requests/min per session is switched off for the exam-room endpoints only (they are idempotent, bound to one attempt and debounced on the client). Login limits stay.
+53. **Argon2** stays at 19 MiB / t=2 / p=1 (OWASP); a per-process gate (`ARGON2_CONCURRENCY`, default 4) queues bursts instead of exhausting memory.
+54. **Load-test data** (`lt.0001…`, "LOADTEST exam") is fake and created only by `node dist/loadtest.js seed`; it is never part of the normal seed.

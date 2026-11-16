@@ -53,8 +53,8 @@ test.describe.serial('exam builder (Stage 3)', () => {
           subjectId: subjects[0].id,
           status: 'READY',
           stem: doc(`Exam builder question ${n} ${tag}`),
-          options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label, body: doc(label) })),
-          correctLabel: 'A',
+          options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ body: doc(label) })),
+          correctIndex: 0,
         },
       });
       expect(r.status()).toBe(201);

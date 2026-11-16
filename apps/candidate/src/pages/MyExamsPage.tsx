@@ -196,11 +196,17 @@ export function ExamInfoPage() {
           <StatusLine e={e} now={now} />
           <span className="flex-1" />
           {e.canStart ? (
-            <span className="text-xs text-ink-muted">{t('candidate.exam.roomSoon')}</span>
+            <span className="max-w-xs text-xs text-ink-muted">{t('candidate.exam.startNote')}</span>
           ) : null}
-          <Button icon={<PlayCircle className="h-4 w-4" />} disabled data-testid="start-exam">
-            {t('candidate.exam.start')}
-          </Button>
+          {e.canStart ? (
+            <Link to={`/exams/${e.id}/room`} data-testid="start-exam">
+              <Button icon={<PlayCircle className="h-4 w-4" />}>{t('candidate.exam.start')}</Button>
+            </Link>
+          ) : (
+            <Button icon={<PlayCircle className="h-4 w-4" />} disabled data-testid="start-exam">
+              {t('candidate.exam.start')}
+            </Button>
+          )}
         </div>
       </Card>
     </>

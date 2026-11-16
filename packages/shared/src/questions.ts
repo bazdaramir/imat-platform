@@ -5,7 +5,12 @@ import { z } from 'zod';
 export const QUESTION_STATUSES = ['DRAFT', 'READY', 'ARCHIVED'] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
 
-export const OPTION_LABEL_VALUES = ['A', 'B', 'C', 'D', 'E'] as const;
+/** 3–7 options per question (CR-02); labels A–G are derived from position. */
+export const MIN_OPTIONS = 3;
+export const MAX_OPTIONS = 7;
+export const DEFAULT_OPTIONS = 5;
+const OPTION_LETTERS = 'ABCDEFG';
+export const optionLabelAt = (index: number): string => OPTION_LETTERS[index] ?? String(index + 1);
 
 const contentDoc = z.unknown();
 const tagName = z.string().trim().min(1).max(40);
@@ -18,9 +23,17 @@ export const questionInputSchema = z.object({
   tags: z.array(tagName).max(20).default([]),
   stem: contentDoc,
   options: z
-    .array(z.object({ label: z.enum(OPTION_LABEL_VALUES), body: contentDoc }))
-    .length(5, 'Exactly 5 options (A–E) are required'),
-  correctLabel: z.enum(OPTION_LABEL_VALUES),
+    .array(z.object({ id: z.string().uuid().optional(), body: contentDoc }))
+    .min(MIN_OPTIONS, `At least ${MIN_OPTIONS} options are required`)
+    .max(MAX_OPTIONS, `At most ${MAX_OPTIONS} options are allowed`),
+  /** Id of the correct option; omit ids for new options and give `correctIndex` instead. */
+  correctOptionId: z.string().uuid().optional(),
+  correctIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_OPTIONS - 1)
+    .optional(),
   explanation: contentDoc.nullable().optional(),
   /** Optimistic locking for updates: the version the editor started from. */
   baseVersion: z.number().int().min(1).optional(),
@@ -132,8 +145,8 @@ export interface QuestionVersionSummaryDto {
 
 export interface QuestionVersionDto extends QuestionVersionSummaryDto {
   stem: unknown;
-  options: { label: string; body: unknown }[];
-  correctLabel: string;
+  options: { id: string; body: unknown }[];
+  correctOptionId: string;
   explanation: unknown | null;
 }
 

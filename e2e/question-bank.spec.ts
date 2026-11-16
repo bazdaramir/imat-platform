@@ -128,6 +128,70 @@ test.describe('question bank (Stage 2)', () => {
   });
 });
 
+test.describe('options (CR2: 3 to 7, automatic labels)', () => {
+  test.use({ storageState: DESIGNER_STATE });
+
+  test('add and remove options, reorder, strip a pasted "A." label, 3–7 limits, correct answer follows the option', async ({
+    page,
+  }) => {
+    await page.goto(`${ADMIN_URL}/question-bank/new`);
+    await page.getByTestId('stem-editor').click();
+    await page.keyboard.type('Which option count works? I am Mani.');
+
+    // Default: five options labelled A–E; the F button exists until seven options.
+    for (const l of ['A', 'B', 'C', 'D', 'E'])
+      await expect(page.getByTestId(`option-${l}-editor`)).toBeVisible();
+    await expect(page.getByTestId('option-F-editor')).toHaveCount(0);
+    await page.getByTestId('add-option').click();
+    await page.getByTestId('add-option').click();
+    await expect(page.getByTestId('option-G-editor')).toBeVisible();
+    await expect(page.getByTestId('add-option')).toBeDisabled(); // 7 is the maximum
+
+    const type = async (l: string, text: string) => {
+      await page.getByTestId(`option-${l}-editor`).click();
+      await page.keyboard.type(text);
+    };
+    await type('A', 'A. first');
+    await type('B', 'second');
+    await type('C', 'third');
+    await type('D', 'fourth');
+    await type('E', 'fifth');
+    await type('F', 'sixth');
+    await type('G', 'seventh');
+
+    // A pasted label is offered for removal and the text stays.
+    await page.getByTestId('strip-label-A').click();
+    await expect(page.getByTestId('strip-label-A')).toHaveCount(0);
+    await expect(page.getByTestId('option-A-editor')).toContainText('first');
+    await expect(page.getByTestId('option-A-editor')).not.toContainText('A.');
+
+    // Mark "third" (C) correct, then remove option A: "third" becomes B and stays correct.
+    await page.getByTestId('correct-C').click();
+    await page.getByTestId('remove-option-A').click();
+    await expect(page.getByTestId('option-G-editor')).toHaveCount(0);
+    await expect(page.getByTestId('option-B-editor')).toContainText('third');
+    await expect(page.getByTestId('correct-B')).toHaveAttribute('aria-pressed', 'true');
+
+    // Shrink to the minimum of three: the remove buttons switch off.
+    for (const l of ['F', 'E', 'D']) await page.getByTestId('remove-option-' + l).click();
+    await expect(page.getByTestId('option-D-editor')).toHaveCount(0);
+    await expect(page.getByTestId('remove-option-C')).toBeDisabled();
+
+    await page.getByTestId('save-question').click();
+    await expect(page).toHaveURL(/\/question-bank\/[0-9a-f-]{36}$/);
+    await page.reload();
+    const preview = page.getByTestId('question-preview');
+    const items = preview.locator('li');
+    await expect(items).toHaveCount(3);
+    await expect(items.nth(0)).toContainText('A.'); // labels are derived: A. B. C.
+    await expect(items.nth(1)).toContainText('B.');
+    await expect(items.nth(2)).toContainText('C.');
+    await expect(items.nth(0)).toContainText('second');
+    await expect(items.nth(1)).toContainText('third');
+    await expect(page.getByTestId('correct-B')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('question images', () => {
   test.use({ storageState: DESIGNER_STATE });
 

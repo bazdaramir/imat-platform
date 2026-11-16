@@ -2,7 +2,7 @@ export const ROLES = ['SUPER_ADMIN', 'QUESTION_DESIGNER', 'CANDIDATE'] as const;
 export type Role = (typeof ROLES)[number];
 export const ADMIN_ROLES: readonly Role[] = ['SUPER_ADMIN', 'QUESTION_DESIGNER'];
 
-export const USER_STATUSES = ['ACTIVE', 'DISABLED'] as const;
+export const USER_STATUSES = ['ACTIVE', 'DISABLED', 'PENDING_PAYMENT'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
 export const REGIONS = ['IR', 'INTL'] as const;

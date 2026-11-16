@@ -25,6 +25,7 @@ enum Role {
 enum UserStatus {
   ACTIVE
   DISABLED
+  PENDING_PAYMENT
 }
 
 enum Region {
@@ -41,6 +42,57 @@ enum QuestionStatus {
   DRAFT
   READY
   ARCHIVED
+}
+
+enum ResultsRelease {
+  INSTANT_AFTER_SUBMIT
+  AT_SCHEDULED_TIME
+  MANUAL_BY_ADMIN
+}
+
+enum AnswerKeyRelease {
+  WITH_RESULTS
+  AFTER_WINDOW_END
+  NEVER
+}
+
+enum ExamNavigation {
+  FREE
+  FORWARD_ONLY
+}
+
+enum NationalIdType {
+  IR_NATIONAL
+  FOREIGN
+}
+
+enum RegistrationSource {
+  ADMIN
+  SELF
+}
+
+enum PaymentMethod {
+  CARD_TO_CARD
+  MANUAL_OTHER
+}
+
+enum OrderStatus {
+  QUOTED
+  SUBMITTED
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum RateKind {
+  SELL
+  BUY
+  AVG
+}
+
+enum RateSource {
+  BONBAST
+  MANUAL
 }
 
 enum ExamKind {
@@ -113,21 +165,28 @@ enum SyncOp {
 // ───────────────────────────── Identity ─────────────────────────────
 
 model User {
-  id                 String     @id @default(uuid(7)) @db.Uuid
-  firstName          String     @map("first_name")
-  lastName           String     @map("last_name")
-  phoneE164          String?    @map("phone_e164")
-  username           String     @unique @db.Citext
-  passwordHash       String     @map("password_hash")
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  firstName          String             @map("first_name")
+  lastName           String             @map("last_name")
+  phoneE164          String?            @map("phone_e164")
+  username           String             @unique @db.Citext
+  passwordHash       String             @map("password_hash")
   role               Role
-  status             UserStatus @default(ACTIVE)
-  homeRegion         Region     @default(IR) @map("home_region")
-  mustChangePassword Boolean    @default(false) @map("must_change_password")
-  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  status             UserStatus         @default(ACTIVE)
+  homeRegion         Region             @default(IR) @map("home_region")
+  mustChangePassword Boolean            @default(false) @map("must_change_password")
+  lastLoginAt        DateTime?          @map("last_login_at") @db.Timestamptz(3)
   notes              String?
-  deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(3)
-  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  nationalIdEnc      Bytes?             @map("national_id_enc")
+  nationalIdHmac     Bytes?             @unique @map("national_id_hmac")
+  nationalIdType     NationalIdType?    @map("national_id_type")
+  email              String?            @db.Citext
+  universityId       String?            @map("university_id") @db.Uuid
+  universityOther    String?            @map("university_other")
+  registrationSource RegistrationSource @default(ADMIN) @map("registration_source")
+  deletedAt          DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   sessions           Session[]
   tags               UserTag[]
@@ -142,6 +201,10 @@ model User {
   importJobs         ImportJob[]
   exportJobs         ExportJob[]
   auditEntries       AuditLog[]
+  university         University?            @relation(fields: [universityId], references: [id])
+  orders             Order[]                @relation("OrderUser")
+  ordersReviewed     Order[]                @relation("OrderReviewer")
+  regionOverrides    ExamRegionOverride[]
 
   @@index([role, status])
   @@index([homeRegion])
@@ -240,6 +303,121 @@ model Subject {
   @@map("subjects")
 }
 
+model Topic {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  name       String
+  /// Materialised path of ids ("root/child/…") for subtree queries.
+  path       String
+  sortOrder  Int       @default(0) @map("sort_order")
+  color      String?
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent    Topic?        @relation("TopicTree", fields: [parentId], references: [id])
+  children  Topic[]       @relation("TopicTree")
+  questions Question[]
+  sections  ExamSection[]
+
+  @@index([parentId])
+  @@map("topics")
+}
+
+model University {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  country   String?
+  city      String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users User[]
+
+  @@map("universities")
+}
+
+model RegistrationPlan {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  title        String
+  description  String?
+  priceEur     Decimal   @map("price_eur") @db.Decimal(10, 2)
+  active       Boolean   @default(true)
+  salesStart   DateTime? @map("sales_start") @db.Timestamptz(3)
+  salesEnd     DateTime? @map("sales_end") @db.Timestamptz(3)
+  grantsTagIds String[]  @default([]) @map("grants_tag_ids") @db.Uuid
+  sortOrder    Int       @default(0) @map("sort_order")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  orders Order[]
+
+  @@map("registration_plans")
+}
+
+model ExchangeRate {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  pair      String     @default("EUR_IRR")
+  rate      Decimal    @db.Decimal(18, 2)
+  kind      RateKind   @default(SELL)
+  source    RateSource
+  fetchedAt DateTime   @default(now()) @map("fetched_at") @db.Timestamptz(3)
+
+  @@index([pair, fetchedAt(sort: Desc)], map: "exchange_rates_pair_fetched_idx")
+  @@map("exchange_rates")
+}
+
+model Order {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  planId         String        @map("plan_id") @db.Uuid
+  paymentMethod  PaymentMethod @default(CARD_TO_CARD) @map("payment_method")
+  priceEur       Decimal       @map("price_eur") @db.Decimal(10, 2)
+  eurIrrRate     Decimal?      @map("eur_irr_rate") @db.Decimal(18, 2)
+  rateSource     String?       @map("rate_source")
+  rateFetchedAt  DateTime?     @map("rate_fetched_at") @db.Timestamptz(3)
+  amountIrr      BigInt?       @map("amount_irr")
+  quoteExpiresAt DateTime      @map("quote_expires_at") @db.Timestamptz(3)
+  status         OrderStatus   @default(QUOTED)
+  payerCardLast4 String?       @map("payer_card_last4") @db.Char(4)
+  bankReference  String?       @map("bank_reference")
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(3)
+  amountPaidIrr  BigInt?       @map("amount_paid_irr")
+  receiptMediaId String?       @map("receipt_media_id") @db.Uuid
+  reviewedById   String?       @map("reviewed_by") @db.Uuid
+  reviewedAt     DateTime?     @map("reviewed_at") @db.Timestamptz(3)
+  rejectReason   String?       @map("reject_reason")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User             @relation("OrderUser", fields: [userId], references: [id])
+  plan     RegistrationPlan @relation(fields: [planId], references: [id])
+  receipt  Media?           @relation(fields: [receiptMediaId], references: [id])
+  reviewer User?            @relation("OrderReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([bankReference])
+  @@map("orders")
+}
+
+model ExamRegionOverride {
+  examId            String   @map("exam_id") @db.Uuid
+  region            Region
+  windowEndOverride DateTime @map("window_end_override") @db.Timestamptz(3)
+  reason            String
+  createdById       String   @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  exam      Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@id([examId, region])
+  @@map("exam_region_overrides")
+}
+
 model SourceExam {
   id        String   @id @default(uuid(7)) @db.Uuid
   name      String
@@ -256,6 +434,7 @@ model SourceExam {
 model Question {
   id               String         @id @default(uuid(7)) @db.Uuid
   subjectId        String         @map("subject_id") @db.Uuid
+  topicId          String         @map("topic_id") @db.Uuid
   sourceExamId     String?        @map("source_exam_id") @db.Uuid
   currentVersionId String?        @unique @map("current_version_id") @db.Uuid
   status           QuestionStatus @default(DRAFT)
@@ -266,6 +445,7 @@ model Question {
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   subject        Subject           @relation(fields: [subjectId], references: [id])
+  topic          Topic             @relation(fields: [topicId], references: [id])
   sourceExam     SourceExam?       @relation(fields: [sourceExamId], references: [id])
   currentVersion QuestionVersion?  @relation("QuestionCurrentVersion", fields: [currentVersionId], references: [id])
   versions       QuestionVersion[] @relation("QuestionVersions")
@@ -273,6 +453,7 @@ model Question {
   tags           QuestionTag[]
 
   @@index([subjectId])
+  @@index([topicId])
   @@index([sourceExamId])
   @@index([createdById])
   @@index([updatedAt], map: "questions_updated_at_idx")
@@ -281,21 +462,21 @@ model Question {
 }
 
 model QuestionVersion {
-  id             String                   @id @default(uuid(7)) @db.Uuid
-  questionId     String                   @map("question_id") @db.Uuid
-  version        Int
-  stem           Json
-  /// [{ label: 'A', body: <tiptap json> }, … ×5]
-  options        Json
-  correctLabel   String                   @map("correct_label") @db.Char(1)
-  explanation    Json?
-  plainText      Unsupported("tsvector")? @map("plain_text")
+  id              String                   @id @default(uuid(7)) @db.Uuid
+  questionId      String                   @map("question_id") @db.Uuid
+  version         Int
+  stem            Json
+  /// [{ id: uuid, body: <tiptap json> }, …] — 3 to 7 options; labels A–G derive from position.
+  options         Json
+  correctOptionId String                   @map("correct_option_id") @db.Uuid
+  explanation     Json?
+  plainText       Unsupported("tsvector")? @map("plain_text")
   /// Denormalized for bank filters (A3).
-  hasImage       Boolean                  @default(false) @map("has_image")
-  hasExplanation Boolean                  @default(false) @map("has_explanation")
-  createdById    String                   @map("created_by") @db.Uuid
-  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  hasImage        Boolean                  @default(false) @map("has_image")
+  hasExplanation  Boolean                  @default(false) @map("has_explanation")
+  createdById     String                   @map("created_by") @db.Uuid
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   question      Question       @relation("QuestionVersions", fields: [questionId], references: [id])
   currentOf     Question?      @relation("QuestionCurrentVersion")
@@ -335,6 +516,7 @@ model Media {
   createdBy  User?       @relation(fields: [createdById], references: [id])
   importJobs ImportJob[]
   exportJobs ExportJob[]
+  orders     Order[]
 
   @@index([createdById])
   @@map("media")
@@ -354,42 +536,55 @@ model ExamTemplate {
 }
 
 model Exam {
-  id               String        @id @default(uuid(7)) @db.Uuid
-  title            String
-  description      String?
-  kind             ExamKind      @default(MAIN)
-  parentExamId     String?       @map("parent_exam_id") @db.Uuid
-  windowStart      DateTime      @map("window_start") @db.Timestamptz(3)
-  windowEnd        DateTime      @map("window_end") @db.Timestamptz(3)
-  durationMinutes  Int           @map("duration_minutes")
-  displayTz        String        @default("Asia/Tehran") @map("display_tz")
-  resultsReleaseAt DateTime?     @map("results_release_at") @db.Timestamptz(3)
-  scoreCorrect     Decimal       @default(1.5) @map("score_correct") @db.Decimal(5, 2)
-  scoreWrong       Decimal       @default(-0.4) @map("score_wrong") @db.Decimal(5, 2)
-  scoreBlank       Decimal       @default(0) @map("score_blank") @db.Decimal(5, 2)
-  accessMode       AccessMode    @default(OPT_OUT) @map("access_mode")
-  graceSeconds     Int           @default(10) @map("grace_seconds")
-  autoMakeup       Boolean       @default(false) @map("auto_makeup")
-  makeupUntil      DateTime?     @map("makeup_until") @db.Timestamptz(3)
-  status           ExamStatus    @default(DRAFT)
-  rankingPolicy    RankingPolicy @default(PUBLISH_ON_TIME_MERGE_LATER) @map("ranking_policy")
-  syncedToIntlAt   DateTime?     @map("synced_to_intl_at") @db.Timestamptz(3)
-  createdById      String        @map("created_by") @db.Uuid
-  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(3)
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                        String           @id @default(uuid(7)) @db.Uuid
+  title                     String
+  description               String?
+  kind                      ExamKind         @default(MAIN)
+  parentExamId              String?          @map("parent_exam_id") @db.Uuid
+  windowStart               DateTime         @map("window_start") @db.Timestamptz(3)
+  windowEnd                 DateTime         @map("window_end") @db.Timestamptz(3)
+  durationMinutes           Int              @map("duration_minutes")
+  displayTz                 String           @default("Asia/Tehran") @map("display_tz")
+  resultsReleaseAt          DateTime?        @map("results_release_at") @db.Timestamptz(3)
+  scoreCorrect              Decimal          @default(1.5) @map("score_correct") @db.Decimal(5, 2)
+  scoreWrong                Decimal          @default(-0.4) @map("score_wrong") @db.Decimal(5, 2)
+  scoreBlank                Decimal          @default(0) @map("score_blank") @db.Decimal(5, 2)
+  accessMode                AccessMode       @default(OPT_OUT) @map("access_mode")
+  graceSeconds              Int              @default(10) @map("grace_seconds")
+  autoMakeup                Boolean          @default(false) @map("auto_makeup")
+  makeupUntil               DateTime?        @map("makeup_until") @db.Timestamptz(3)
+  status                    ExamStatus       @default(DRAFT)
+  rankingPolicy             RankingPolicy    @default(PUBLISH_ON_TIME_MERGE_LATER) @map("ranking_policy")
+  presetCode                String?          @map("preset_code")
+  settings                  Json             @default("{}")
+  resultsRelease            ResultsRelease   @default(AT_SCHEDULED_TIME) @map("results_release")
+  answerKeyRelease          AnswerKeyRelease @default(WITH_RESULTS) @map("answer_key_release")
+  rankingEnabled            Boolean          @default(true) @map("ranking_enabled")
+  maxAttempts               Int              @default(1) @map("max_attempts")
+  excludeParentParticipants Boolean          @default(false) @map("exclude_parent_participants")
+  navigation                ExamNavigation   @default(FREE)
+  shuffleQuestions          Boolean          @default(false) @map("shuffle_questions")
+  shuffleOptions            Boolean          @default(false) @map("shuffle_options")
+  resultsPublishedAt        DateTime?        @map("results_published_at") @db.Timestamptz(3)
+  syncedToIntlAt            DateTime?        @map("synced_to_intl_at") @db.Timestamptz(3)
+  createdById               String           @map("created_by") @db.Uuid
+  deletedAt                 DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  createdAt                 DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  parentExam  Exam?            @relation("ExamMakeup", fields: [parentExamId], references: [id])
-  makeups     Exam[]           @relation("ExamMakeup")
-  createdBy   User             @relation(fields: [createdById], references: [id])
-  sections    ExamSection[]
-  questions   ExamQuestion[]
-  accessRules ExamAccessRule[]
-  attempts    Attempt[]
-  rankings    ExamRanking[]
-  rankingRuns ExamRankingRun[]
-  stats       ExamStats?
-  videos      Video[]
+  parentExam      Exam?                @relation("ExamMakeup", fields: [parentExamId], references: [id])
+  makeups         Exam[]               @relation("ExamMakeup")
+  createdBy       User                 @relation(fields: [createdById], references: [id])
+  sections        ExamSection[]
+  questions       ExamQuestion[]
+  accessRules     ExamAccessRule[]
+  attempts        Attempt[]
+  rankings        ExamRanking[]
+  rankingRuns     ExamRankingRun[]
+  stats           ExamStats?
+  videos          Video[]
+  videosByAccess  Video[]              @relation("VideoAccessExam")
+  regionOverrides ExamRegionOverride[]
 
   @@index([parentExamId])
   @@index([createdById])
@@ -401,6 +596,8 @@ model ExamSection {
   id        String   @id @default(uuid(7)) @db.Uuid
   examId    String   @map("exam_id") @db.Uuid
   subjectId String   @map("subject_id") @db.Uuid
+  topicId   String?  @map("topic_id") @db.Uuid
+  weight    Decimal  @default(1) @db.Decimal(5, 2)
   title     String
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -408,6 +605,7 @@ model ExamSection {
 
   exam      Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
   subject   Subject                @relation(fields: [subjectId], references: [id])
+  topic     Topic?                 @relation(fields: [topicId], references: [id])
   questions ExamQuestion[]
   results   AttemptSectionResult[]
 
@@ -471,6 +669,9 @@ model Attempt {
   correct      Int?
   wrong        Int?
   blank        Int?
+  extraMinutes Int           @default(0) @map("extra_minutes")
+  attemptNo    Int           @default(1) @map("attempt_no")
+  optionOrders Json?         @map("option_orders")
   clientInfo   Json?         @map("client_info")
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -490,7 +691,7 @@ model Attempt {
 model AttemptAnswer {
   attemptId       String    @map("attempt_id") @db.Uuid
   examQuestionId  String    @map("exam_question_id") @db.Uuid
-  optionLabel     String?   @map("option_label") @db.Char(1)
+  optionId        String?   @map("option_id") @db.Uuid
   flagged         Boolean   @default(false)
   clientSeq       Int       @default(0) @map("client_seq")
   answeredAt      DateTime? @map("answered_at") @db.Timestamptz(3)
@@ -578,19 +779,23 @@ model ExamStats {
 
 /// Stage 6, optional.
 model Video {
-  id            String      @id @default(uuid(7)) @db.Uuid
-  examId        String?     @map("exam_id") @db.Uuid
-  title         String
-  status        VideoStatus @default(UPLOADED)
-  hlsKeyId      String?     @map("hls_key_id")
-  storagePrefix String?     @map("storage_prefix")
-  durationS     Int?        @map("duration_s")
-  createdById   String      @map("created_by") @db.Uuid
-  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String      @id @default(uuid(7)) @db.Uuid
+  examId            String?     @map("exam_id") @db.Uuid
+  title             String
+  status            VideoStatus @default(UPLOADED)
+  hlsKeyId          String?     @map("hls_key_id")
+  storagePrefix     String?     @map("storage_prefix")
+  durationS         Int?        @map("duration_s")
+  accessExamId      String?     @map("access_exam_id") @db.Uuid
+  accessTagIds      String[]    @default([]) @map("access_tag_ids") @db.Uuid
+  watermarkTemplate String?     @map("watermark_template")
+  createdById       String      @map("created_by") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  exam      Exam? @relation(fields: [examId], references: [id])
-  createdBy User  @relation(fields: [createdById], references: [id])
+  exam       Exam? @relation(fields: [examId], references: [id])
+  accessExam Exam? @relation("VideoAccessExam", fields: [accessExamId], references: [id])
+  createdBy  User  @relation(fields: [createdById], references: [id])
 
   @@index([examId])
   @@index([createdById])

@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { ErrorCodes } from '@imat/shared';
 import { CurrentAuth, Roles, SkipRateLimit } from '../common/decorators';
 import { apiError, AppRequest, AuthContext, clientIp } from '../common/http';
 import { MediaService } from './media.service';
+import { AttemptsService } from '../attempts/attempts.service';
 
 /** Upload: staff (question authors). */
 @Controller('admin/media')
@@ -33,21 +35,29 @@ export class MediaAdminController {
 }
 
 /**
- * Serving. Stage 2: staff only. Stage 4 adds short-lived signed URLs bound to the candidate's
- * session for images inside an active attempt (§3.4).
+ * Serving. Staff may read any image. A candidate may read only the images of an exam they are
+ * taking, through a signed link bound to their user + attempt (§3.4); anything else is a 404.
  */
 @Controller('media')
-@Roles('SUPER_ADMIN', 'QUESTION_DESIGNER')
+@Roles('SUPER_ADMIN', 'QUESTION_DESIGNER', 'CANDIDATE')
 @SkipRateLimit()
 export class MediaController {
-  constructor(private readonly media: MediaService) {}
+  constructor(
+    private readonly media: MediaService,
+    private readonly attempts: AttemptsService,
+  ) {}
 
   @Get(':id')
   async get(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: { a?: string; e?: string; s?: string },
+    @CurrentAuth() auth: AuthContext,
     @Headers('if-none-match') inm: string | undefined,
     @Res() reply: FastifyReply,
   ) {
+    if (auth.role === 'CANDIDATE' && !(await this.attempts.authorizeMedia(auth.userId, id, q))) {
+      throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Not found.');
+    }
     const m = await this.media.read(id);
     const etag = `"${m.sha256.slice(0, 32)}"`;
     reply
