@@ -90,7 +90,10 @@ export class AuthService {
 
     await this.redis.del(failKey(username));
 
-    if (user.status !== 'ACTIVE') {
+    if (
+      user.status !== 'ACTIVE' &&
+      !(user.status === 'PENDING_PAYMENT' && user.role === 'CANDIDATE')
+    ) {
       throw apiError(
         HttpStatus.FORBIDDEN,
         ErrorCodes.ACCOUNT_DISABLED,

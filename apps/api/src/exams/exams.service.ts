@@ -3,7 +3,9 @@ import { Prisma } from '@prisma/client';
 import {
   effectiveExamStatus,
   ErrorCodes,
+  getPreset,
   IMAT_COEFFICIENTS,
+  validateModeSettings,
   utcToZonedWallTime,
   zonedWallTimeToUtc,
   type AccessPreviewDto,
@@ -98,6 +100,8 @@ const LATE_EDITABLE = new Set([
   'makeupUntil',
   'rankingPolicy',
   'windowEnd',
+  'answerKeyRelease',
+  'rankingEnabled',
 ]);
 
 @Injectable()
@@ -161,10 +165,14 @@ export class ExamsService {
       if (s.questions.length === 0) issues.push(`Section "${s.title}" has no questions.`);
     if (e.windowEnd <= e.windowStart) issues.push('The window must end after it starts.');
     if (e.windowEnd <= now) issues.push('The window has already ended.');
-    if (e.kind === 'MAIN') {
+    const modeIssue = validateModeSettings(e);
+    if (modeIssue) issues.push(modeIssue);
+    if (e.resultsRelease === 'AT_SCHEDULED_TIME') {
       if (!e.resultsReleaseAt) issues.push('Set the results release time.');
       else if (e.resultsReleaseAt < e.windowEnd)
         issues.push('Results cannot be released before the window ends.');
+    }
+    if (e.kind === 'MAIN') {
       if (e.autoMakeup && (!e.makeupUntil || e.makeupUntil <= e.windowEnd)) {
         issues.push('The automatic make-up needs an end date after the main window.');
       }
@@ -189,6 +197,14 @@ export class ExamsService {
       autoMakeup: e.autoMakeup,
       makeupUntil: e.makeupUntil?.toISOString() ?? null,
       rankingPolicy: e.rankingPolicy,
+      presetCode: (getPreset(e.presetCode)?.code ?? null) as ExamDetailDto['presetCode'],
+      resultsRelease: e.resultsRelease,
+      answerKeyRelease: e.answerKeyRelease,
+      rankingEnabled: e.rankingEnabled,
+      navigation: e.navigation,
+      shuffleQuestions: e.shuffleQuestions,
+      shuffleOptions: e.shuffleOptions,
+      excludeParentParticipants: e.excludeParentParticipants,
       sections: e.sections.map((s) => ({
         id: s.id,
         subject: {
@@ -198,6 +214,7 @@ export class ExamsService {
           color: s.subject.color,
         },
         title: s.title,
+        weight: Number(s.weight),
         questions: s.questions.map((q) => ({
           examQuestionId: q.id,
           questionVersionId: q.questionVersionId,
@@ -222,13 +239,24 @@ export class ExamsService {
   private async copySections(
     tx: Tx,
     targetExamId: string,
-    sections: { subjectId: string; title: string; questions: { questionVersionId: string }[] }[],
+    sections: {
+      subjectId: string;
+      title: string;
+      weight?: Prisma.Decimal | number;
+      questions: { questionVersionId: string }[];
+    }[],
   ): Promise<{ skippedDuplicates: number }> {
     const seen = new Set<string>();
     let skipped = 0;
     for (const [i, s] of sections.entries()) {
       const sec = await tx.examSection.create({
-        data: { examId: targetExamId, subjectId: s.subjectId, title: s.title, sortOrder: i },
+        data: {
+          examId: targetExamId,
+          subjectId: s.subjectId,
+          title: s.title,
+          weight: s.weight ?? 1,
+          sortOrder: i,
+        },
       });
       let order = 0;
       for (const q of s.questions) {
@@ -328,11 +356,18 @@ export class ExamsService {
       ...sched,
     };
 
+    const chosen = 'preset' in input ? getPreset(input.preset) : undefined;
+    if (chosen?.makeupOnly) throw invalid('This preset is for make-up exams only.', 'preset');
+    const presetData = chosen
+      ? { presetCode: chosen.code, ...chosen.settings }
+      : { presetCode: 'MCQ_NEGATIVE' as const };
+
     const id = await this.prisma.$transaction(async (tx) => {
-      let detail: Record<string, unknown> = { mode: input.mode };
+      let detail: Record<string, unknown> = { mode: input.mode, preset: chosen?.code ?? null };
       let examId: string;
       if (input.mode === 'blank') {
-        examId = (await tx.exam.create({ data: { ...base, title: input.title } })).id;
+        examId = (await tx.exam.create({ data: { ...base, ...presetData, title: input.title } }))
+          .id;
       } else if (input.mode === 'template') {
         const t = await tx.examTemplate.findUnique({ where: { id: input.templateId } });
         if (!t) throw invalid('Unknown template.', 'templateId');
@@ -345,8 +380,10 @@ export class ExamsService {
           await tx.exam.create({
             data: {
               ...base,
+              ...presetData,
               title: input.title,
               durationMinutes: cfg.durationMinutes,
+              // The template's scoring wins over the preset's (an IMAT template stays IMAT).
               scoreCorrect: cfg.scoring.correct,
               scoreWrong: cfg.scoring.wrong,
               scoreBlank: cfg.scoring.blank,
@@ -418,7 +455,8 @@ export class ExamsService {
         if (sections.length !== new Set(input.sectionIds).size)
           throw invalid('Unknown section.', 'sectionIds');
         const byId = new Map(sections.map((s) => [s.id, s]));
-        examId = (await tx.exam.create({ data: { ...base, title: input.title } })).id;
+        examId = (await tx.exam.create({ data: { ...base, ...presetData, title: input.title } }))
+          .id;
         const r = await this.copySections(
           tx,
           examId,
@@ -475,11 +513,24 @@ export class ExamsService {
     };
     if (next.windowEnd <= next.windowStart)
       throw invalid('The window must end after it starts.', 'windowEnd');
-    if (e.kind === 'MAIN' && next.resultsReleaseAt && next.resultsReleaseAt < next.windowEnd) {
+    const mode = {
+      resultsRelease: input.resultsRelease ?? e.resultsRelease,
+      rankingEnabled: input.rankingEnabled ?? e.rankingEnabled,
+    };
+    const modeIssue = validateModeSettings(mode);
+    if (modeIssue) throw invalid(modeIssue, 'rankingEnabled');
+    if (
+      mode.resultsRelease === 'AT_SCHEDULED_TIME' &&
+      next.resultsReleaseAt &&
+      next.resultsReleaseAt < next.windowEnd
+    ) {
       throw invalid('Results cannot be released before the window ends.', 'resultsReleaseAt');
     }
-    if (e.kind === 'MAKEUP' && input.resultsReleaseAt) {
-      throw invalid('Make-up exams show results right after each attempt.', 'resultsReleaseAt');
+    if (mode.resultsRelease === 'INSTANT_AFTER_SUBMIT' && input.resultsReleaseAt) {
+      throw invalid('With instant results there is no release time.', 'resultsReleaseAt');
+    }
+    if (input.presetCode && getPreset(input.presetCode)?.makeupOnly && e.kind !== 'MAKEUP') {
+      throw invalid('This preset is for make-up exams only.', 'presetCode');
     }
     if (e.kind === 'MAKEUP' && (input.autoMakeup || input.makeupUntil))
       throw invalid('A make-up exam cannot have its own make-up.');
@@ -537,10 +588,16 @@ export class ExamsService {
         const sec = s.id
           ? await tx.examSection.update({
               where: { id: s.id },
-              data: { subjectId: s.subjectId, title: s.title, sortOrder: i },
+              data: { subjectId: s.subjectId, title: s.title, weight: s.weight, sortOrder: i },
             })
           : await tx.examSection.create({
-              data: { examId: id, subjectId: s.subjectId, title: s.title, sortOrder: i },
+              data: {
+                examId: id,
+                subjectId: s.subjectId,
+                title: s.title,
+                weight: s.weight,
+                sortOrder: i,
+              },
             });
         if (s.questionVersionIds.length) {
           await tx.examQuestion.createMany({

@@ -41,3 +41,6 @@ CR-8. List of IMAT universities for the registration drop-down — will the clie
 CR-9. Show the full national ID on videos, or only part (last 4 digits + name)? Default is the full number, as requested.
 CR-10. Is the video module confirmed for phase 1, and what is the expected volume (hours / GB)?
 CR-11. Exam-day capacity target is now 1,000 concurrent candidates. Please confirm the production server size (8 vCPU / 16 GB / NVMe) so the load test can be repeated on it.
+CR-12. Once the Bonbast API key exists: confirm the endpoint URL, the request fields and whether the rates are in Toman or Rial (see `BONBAST_API_URL`, `BONBAST_UNIT`).
+CR-13. Should payments get their own "Finance" role (so accountants can approve payments without full Super Admin rights)?
+CR-14. Refund and cancellation policy text for the terms of use (the default text says fees are not refundable once an exam has started).

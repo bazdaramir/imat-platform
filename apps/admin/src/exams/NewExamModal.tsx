@@ -12,8 +12,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import type {
-  ExamCreateInput,
+import {
+  EXAM_PRESETS,
+  type PresetCode,
+  type ExamCreateInput,
   ExamDetailDto,
   ExamListItemDto,
   ExamTemplateDto,
@@ -64,6 +66,7 @@ export function NewExamModal({ open, onClose }: { open: boolean; onClose: () => 
   const [sourceId, setSourceId] = useState('');
   const [composeFrom, setComposeFrom] = useState('');
   const [picked, setPicked] = useState<Picked[]>([]);
+  const [preset, setPreset] = useState<PresetCode | ''>('');
 
   const templates = useQuery({
     queryKey: ['exam-templates'],
@@ -85,12 +88,17 @@ export function NewExamModal({ open, onClose }: { open: boolean; onClose: () => 
     mutationFn: () => {
       const body: ExamCreateInput =
         mode === 'blank'
-          ? { mode, title }
+          ? { mode, title, ...(preset ? { preset } : {}) }
           : mode === 'template'
-            ? { mode, title, templateId }
+            ? { mode, title, templateId, ...(preset ? { preset } : {}) }
             : mode === 'copy'
               ? { mode, sourceExamId: sourceId, ...(title.trim() ? { title } : {}) }
-              : { mode, title, sectionIds: picked.map((p) => p.sectionId) };
+              : {
+                  mode,
+                  title,
+                  sectionIds: picked.map((p) => p.sectionId),
+                  ...(preset ? { preset } : {}),
+                };
       return api<ExamDetailDto>('/admin/exams', { method: 'POST', body });
     },
     onSuccess: (e) => {
@@ -195,6 +203,31 @@ export function NewExamModal({ open, onClose }: { open: boolean; onClose: () => 
                 {templates.data?.map((tp) => (
                   <option key={tp.id} value={tp.id}>
                     {tp.name} — {tp.sections.map((s) => `${s.title} ${s.questionCount}`).join(', ')}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        ) : null}
+
+        {mode !== 'copy' ? (
+          <Field
+            label={t('exams.preset')}
+            hint={
+              EXAM_PRESETS.find((p) => p.code === preset)?.description ?? t('exams.preset.none')
+            }
+          >
+            {(id) => (
+              <Select
+                id={id}
+                value={preset}
+                onChange={(e) => setPreset(e.target.value as PresetCode | '')}
+                data-testid="preset-select"
+              >
+                <option value="">{t('exams.preset.default')}</option>
+                {EXAM_PRESETS.filter((p) => !p.makeupOnly).map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.title}
                   </option>
                 ))}
               </Select>

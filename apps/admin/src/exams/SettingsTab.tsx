@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  ANSWER_KEY_RELEASE_MODES,
+  EXAM_PRESETS,
   formatDurationHuman,
+  NAVIGATION_MODES,
   RANKING_POLICIES,
+  RESULTS_RELEASE_MODES,
+  validateModeSettings,
+  type AnswerKeyReleaseSetting,
+  type NavigationSetting,
+  type PresetCode,
+  type ResultsReleaseSetting,
   utcToZonedWallTime,
   zonedWallTimeToUtc,
   type ExamDetailDto,
@@ -39,6 +48,13 @@ interface Form {
   autoMakeup: boolean;
   makeupUntil: string;
   rankingPolicy: RankingPolicy;
+  presetCode: PresetCode | '';
+  resultsRelease: ResultsReleaseSetting;
+  answerKeyRelease: AnswerKeyReleaseSetting;
+  rankingEnabled: boolean;
+  navigation: NavigationSetting;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
 }
 
 const toForm = (e: ExamDetailDto): Form => ({
@@ -56,6 +72,13 @@ const toForm = (e: ExamDetailDto): Form => ({
   autoMakeup: e.autoMakeup,
   makeupUntil: e.makeupUntil ? utcToZonedWallTime(e.makeupUntil, e.displayTz) : '',
   rankingPolicy: e.rankingPolicy,
+  presetCode: e.presetCode ?? '',
+  resultsRelease: e.resultsRelease,
+  answerKeyRelease: e.answerKeyRelease,
+  rankingEnabled: e.rankingEnabled,
+  navigation: e.navigation,
+  shuffleQuestions: e.shuffleQuestions,
+  shuffleOptions: e.shuffleOptions,
 });
 
 /** Form → API payload (wall times are interpreted in the exam's display time zone). */
@@ -76,6 +99,13 @@ function toPayload(f: Form): Record<string, unknown> {
     autoMakeup: f.autoMakeup,
     makeupUntil: at(f.makeupUntil),
     rankingPolicy: f.rankingPolicy,
+    presetCode: f.presetCode || null,
+    resultsRelease: f.resultsRelease,
+    answerKeyRelease: f.answerKeyRelease,
+    rankingEnabled: f.rankingEnabled,
+    navigation: f.navigation,
+    shuffleQuestions: f.shuffleQuestions,
+    shuffleOptions: f.shuffleOptions,
   };
 }
 
@@ -87,6 +117,8 @@ const LATE = new Set([
   'makeupUntil',
   'rankingPolicy',
   'windowEnd',
+  'answerKeyRelease',
+  'rankingEnabled',
 ]);
 
 export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
@@ -217,7 +249,7 @@ export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
             </Select>
           )}
         </Field>
-        {isMain ? (
+        {f.resultsRelease === 'AT_SCHEDULED_TIME' ? (
           <Field
             label={t('exams.settings.release')}
             hint={t('exams.settings.releaseHint')}
@@ -236,9 +268,155 @@ export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
           </Field>
         ) : (
           <p className="self-end text-sm text-ink-muted md:col-span-2">
-            {t('exams.settings.makeupRelease')}
+            {f.resultsRelease === 'INSTANT_AFTER_SUBMIT'
+              ? t('exams.settings.makeupRelease')
+              : t('exams.mode.manualHint')}
           </p>
         )}
+      </Card>
+
+      <Card className="grid gap-4 p-5 md:grid-cols-2" data-testid="mode-card">
+        <div className="md:col-span-2">
+          <p className="font-medium text-ink">{t('exams.mode.title')}</p>
+          <p className="text-sm text-ink-muted">{t('exams.mode.hint')}</p>
+        </div>
+        <Field
+          label={t('exams.preset')}
+          hint={t('exams.preset.applyHint')}
+          className="md:col-span-2"
+        >
+          {(id) => (
+            <Select
+              id={id}
+              value={f.presetCode}
+              disabled={locked('resultsRelease')}
+              data-testid="preset-apply"
+              onChange={(e) => {
+                const p = EXAM_PRESETS.find((x) => x.code === e.target.value);
+                if (!p) return up('presetCode', '');
+                setF((x) => ({
+                  ...x,
+                  presetCode: p.code,
+                  resultsRelease: p.settings.resultsRelease,
+                  answerKeyRelease: p.settings.answerKeyRelease,
+                  rankingEnabled: p.settings.rankingEnabled,
+                  navigation: p.settings.navigation,
+                  shuffleQuestions: p.settings.shuffleQuestions,
+                  shuffleOptions: p.settings.shuffleOptions,
+                  scoreCorrect: String(p.settings.scoreCorrect),
+                  scoreWrong: String(p.settings.scoreWrong),
+                  scoreBlank: String(p.settings.scoreBlank),
+                  resultsReleaseAt:
+                    p.settings.resultsRelease === 'AT_SCHEDULED_TIME'
+                      ? x.resultsReleaseAt || x.windowEnd
+                      : '',
+                }));
+              }}
+            >
+              <option value="">{t('exams.preset.custom')}</option>
+              {EXAM_PRESETS.filter((p) => !p.makeupOnly || exam.kind === 'MAKEUP').map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.title}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('exams.mode.resultsRelease')}>
+          {(id) => (
+            <Select
+              id={id}
+              value={f.resultsRelease}
+              disabled={locked('resultsRelease')}
+              data-testid="results-release-mode"
+              onChange={(e) => {
+                const v = e.target.value as ResultsReleaseSetting;
+                setF((x) => ({
+                  ...x,
+                  resultsRelease: v,
+                  presetCode: '',
+                  rankingEnabled: v === 'INSTANT_AFTER_SUBMIT' ? false : x.rankingEnabled,
+                  resultsReleaseAt:
+                    v === 'AT_SCHEDULED_TIME' ? x.resultsReleaseAt || x.windowEnd : '',
+                }));
+              }}
+            >
+              {RESULTS_RELEASE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`exams.mode.release.${m}` as MessageKey)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('exams.mode.answerKey')}>
+          {(id) => (
+            <Select
+              id={id}
+              value={f.answerKeyRelease}
+              disabled={locked('answerKeyRelease')}
+              data-testid="answer-key-mode"
+              onChange={(e) => {
+                up('answerKeyRelease', e.target.value as AnswerKeyReleaseSetting);
+                up('presetCode', '');
+              }}
+            >
+              {ANSWER_KEY_RELEASE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`exams.mode.key.${m}` as MessageKey)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('exams.mode.navigation')}>
+          {(id) => (
+            <Select
+              id={id}
+              value={f.navigation}
+              disabled={locked('navigation')}
+              onChange={(e) => {
+                up('navigation', e.target.value as NavigationSetting);
+                up('presetCode', '');
+              }}
+            >
+              {NAVIGATION_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`exams.mode.nav.${m}` as MessageKey)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <div className="space-y-2 self-end">
+          <Checkbox
+            label={t('exams.mode.ranking')}
+            checked={f.rankingEnabled}
+            disabled={locked('rankingEnabled') || f.resultsRelease === 'INSTANT_AFTER_SUBMIT'}
+            onChange={(e) => up('rankingEnabled', e.target.checked)}
+            data-testid="ranking-enabled"
+          />
+          <Checkbox
+            label={t('exams.mode.shuffleQuestions')}
+            checked={f.shuffleQuestions}
+            disabled={locked('shuffleQuestions')}
+            onChange={(e) => up('shuffleQuestions', e.target.checked)}
+          />
+          <Checkbox
+            label={t('exams.mode.shuffleOptions')}
+            checked={f.shuffleOptions}
+            disabled={locked('shuffleOptions')}
+            onChange={(e) => up('shuffleOptions', e.target.checked)}
+          />
+        </div>
+        {validateModeSettings(f) ? (
+          <p role="alert" className="text-sm text-danger md:col-span-2">
+            {validateModeSettings(f)}
+          </p>
+        ) : null}
+        {err('rankingEnabled') ? (
+          <p className="text-sm text-danger md:col-span-2">{err('rankingEnabled')}</p>
+        ) : null}
       </Card>
 
       <Card className="grid gap-4 p-5 md:grid-cols-4">

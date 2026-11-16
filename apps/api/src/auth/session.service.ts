@@ -125,7 +125,8 @@ export class SessionService {
       await this.cache(tokenHash, s);
     }
     const now = Date.now();
-    if (s.status !== 'ACTIVE' || s.expiresAt <= now) return null;
+    if ((s.status !== 'ACTIVE' && s.status !== 'PENDING_PAYMENT') || s.expiresAt <= now)
+      return null;
 
     // Sliding expiry.
     if (s.expiresAt - now < this.ttlMs - EXTEND_EVERY_MS) {

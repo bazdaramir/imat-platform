@@ -121,6 +121,8 @@ export class AttemptsService {
           title: true,
           durationMinutes: true,
           navigation: true,
+          shuffleQuestions: true,
+          shuffleOptions: true,
           sections: {
             orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
             select: {
@@ -139,6 +141,8 @@ export class AttemptsService {
         title: e.title,
         durationMinutes: e.durationMinutes,
         navigation: e.navigation,
+        shuffleQuestions: e.shuffleQuestions,
+        shuffleOptions: e.shuffleOptions,
         questionCount: 0,
         sections: e.sections.map((s) => ({
           id: s.id,

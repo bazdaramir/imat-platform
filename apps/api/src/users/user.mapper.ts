@@ -1,9 +1,19 @@
-import type { Tag, User, UserTag } from '@prisma/client';
+import type { Tag, University, User, UserTag } from '@prisma/client';
+import { maskNationalId } from '@imat/shared';
 import type { Role, TagDto, UserDto } from '@imat/shared';
 
-export type UserWithTags = User & { tags: (UserTag & { tag: Tag })[] };
+export type UserWithTags = User & {
+  tags: (UserTag & { tag: Tag })[];
+  university?: University | null;
+};
 
-export const userInclude = { tags: { include: { tag: true } } } as const;
+export const userInclude = { tags: { include: { tag: true } }, university: true } as const;
+
+/** Set by CryptoService at start-up so the mapper can mask without owning any key material. */
+let decryptNationalId: ((blob: Uint8Array) => string) | null = null;
+export const registerNationalIdDecryptor = (fn: (blob: Uint8Array) => string) => {
+  decryptNationalId = fn;
+};
 
 export function toTagDto(t: Tag, userCount?: number): TagDto {
   return {
@@ -37,6 +47,13 @@ export function toUserDto(u: UserWithTags, viewerRole: Role): UserDto {
   if (viewerRole === 'SUPER_ADMIN') {
     dto.phone = u.phoneE164;
     dto.notes = u.notes;
+    dto.email = u.email;
+    dto.university = u.university?.name ?? u.universityOther ?? null;
+    dto.registrationSource = u.registrationSource;
+    dto.nationalIdMasked =
+      u.nationalIdEnc && decryptNationalId
+        ? maskNationalId(decryptNationalId(u.nationalIdEnc))
+        : null;
   }
   return dto;
 }

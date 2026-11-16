@@ -63,6 +63,9 @@ export interface ExamRoomContentDto {
   title: string;
   durationMinutes: number;
   navigation: 'FREE' | 'FORWARD_ONLY';
+  /** Per-attempt display order (seeded by the attempt id on the client). */
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
   sections: ExamRoomSectionDto[];
   questionCount: number;
 }

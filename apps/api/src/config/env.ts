@@ -17,6 +17,23 @@ const envSchema = z.object({
   PEER_URL: z.string().default(''),
   PEER_PUBLIC_URL: z.string().default(''),
   SYNC_SHARED_SECRET: z.string().default(''),
+  /** 32 random bytes, base64 (AES-256-GCM for national IDs). Back it up separately from the database! */
+  NATIONAL_ID_KEY: z.string().min(16).default('ZGV2LW9ubHktbmF0aW9uYWwtaWQta2V5LWNoYW5nZS1tZQ=='),
+  /** HMAC key for the national-ID uniqueness hash. */
+  NATIONAL_ID_HMAC_KEY: z.string().min(16).default('dev-only-national-id-hmac-key-change-me'),
+  /** Self-hosted proof-of-work captcha. */
+  CAPTCHA_SECRET: z.string().min(16).default('dev-only-captcha-secret-change-me'),
+  CAPTCHA_MAX_NUMBER: int(50_000),
+  /** Registration limits (per hour). */
+  REGISTER_PER_IP_PER_HOUR: int(5),
+  REGISTER_PER_PHONE_PER_HOUR: int(3),
+  /** bonbast.com webmaster API (paid). Empty = automatic rate disabled; use the manual rate. */
+  BONBAST_API_KEY: z.string().default(''),
+  BONBAST_API_URL: z.string().default('https://bonbast.com/webservice/rates'),
+  /** Bonbast quotes Toman; we store IRR. */
+  BONBAST_UNIT: z.enum(['TOMAN', 'IRR']).default('TOMAN'),
+  RATE_REFRESH_MINUTES: int(15),
+  RATE_MAX_AGE_HOURS: int(6),
   /** HMAC key for signed image links inside exams. Set a long random value in production. */
   SIGNING_SECRET: z.string().min(16).default('dev-only-signing-secret-change-me'),
   DATABASE_URL: z.string().min(1),

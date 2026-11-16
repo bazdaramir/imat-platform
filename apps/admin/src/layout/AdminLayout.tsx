@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
   BookOpenCheck,
   ClipboardList,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -43,8 +43,8 @@ export const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, roles: ALL },
   { to: '/question-bank', label: 'nav.questionBank', icon: BookOpenCheck, roles: ALL },
   { to: '/exams', label: 'nav.exams', icon: ClipboardList, roles: ALL },
-  { to: '/results', label: 'nav.results', icon: BarChart3, roles: ALL, stage: 5 },
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },
+  { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },
   { to: '/tags', label: 'nav.tags', icon: Tags, roles: SUPER },
   { to: '/admins', label: 'nav.admins', icon: ShieldCheck, roles: SUPER },
   { to: '/audit', label: 'nav.audit', icon: ScrollText, roles: SUPER },

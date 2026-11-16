@@ -21,6 +21,11 @@ export interface UserDto {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   notes?: string | null;
+  /** Super Admin only (CR1). The full ID is revealed through an audited call. */
+  nationalIdMasked?: string | null;
+  email?: string | null;
+  university?: string | null;
+  registrationSource?: 'ADMIN' | 'SELF';
   tags: TagDto[];
   createdAt: string;
   updatedAt: string;

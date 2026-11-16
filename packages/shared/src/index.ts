@@ -8,6 +8,8 @@ export * from './scoring';
 export * from './dto';
 export * from './questions';
 export * from './tz';
+export * from './exam-modes';
 export * from './exams';
 export * from './attempts';
 export * from './results';
+export * from './registration';

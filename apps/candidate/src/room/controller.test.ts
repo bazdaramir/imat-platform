@@ -22,6 +22,8 @@ function startDto(over: Partial<AttemptStartDto> = {}): AttemptStartDto {
       title: 'T',
       durationMinutes: 60,
       navigation: 'FREE',
+      shuffleQuestions: false,
+      shuffleOptions: false,
       questionCount: 2,
       sections: [
         {

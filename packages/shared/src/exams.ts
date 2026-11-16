@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import type { Region, Role, UserStatus } from './enums';
 import { isValidTimeZone } from './tz';
+import {
+  ANSWER_KEY_RELEASE_MODES,
+  NAVIGATION_MODES,
+  PRESET_CODES,
+  RESULTS_RELEASE_MODES,
+  type AnswerKeyReleaseSetting,
+  type NavigationSetting,
+  type PresetCode,
+  type ResultsReleaseSetting,
+} from './exam-modes';
 
 /** Exams (A2, A4, A6, A7). */
 
@@ -139,15 +149,17 @@ const title = z.string().trim().min(1, 'Title is required').max(200);
 const iso = z.coerce.date();
 const coefficient = z.number().min(-10).max(10).multipleOf(0.01);
 
+const preset = z.enum(PRESET_CODES).optional();
 export const examCreateSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('blank'), title }),
-  z.object({ mode: z.literal('template'), title, templateId: z.string().uuid() }),
+  z.object({ mode: z.literal('blank'), title, preset }),
+  z.object({ mode: z.literal('template'), title, templateId: z.string().uuid(), preset }),
   z.object({ mode: z.literal('copy'), title: title.optional(), sourceExamId: z.string().uuid() }),
   z.object({
     mode: z.literal('compose'),
     title,
     /** Sections picked from other exams, in the order they should appear. */
     sectionIds: z.array(z.string().uuid()).min(1).max(30),
+    preset,
   }),
 ]);
 export type ExamCreateInput = z.infer<typeof examCreateSchema>;
@@ -168,6 +180,14 @@ export const examSettingsSchema = z
     autoMakeup: z.boolean(),
     makeupUntil: iso.nullable(),
     rankingPolicy: z.enum(RANKING_POLICIES),
+    // Exam modes as settings (CR4)
+    presetCode: z.enum(PRESET_CODES).nullable(),
+    resultsRelease: z.enum(RESULTS_RELEASE_MODES),
+    answerKeyRelease: z.enum(ANSWER_KEY_RELEASE_MODES),
+    rankingEnabled: z.boolean(),
+    navigation: z.enum(NAVIGATION_MODES),
+    shuffleQuestions: z.boolean(),
+    shuffleOptions: z.boolean(),
   })
   .partial();
 export type ExamSettingsInput = z.infer<typeof examSettingsSchema>;
@@ -179,6 +199,8 @@ export const examStructureSchema = z.object({
         id: z.string().uuid().optional(),
         subjectId: z.string().uuid(),
         title: z.string().trim().min(1).max(120),
+        /** Section weight (CR4); counts towards the total score. Default 1. */
+        weight: z.number().min(0).max(100).multipleOf(0.01).default(1),
         questionVersionIds: z.array(z.string().uuid()).max(200),
       }),
     )
@@ -250,6 +272,7 @@ export interface ExamSectionDto {
   id: string;
   subject: { id: string; code: string; name: string; color: string | null };
   title: string;
+  weight: number;
   questions: ExamQuestionDto[];
 }
 
@@ -267,6 +290,14 @@ export interface ExamDetailDto extends ExamListItemDto {
   autoMakeup: boolean;
   makeupUntil: string | null;
   rankingPolicy: RankingPolicy;
+  presetCode: PresetCode | null;
+  resultsRelease: ResultsReleaseSetting;
+  answerKeyRelease: AnswerKeyReleaseSetting;
+  rankingEnabled: boolean;
+  navigation: NavigationSetting;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  excludeParentParticipants: boolean;
   sections: ExamSectionDto[];
   rules: ExamAccessRuleDto[];
   parent: { id: string; title: string } | null;

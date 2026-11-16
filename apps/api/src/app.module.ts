@@ -40,6 +40,18 @@ import { ResultsAdminController } from './results/results.controller';
 import { ExportsService } from './exports/exports.service';
 import { ExportsProcessor } from './exports/exports.processor';
 import { PdfService } from './exports/pdf.service';
+import { CryptoService } from './common/crypto.service';
+import { CaptchaService } from './captcha/captcha.service';
+import { RegistrationSettingsService } from './registration/settings.service';
+import { RegistrationService } from './registration/registration.service';
+import { RegistrationCatalogService } from './registration/catalog.service';
+import {
+  MyRegistrationController,
+  PublicRegistrationController,
+  RegistrationAdminController,
+} from './registration/registration.controller';
+import { RatesService } from './rates/rates.service';
+import { RatesProcessor } from './rates/rates.processor';
 
 /**
  * Single modular monolith (no microservices). Guard order matters:
@@ -64,6 +76,9 @@ import { PdfService } from './exports/pdf.service';
     ExamsController,
     AttemptsController,
     ResultsAdminController,
+    PublicRegistrationController,
+    MyRegistrationController,
+    RegistrationAdminController,
   ],
   providers: [
     AuditService,
@@ -87,6 +102,13 @@ import { PdfService } from './exports/pdf.service';
     ExportsService,
     ExportsProcessor,
     PdfService,
+    CryptoService,
+    CaptchaService,
+    RegistrationSettingsService,
+    RegistrationService,
+    RegistrationCatalogService,
+    RatesService,
+    RatesProcessor,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

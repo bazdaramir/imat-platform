@@ -3,6 +3,15 @@ import { map, Observable } from 'rxjs';
 import type { AppRequest } from './http';
 
 const PHONE_KEYS = new Set(['phone', 'phoneE164', 'phone_e164']);
+/** National ID (CR1): never leaves the server for non-Super-Admins, in any shape. */
+const SENSITIVE_KEYS = new Set([
+  'nationalId',
+  'nationalIdMasked',
+  'nationalIdEnc',
+  'nationalIdHmac',
+  'national_id_enc',
+  'national_id_hmac',
+]);
 
 /** Removes phone fields recursively from any value. */
 export function stripPhones<T>(value: T): T {
@@ -10,7 +19,7 @@ export function stripPhones<T>(value: T): T {
   if (value && typeof value === 'object' && !(value instanceof Date) && !Buffer.isBuffer(value)) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (PHONE_KEYS.has(k)) continue;
+      if (PHONE_KEYS.has(k) || SENSITIVE_KEYS.has(k)) continue;
       out[k] = stripPhones(v);
     }
     return out as T;

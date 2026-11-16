@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ADMIN_ROLES, type Role } from '@imat/shared';
 import {
-  ComingSoon,
   ExternalRedirect,
   ForbiddenPage,
   ForcedPasswordChangePage,
   NotFoundPage,
   RequireSession,
-  t,
   TypographyCheck,
   useMe,
 } from '@imat/ui';
@@ -25,6 +23,7 @@ import { QuestionEditorPage } from './questions/QuestionEditorPage';
 import { CatalogPage } from './questions/CatalogPage';
 import { ExamsPage } from './exams/ExamsPage';
 import { ExamEditorPage } from './exams/ExamEditorPage';
+import { RegistrationPage } from './registration/RegistrationPage';
 
 function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const me = useMe();
@@ -69,7 +68,15 @@ export function App() {
         <Route path="question-bank/:id" element={<QuestionEditorPage />} />
         <Route path="exams" element={<ExamsPage />} />
         <Route path="exams/:id" element={<ExamEditorPage />} />
-        <Route path="results" element={<ComingSoon title={t('nav.results')} stage={5} />} />
+        <Route path="results" element={<Navigate to="/exams" replace />} />
+        <Route
+          path="registration"
+          element={
+            <RequireRole roles={SUPER}>
+              <RegistrationPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="users"
           element={

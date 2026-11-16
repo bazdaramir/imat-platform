@@ -66,6 +66,45 @@ const empty = (scope: Scope): FormState => ({
   mustChangePassword: scope === 'admins',
 });
 
+/** Self-registration data (Super Admin only): the national ID is masked until someone asks to see it (audited). */
+function IdentityCard({ u }: { u: UserDto }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const reveal = useMutation<{ nationalId: string | null }, ApiError>({
+    mutationFn: () => api(`/admin/users/${u.id}/national-id`, { method: 'POST' }),
+    onSuccess: (r) => setShown(r.nationalId),
+  });
+  return (
+    <Card className="mb-4 grid gap-3 p-5 sm:grid-cols-3" data-testid="identity-card">
+      <div>
+        <p className="text-xs uppercase tracking-wide text-ink-faint">{t('users.nationalId')}</p>
+        <p className="tabular font-medium" dir="ltr" data-testid="national-id-value">
+          {shown ?? u.nationalIdMasked ?? '–'}
+        </p>
+        {u.nationalIdMasked && shown === null ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={reveal.isPending}
+            onClick={() => reveal.mutate()}
+            data-testid="reveal-national-id"
+          >
+            {t('users.nationalIdReveal')}
+          </Button>
+        ) : null}
+        <p className="text-xs text-ink-faint">{t('users.nationalIdNote')}</p>
+      </div>
+      <div>
+        <p className="text-xs uppercase tracking-wide text-ink-faint">{t('reg.university')}</p>
+        <p>{u.university ?? '–'}</p>
+      </div>
+      <div>
+        <p className="text-xs uppercase tracking-wide text-ink-faint">{t('reg.email')}</p>
+        <p dir="ltr">{u.email ?? '–'}</p>
+      </div>
+    </Card>
+  );
+}
+
 export function UserFormPage({ scope }: { scope: Scope }) {
   const { id } = useParams();
   const isNew = !id;
@@ -265,6 +304,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         }
       />
 
+      {u && (u.nationalIdMasked || u.university || u.email) ? <IdentityCard u={u} /> : null}
       <form onSubmit={submit} noValidate>
         <Card className="grid gap-5 p-6 md:grid-cols-2">
           <Field label={t('users.firstName')} error={err('firstName')}>

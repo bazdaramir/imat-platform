@@ -54,6 +54,7 @@ interface SItem {
   id?: string;
   subjectId: string;
   title: string;
+  weight: number;
   questions: QItem[];
 }
 
@@ -63,6 +64,7 @@ const fromExam = (e: ExamDetailDto): SItem[] =>
     id: s.id,
     subjectId: s.subject.id,
     title: s.title,
+    weight: s.weight,
     questions: s.questions.map((q) => ({
       questionVersionId: q.questionVersionId,
       questionId: q.questionId,
@@ -78,6 +80,7 @@ const toBody = (ss: SItem[]) => ({
     ...(s.id ? { id: s.id } : {}),
     subjectId: s.subjectId,
     title: s.title,
+    weight: s.weight,
     questionVersionIds: s.questions.map((q) => q.questionVersionId),
   })),
 });
@@ -241,6 +244,23 @@ function SectionCard({
             aria-label={t('exams.sectionTitle')}
           />
           <Badge color={subject?.color}>{subject?.name}</Badge>
+          <label
+            className="flex items-center gap-1 text-xs text-ink-muted"
+            title={t('exams.weightHint')}
+          >
+            {t('exams.weight')}
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              step={0.1}
+              value={sec.weight}
+              disabled={disabled}
+              onChange={(e) => setSec((x) => ({ ...x, weight: Number(e.target.value) }))}
+              className="h-8 w-20 px-2 text-sm"
+              data-testid="section-weight"
+            />
+          </label>
           <span className="tabular text-xs text-ink-faint">
             {t('exams.questionsCount', { n: sec.questions.length })}
           </span>
@@ -559,7 +579,13 @@ export function QuestionsTab({ exam }: { exam: ExamDetailDto }) {
               const subj = subjects.data!.find((s) => s.id === newSubject)!;
               setSections((all) => [
                 ...all,
-                { key: `new-${Date.now()}`, subjectId: subj.id, title: subj.name, questions: [] },
+                {
+                  key: `new-${Date.now()}`,
+                  subjectId: subj.id,
+                  title: subj.name,
+                  weight: 1,
+                  questions: [],
+                },
               ]);
               setNewSubject('');
             }}

@@ -6,6 +6,7 @@ export const IS_PUBLIC = 'imat:isPublic';
 export const ROLES_KEY = 'imat:roles';
 export const ALLOW_PENDING_PASSWORD = 'imat:allowPendingPassword';
 export const SKIP_RATE_LIMIT = 'imat:skipRateLimit';
+export const ALLOW_PENDING_PAYMENT = 'imat:allowPendingPayment';
 
 /** Route does not require a session. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
@@ -17,6 +18,9 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 export const AllowPendingPasswordChange = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 export const SkipRateLimit = () => SetMetadata(SKIP_RATE_LIMIT, true);
+
+/** Reachable by a candidate whose registration payment is still pending (and by everyone else). */
+export const AllowPendingPayment = () => SetMetadata(ALLOW_PENDING_PAYMENT, true);
 
 export const CurrentAuth = createParamDecorator((_data: unknown, ctx: ExecutionContext) => {
   const req = ctx.switchToHttp().getRequest<AppRequest>();

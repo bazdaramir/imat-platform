@@ -1,7 +1,12 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { changePasswordSchema, loginSchema, type LoginInput } from '@imat/shared';
-import { AllowPendingPasswordChange, CurrentAuth, Public } from '../common/decorators';
+import {
+  AllowPendingPasswordChange,
+  AllowPendingPayment,
+  CurrentAuth,
+  Public,
+} from '../common/decorators';
 import { AppRequest, AuthContext, clientIp } from '../common/http';
 import { zod } from '../common/zod.pipe';
 import { AuthService } from './auth.service';
@@ -34,6 +39,7 @@ export class AuthController {
     };
   }
 
+  @AllowPendingPayment()
   @Post('logout')
   @HttpCode(200)
   @AllowPendingPasswordChange()
@@ -47,6 +53,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  @AllowPendingPayment()
   @Get('me')
   @AllowPendingPasswordChange()
   me(@CurrentAuth() auth: AuthContext) {

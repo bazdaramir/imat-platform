@@ -6,12 +6,27 @@ import { ArchivePage, ReportCardPage, ResultsPage, ReviewPage } from './results/
 import { ExamInfoPage, MyExamsPage } from './pages/MyExamsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ExamRoomPage } from './room/ExamRoomPage';
+import { RegisterPage } from './register/RegisterPage';
+import { RegistrationStatusPage } from './register/RegistrationStatusPage';
+import { PrivacyPage, TermsPage } from './register/LegalPages';
+import { PendingGate } from './register/PendingGate';
 
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<CandidateLoginPage />} />
       <Route path="/typography" element={<TypographyCheck />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route
+        path="/registration"
+        element={
+          <RequireSession roles={['CANDIDATE']}>
+            <RegistrationStatusPage />
+          </RequireSession>
+        }
+      />
       <Route
         path="/change-password"
         element={
@@ -24,14 +39,18 @@ export function App() {
         path="exams/:id/room"
         element={
           <RequireSession roles={['CANDIDATE']}>
-            <ExamRoomPage />
+            <PendingGate>
+              <ExamRoomPage />
+            </PendingGate>
           </RequireSession>
         }
       />
       <Route
         element={
           <RequireSession roles={['CANDIDATE']}>
-            <CandidateLayout />
+            <PendingGate>
+              <CandidateLayout />
+            </PendingGate>
           </RequireSession>
         }
       >

@@ -3,7 +3,13 @@ import { Reflector } from '@nestjs/core';
 import { ErrorCodes, type Role } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { SessionService } from '../auth/session.service';
-import { ALLOW_PENDING_PASSWORD, IS_PUBLIC, ROLES_KEY, SKIP_RATE_LIMIT } from './decorators';
+import {
+  ALLOW_PENDING_PASSWORD,
+  ALLOW_PENDING_PAYMENT,
+  IS_PUBLIC,
+  ROLES_KEY,
+  SKIP_RATE_LIMIT,
+} from './decorators';
 import { apiError, AppRequest } from './http';
 import { RateLimitService } from './rate-limit.service';
 
@@ -48,6 +54,14 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
     if (!req.auth) {
       throw apiError(HttpStatus.UNAUTHORIZED, ErrorCodes.UNAUTHENTICATED, 'Please sign in.');
+    }
+    const allowPayment = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PAYMENT, targets);
+    if (req.auth.status === 'PENDING_PAYMENT' && !allowPayment) {
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        'REGISTRATION_PENDING',
+        'Your registration is waiting for payment confirmation.',
+      );
     }
     const allowPending = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, targets);
     if (req.auth.mustChangePassword && !allowPending) {

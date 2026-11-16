@@ -17,6 +17,7 @@ import { RichContent } from '@imat/content/react';
 import {
   navStatus,
   optionLabelAt,
+  seededShuffle,
   type AttemptStartDto,
   type ExamRoomQuestionDto,
 } from '@imat/shared';
@@ -188,12 +189,33 @@ export function ExamRoomPage() {
   );
   usePreloadImages(data, mediaUrl);
 
+  // Display order. Shuffling is seeded by the attempt id: the same candidate always sees the same
+  // order (reload, second device); answers are keyed by ids, so nothing else cares about the order.
+  const view = useMemo(() => {
+    const ex = data?.exam;
+    if (!ex) return null;
+    let n = 0;
+    const sections = ex.sections.map((s) => {
+      const ordered = ex.shuffleQuestions
+        ? seededShuffle(s.questions, data!.attemptId + ':' + s.id)
+        : s.questions;
+      return {
+        ...s,
+        questions: ordered.map((q) => ({
+          ...q,
+          number: ++n,
+          options: ex.shuffleOptions
+            ? seededShuffle(q.options, data!.attemptId + ':' + q.id)
+            : q.options,
+        })),
+      };
+    });
+    return { ...ex, sections };
+  }, [data]);
   const flat: FlatQuestion[] = useMemo(
     () =>
-      (data?.exam?.sections ?? []).flatMap((s) =>
-        s.questions.map((q) => ({ ...q, section: s.title })),
-      ),
-    [data],
+      (view?.sections ?? []).flatMap((s) => s.questions.map((q) => ({ ...q, section: s.title }))),
+    [view],
   );
   const forwardOnly = data?.exam?.navigation === 'FORWARD_ONLY';
   const q = flat[Math.min(cur, Math.max(0, flat.length - 1))];
@@ -293,7 +315,7 @@ export function ExamRoomPage() {
     );
   }
 
-  const exam = data!.exam!;
+  const exam = view!;
   const submit = async () => {
     setSubmitting(true);
     setSubmitError(null);
