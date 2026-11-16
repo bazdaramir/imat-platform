@@ -16,6 +16,7 @@ import { CurrentAuth, Roles, SkipRateLimit } from '../common/decorators';
 import { apiError, AppRequest, AuthContext, clientIp } from '../common/http';
 import { MediaService } from './media.service';
 import { AttemptsService } from '../attempts/attempts.service';
+import { ResultsService } from '../results/results.service';
 
 /** Upload: staff (question authors). */
 @Controller('admin/media')
@@ -45,7 +46,19 @@ export class MediaController {
   constructor(
     private readonly media: MediaService,
     private readonly attempts: AttemptsService,
+    private readonly results: ResultsService,
   ) {}
+
+  /** In-exam links (exam images) or review links (after release, incl. explanation images). */
+  private async candidateMayRead(
+    userId: string,
+    mediaId: string,
+    q: { a?: string; e?: string; s?: string },
+  ) {
+    if (await this.attempts.authorizeMedia(userId, mediaId, q)) return true;
+    const attemptId = this.attempts.signatureValid(userId, q);
+    return attemptId ? this.results.reviewMediaAllowed(userId, attemptId, mediaId) : false;
+  }
 
   @Get(':id')
   async get(
@@ -55,7 +68,7 @@ export class MediaController {
     @Headers('if-none-match') inm: string | undefined,
     @Res() reply: FastifyReply,
   ) {
-    if (auth.role === 'CANDIDATE' && !(await this.attempts.authorizeMedia(auth.userId, id, q))) {
+    if (auth.role === 'CANDIDATE' && !(await this.candidateMayRead(auth.userId, id, q))) {
       throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Not found.');
     }
     const m = await this.media.read(id);

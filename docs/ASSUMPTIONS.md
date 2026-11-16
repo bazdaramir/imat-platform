@@ -73,3 +73,17 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 52. **Rate limits:** the generic 100 requests/min per session is switched off for the exam-room endpoints only (they are idempotent, bound to one attempt and debounced on the client). Login limits stay.
 53. **Argon2** stays at 19 MiB / t=2 / p=1 (OWASP); a per-process gate (`ARGON2_CONCURRENCY`, default 4) queues bursts instead of exhausting memory.
 54. **Load-test data** (`lt.0001…`, "LOADTEST exam") is fake and created only by `node dist/loadtest.js seed`; it is never part of the normal seed.
+
+## Stage 5
+
+55. **Scoring is lazy and idempotent.** An attempt is scored the first time anyone needs it (candidate report card, admin table, release job). Scores are a pure function of immutable question versions and saved answers, so scoring early or late gives the same numbers, and nothing is scored on the busy submit path.
+56. **Ranking** is _standard competition ranking_ (1-2-2-4): equal scores share a rank and the next rank skips. Scores compare in hundredths. Percentile = share of participants with a strictly lower score. Ranks are computed once when results are released (scheduled: by a 30-second worker tick or by the first candidate who opens a report card; manual: when a Super Admin publishes) and are always `FINAL` until Stage 6 adds provisional rankings for the INTL merge.
+57. **Instant exams never get a rank** (make-ups, "instant report card"), whatever `ranking_enabled` says: the group is still changing, so a rank would keep moving. Their average/highest shown on the report card is over everyone who finished so far (cached 60 s).
+58. **Release rules** come from the exam settings added in CR-01 (`results_release`, `answer_key_release`, `ranking_enabled`). Make-ups created by the system use `INSTANT_AFTER_SUBMIT`, no ranking, exclude main-exam takers. The settings UI and presets arrive in Stage 3B; until then they are set in the database.
+59. **Answer key vs results** are separate: the review page needs the results to be released **and** the answer-key rule to allow it (`WITH_RESULTS`, `AFTER_WINDOW_END`, `NEVER`). Until then the API answers 403 with a code and no score or answer leaves the server.
+60. **Manual release** of a ranked exam is refused until the window has ended (otherwise the ranking would be incomplete).
+61. **Admin results and exports are Super Admin only** (A8). Designers never see candidate results. The Excel file contains names, usernames, region, times and scores, **no phone numbers**. The admin table shows live ranks even before release (candidates cannot).
+62. **PDFs** are printed by headless Chromium in the worker (`PDF_CHROMIUM_PATH`; the Docker image installs Chromium). KaTeX styles and fonts are read from local files and images are embedded, so nothing is fetched from the internet. Excel uses `exceljs`. Export files are kept under `storage/exports/<job id>/`; there is no automatic clean-up yet.
+63. **Trend chart** plots score ÷ maximum score (never below 0). The maximum includes section weights.
+64. **Section weights** (`exam_sections.weight`, default 1) multiply a section's score before summing; the editor for them arrives with Stage 3B.
+65. Candidates get **no PDF** and no practice bank (C5); exports are admin-only.

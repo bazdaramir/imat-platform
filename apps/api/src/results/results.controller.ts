@@ -1,0 +1,75 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
+import {
+  adminResultsQuerySchema,
+  exportCreateSchema,
+  type AdminResultsQuery,
+  type ExportCreateInput,
+} from '@imat/shared';
+import { CurrentAuth, Roles } from '../common/decorators';
+import type { AuthContext } from '../common/http';
+import { zod } from '../common/zod.pipe';
+import { ExportsService } from '../exports/exports.service';
+import { ResultsService } from './results.service';
+
+/** Results table, release, and exports — Super Admin only (A8: admin only; designers never see candidate data). */
+@Controller('admin')
+@Roles('SUPER_ADMIN')
+export class ResultsAdminController {
+  constructor(
+    private readonly results: ResultsService,
+    private readonly exports: ExportsService,
+  ) {}
+
+  @Get('exams/:id/results')
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query(zod(adminResultsQuerySchema)) q: AdminResultsQuery,
+  ) {
+    return this.results.adminResults(id, q);
+  }
+
+  /** Manual release, or recompute ranking and statistics. */
+  @Post('exams/:id/results/publish')
+  @HttpCode(200)
+  async publish(@Param('id', ParseUUIDPipe) id: string) {
+    await this.results.adminPublish(id);
+    return this.results.adminResults(id, { page: 1, pageSize: 50 });
+  }
+
+  @Post('exams/:id/exports')
+  @HttpCode(202)
+  createExport(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(zod(exportCreateSchema)) body: ExportCreateInput,
+    @CurrentAuth() auth: AuthContext,
+  ) {
+    return this.exports.create(id, body, auth);
+  }
+
+  @Get('exports/:jobId')
+  exportStatus(@Param('jobId', ParseUUIDPipe) jobId: string) {
+    return this.exports.get(jobId);
+  }
+
+  @Get('exports/:jobId/download')
+  async download(@Param('jobId', ParseUUIDPipe) jobId: string, @Res() reply: FastifyReply) {
+    const f = await this.exports.download(jobId);
+    return reply
+      .header('Content-Type', f.mime)
+      .header('Content-Disposition', `attachment; filename="${f.name}"`)
+      .header('Cache-Control', 'private, no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(f.data);
+  }
+}

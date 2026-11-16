@@ -71,6 +71,20 @@ export class AttemptsService {
       .digest('base64url');
   }
 
+  /** Public wrapper: review links (Stage 5) are signed the same way. */
+  signMedia(userId: string, attemptId: string, exp: number): string {
+    return this.sign(userId, attemptId, exp);
+  }
+
+  /** Is the link well-formed, unexpired and signed for this user? Returns its attempt id. */
+  signatureValid(userId: string, q: { a?: string; e?: string; s?: string }): string | null {
+    const exp = Number(q.e);
+    if (!q.a || !q.s || !Number.isFinite(exp) || exp < Date.now() / 1000) return null;
+    const want = Buffer.from(this.sign(userId, q.a, exp));
+    const got = Buffer.from(q.s);
+    return want.length === got.length && timingSafeEqual(want, got) ? q.a : null;
+  }
+
   async authorizeMedia(
     userId: string,
     mediaId: string,

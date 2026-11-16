@@ -22,8 +22,9 @@ import { QuestionsTab } from './QuestionsTab';
 import { SettingsTab } from './SettingsTab';
 import { AccessTab } from './AccessTab';
 import { MakeupTab } from './MakeupTab';
+import { ResultsTab } from './ResultsTab';
 
-const TABS = ['questions', 'settings', 'access', 'makeup'] as const;
+const TABS = ['questions', 'settings', 'access', 'makeup', 'results'] as const;
 type Tab = (typeof TABS)[number];
 
 export function ExamEditorPage() {
@@ -65,6 +66,7 @@ export function ExamEditorPage() {
     settings: 'exams.tab.settings',
     access: 'exams.tab.access',
     makeup: 'exams.tab.makeup',
+    results: 'exams.tab.results',
   };
 
   return (
@@ -156,7 +158,7 @@ export function ExamEditorPage() {
       ) : null}
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
-        {TABS.map((k) => (
+        {TABS.filter((k) => k !== 'results' || (isSuper && e.status !== 'DRAFT')).map((k) => (
           <button
             key={k}
             role="tab"
@@ -179,6 +181,7 @@ export function ExamEditorPage() {
       {tab === 'settings' ? <SettingsTab exam={e} /> : null}
       {tab === 'access' ? <AccessTab exam={e} /> : null}
       {tab === 'makeup' ? <MakeupTab exam={e} /> : null}
+      {tab === 'results' && isSuper ? <ResultsTab exam={e} /> : null}
 
       <ConfirmModal
         open={confirmDelete}

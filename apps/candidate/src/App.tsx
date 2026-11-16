@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ForcedPasswordChangePage, NotFoundPage, RequireSession, TypographyCheck } from '@imat/ui';
 import { Brand, CandidateLayout } from './layout/CandidateLayout';
 import { CandidateLoginPage } from './pages/LoginPage';
-import { ArchivePage, ResultsPage } from './pages/EmptyPages';
+import { ArchivePage, ReportCardPage, ResultsPage, ReviewPage } from './results/ResultsPages';
 import { ExamInfoPage, MyExamsPage } from './pages/MyExamsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ExamRoomPage } from './room/ExamRoomPage';
@@ -38,6 +38,8 @@ export function App() {
         <Route index element={<MyExamsPage />} />
         <Route path="exams/:id" element={<ExamInfoPage />} />
         <Route path="results" element={<ResultsPage />} />
+        <Route path="results/:id" element={<ReportCardPage />} />
+        <Route path="results/:id/review" element={<ReviewPage />} />
         <Route path="archive" element={<ArchivePage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="*" element={<NotFoundPage />} />

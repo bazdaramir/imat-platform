@@ -354,6 +354,13 @@ describe('structure, settings and lifecycle', () => {
       windowEnd: until,
     });
     expect(shape(m)).toEqual(shape(p.body));
+    // A7: a make-up shows its report card right after each attempt, with no rank.
+    const row = await ctx.prisma.exam.findUniqueOrThrow({ where: { id: m.id } });
+    expect(row).toMatchObject({
+      resultsRelease: 'INSTANT_AFTER_SUBMIT',
+      rankingEnabled: false,
+      excludeParentParticipants: true,
+    });
     // Unpublish → draft; publishing again does not create a second make-up.
     await call(ctx, 'POST', `/api/v1/admin/exams/${e.id}/unpublish`, { cookie: admin });
     const again = await call(ctx, 'POST', `/api/v1/admin/exams/${e.id}/publish`, { cookie: admin });

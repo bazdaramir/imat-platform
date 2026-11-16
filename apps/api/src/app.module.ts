@@ -35,6 +35,11 @@ import { LifecycleProcessor } from './exams/lifecycle.processor';
 import { AttemptsService } from './attempts/attempts.service';
 import { AttemptsController } from './attempts/attempts.controller';
 import { AttemptsProcessor } from './attempts/attempts.processor';
+import { ResultsService } from './results/results.service';
+import { ResultsAdminController } from './results/results.controller';
+import { ExportsService } from './exports/exports.service';
+import { ExportsProcessor } from './exports/exports.processor';
+import { PdfService } from './exports/pdf.service';
 
 /**
  * Single modular monolith (no microservices). Guard order matters:
@@ -58,6 +63,7 @@ import { AttemptsProcessor } from './attempts/attempts.processor';
     QuestionsController,
     ExamsController,
     AttemptsController,
+    ResultsAdminController,
   ],
   providers: [
     AuditService,
@@ -77,6 +83,10 @@ import { AttemptsProcessor } from './attempts/attempts.processor';
     LifecycleProcessor,
     AttemptsService,
     AttemptsProcessor,
+    ResultsService,
+    ExportsService,
+    ExportsProcessor,
+    PdfService,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

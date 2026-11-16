@@ -388,6 +388,18 @@ export class ExamsService {
               accessMode: src.accessMode,
               rankingPolicy: src.rankingPolicy,
               autoMakeup: src.kind === 'MAIN' ? src.autoMakeup : false,
+              // Release rules travel with a copied main exam (a copied make-up becomes a normal main exam).
+              ...(src.kind === 'MAIN'
+                ? {
+                    presetCode: src.presetCode,
+                    resultsRelease: src.resultsRelease,
+                    answerKeyRelease: src.answerKeyRelease,
+                    rankingEnabled: src.rankingEnabled,
+                    navigation: src.navigation,
+                    shuffleQuestions: src.shuffleQuestions,
+                    shuffleOptions: src.shuffleOptions,
+                  }
+                : {}),
             },
           })
         ).id;
@@ -767,6 +779,12 @@ export class ExamsService {
         durationMinutes: main.durationMinutes,
         displayTz: main.displayTz,
         resultsReleaseAt: null, // make-up: report card right after each attempt
+        presetCode: 'MAKEUP',
+        resultsRelease: 'INSTANT_AFTER_SUBMIT',
+        answerKeyRelease: main.answerKeyRelease,
+        rankingEnabled: false,
+        excludeParentParticipants: true,
+        navigation: main.navigation,
         scoreCorrect: main.scoreCorrect,
         scoreWrong: main.scoreWrong,
         scoreBlank: main.scoreBlank,
