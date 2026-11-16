@@ -52,7 +52,11 @@ const detailInclude = {
               version: true,
               stem: true,
               question: {
-                select: { id: true, status: true, currentVersion: { select: { version: true } } },
+                select: {
+                  id: true,
+                  status: true,
+                  currentVersion: { select: { id: true, version: true } },
+                },
               },
             },
           },
@@ -201,6 +205,7 @@ export class ExamsService {
           version: q.questionVersion.version,
           latestVersion:
             q.questionVersion.question.currentVersion?.version ?? q.questionVersion.version,
+          latestVersionId: q.questionVersion.question.currentVersion?.id ?? q.questionVersionId,
           questionStatus: q.questionVersion.question.status,
           stem: q.questionVersion.stem,
         })),

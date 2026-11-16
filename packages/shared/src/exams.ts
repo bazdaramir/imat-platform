@@ -241,6 +241,7 @@ export interface ExamQuestionDto {
   questionId: string;
   version: number;
   latestVersion: number;
+  latestVersionId: string;
   questionStatus: string;
   stem: unknown;
 }
@@ -300,6 +301,7 @@ export interface CandidateExamDto {
   durationMinutes: number;
   questionCount: number;
   resultsReleaseAt: string | null;
+  scoring: { correct: number; wrong: number; blank: number };
   canStart: boolean;
   reason: AccessReason;
   /** Set when the candidate must use the other region's site. */

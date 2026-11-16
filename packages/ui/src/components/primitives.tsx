@@ -2,6 +2,7 @@ import {
   forwardRef,
   useId,
   type ButtonHTMLAttributes,
+  type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -174,8 +175,12 @@ export function Field({
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('card', className)}>{children}</div>;
+export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cn('card', className)} {...rest}>
+      {children}
+    </div>
+  );
 }
 
 type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'accent';

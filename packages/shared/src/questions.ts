@@ -114,6 +114,7 @@ export interface QuestionListItemDto {
   difficulty: number | null;
   tags: string[];
   version: number;
+  currentVersionId: string;
   stem: unknown;
   hasImage: boolean;
   hasExplanation: boolean;

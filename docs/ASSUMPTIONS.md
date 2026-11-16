@@ -44,3 +44,14 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 ## 2026-11-15 — Demo data
 
 31. **Fake demo data replaces the old sample accounts** (client request). `SEED_DEMO=true` creates 5 staff (2 Super Admins, 3 Designers), 34 candidates (3 abroad, 1 disabled, 1 with a Persian-script name for the bidi tests) and 6 tags, all invented (`apps/api/src/seed-demo.ts`). The previous `demo.admin` / `designer` / `cand1–5` accounts are soft-deleted by the seed so their audit trail and authored questions stay intact.
+
+## 2026-11-16 — Stage 3 (exams)
+
+32. **Who does what:** Question Designers can create exams and edit their questions, schedule and scoring. Access rules (they involve candidate data), publish / back to draft / archive / delete and make-ups are Super Admin only.
+33. **Status is derived from the clock** (`effectiveExamStatus`): stored `DRAFT`/`SCHEDULED`/`ARCHIVED`, shown `SCHEDULED → OPEN → CLOSED` by time. A BullMQ job materializes OPEN/CLOSED every minute for reporting, but no decision depends on it having run.
+34. **Edit locks:** once the window opens, questions, access rules, start time, duration, scoring, time zone and grace are locked; the window end can only be extended while open; title, description, results release time, make-up settings and ranking policy stay editable. Questions also lock as soon as any attempt exists (Stage 4).
+35. **New exam defaults:** tomorrow 08:00–22:00 in `TZ_DEFAULT`, results at the window end, 100 min, +1.5 / −0.4 / 0, grace 10 s, opt-out with no rules (= every active candidate).
+36. **Copy** keeps the exact question versions (immutable), sections, order, settings and access rules; the schedule is reset to the defaults and the make-up end date cleared. Newer bank versions are flagged in the editor with "Use latest". **Compose** copies whole sections in the chosen order; a question that appears in two picked sections is kept once.
+37. **Make-ups:** the automatic make-up is created when the main exam is published (window = main end → `makeup_until`, same questions and rules, published together; only one per main exam). A manual make-up is a draft copy with a chosen window. Anyone with an attempt on the main exam is excluded.
+38. **My Exams** lists upcoming and open exams plus those closed in the last 7 days (results and archive come in Stage 5). An exam that is not enabled for the candidate answers 404, the same as a missing one. The Start button is disabled until the exam room (Stage 4).
+39. Access rules may list tags and **candidates only**; the "who can take it" preview counts active candidates by home region.

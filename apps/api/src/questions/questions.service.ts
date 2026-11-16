@@ -407,6 +407,7 @@ export class QuestionsService {
       difficulty: q.difficulty,
       tags: q.tags.map((t) => t.tag).sort((a, b) => a.localeCompare(b, 'en')),
       version: v.version,
+      currentVersionId: v.id,
       stem: v.stem,
       hasImage: v.hasImage,
       hasExplanation: v.hasExplanation,

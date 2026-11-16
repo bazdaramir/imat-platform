@@ -45,15 +45,6 @@ function Placeholder({
   );
 }
 
-export const MyExamsPage = () => (
-  <Placeholder
-    path="exams"
-    title="nav.myExams"
-    empty="candidate.myExamsEmpty"
-    emptyBody="candidate.myExamsEmptyBody"
-    mascot="empty"
-  />
-);
 export const ResultsPage = () => (
   <Placeholder
     path="results"
