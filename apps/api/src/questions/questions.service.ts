@@ -19,10 +19,12 @@ import {
   type QuestionInput,
   type QuestionListItemDto,
   type QuestionVersionDto,
+  type TopicRefDto,
 } from '@imat/shared';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { MediaService } from '../media/media.service';
+import { TopicsService } from './topics.service';
 import { apiError, AuthContext } from '../common/http';
 import { uuidv7 } from '../common/uuid';
 
@@ -43,7 +45,6 @@ const staffSelect = {
 } as const;
 
 const listInclude = {
-  subject: true,
   sourceExam: true,
   tags: true,
   createdBy: staffSelect,
@@ -71,6 +72,7 @@ export class QuestionsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly media: MediaService,
+    private readonly topics: TopicsService,
   ) {}
 
   // ───────────── content validation ─────────────
@@ -120,14 +122,12 @@ export class QuestionsService {
   }
 
   private async assertRefs(
-    subjectId: string,
+    topicId: string,
     sourceExamId: string | null | undefined,
+    currentTopicId?: string,
   ): Promise<void> {
-    if (!(await this.prisma.subject.findUnique({ where: { id: subjectId } }))) {
-      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Unknown subject.', {
-        issues: [{ path: 'subjectId', message: 'Unknown subject' }],
-      });
-    }
+    // A question may stay in a topic that was archived later; new assignments need a live topic.
+    await this.topics.assertUsable(topicId, { allowArchived: topicId === currentTopicId });
     if (
       sourceExamId &&
       !(await this.prisma.sourceExam.findUnique({ where: { id: sourceExamId } }))
@@ -186,13 +186,12 @@ export class QuestionsService {
   // ───────────── mutations ─────────────
 
   async create(input: QuestionInput, actor: Actor): Promise<QuestionDetailDto> {
-    await this.assertRefs(input.subjectId, input.sourceExamId);
+    await this.assertRefs(input.topicId, input.sourceExamId);
     const c = await this.cleanContent(input);
     const id = await this.prisma.$transaction(async (tx) => {
       const q = await tx.question.create({
         data: {
-          subjectId: input.subjectId,
-          topicId: input.subjectId,
+          topicId: input.topicId,
           sourceExamId: input.sourceExamId ?? null,
           status: input.status,
           difficulty: input.difficulty ?? null,
@@ -208,7 +207,7 @@ export class QuestionsService {
           action: 'question.create',
           entity: 'question',
           entityId: q.id,
-          diff: { version: 1, subjectId: input.subjectId },
+          diff: { version: 1, topicId: input.topicId },
           ip: actor.ip,
         },
         tx,
@@ -233,7 +232,7 @@ export class QuestionsService {
         { currentVersion: cv.version },
       );
     }
-    await this.assertRefs(input.subjectId, input.sourceExamId);
+    await this.assertRefs(input.topicId, input.sourceExamId, current.topicId);
     const c = await this.cleanContent(input);
 
     const contentChanged =
@@ -242,8 +241,7 @@ export class QuestionsService {
       c.correctOptionId !== cv.correctOptionId ||
       !docsEqual(c.explanation, cv.explanation);
     const meta = {
-      subjectId: input.subjectId,
-      topicId: input.subjectId,
+      topicId: input.topicId,
       sourceExamId: input.sourceExamId ?? null,
       status: input.status,
       difficulty: input.difficulty ?? null,
@@ -266,7 +264,7 @@ export class QuestionsService {
         const versionId = await this.insertVersion(tx, id, newVersion, c, actor.auth.userId);
         await tx.question.update({ where: { id }, data: { ...meta, currentVersionId: versionId } });
       } else {
-        // Metadata is not versioned (subject, source, status, difficulty, tags).
+        // Metadata is not versioned (topic, source, status, difficulty, tags).
         await tx.question.update({ where: { id }, data: meta });
       }
       if (tagsChanged) await this.setTags(tx, id, input.tags);
@@ -310,7 +308,12 @@ export class QuestionsService {
 
   async list(q: ListQuestionsQuery): Promise<Paginated<QuestionListItemDto>> {
     const where: Prisma.Sql[] = [Prisma.sql`q."deleted_at" IS NULL`];
-    if (q.subjectId) where.push(Prisma.sql`q."subject_id" = ${q.subjectId}::uuid`);
+    // A topic filter covers the whole subtree (CR-01 §4).
+    if (q.topicId) {
+      where.push(
+        Prisma.sql`q."topic_id" IN (SELECT d."id" FROM "topics" t JOIN "topics" d ON d."path" = t."path" OR d."path" LIKE t."path" || '/%' WHERE t."id" = ${q.topicId}::uuid)`,
+      );
+    }
     if (q.sourceExamId) where.push(Prisma.sql`q."source_exam_id" = ${q.sourceExamId}::uuid`);
     if (q.status) where.push(Prisma.sql`q."status" = ${q.status}::"QuestionStatus"`);
     if (q.hasImage !== undefined) where.push(Prisma.sql`v."has_image" = ${q.hasImage}`);
@@ -343,8 +346,9 @@ export class QuestionsService {
       include: listInclude,
     });
     const byId = new Map(found.map((f) => [f.id, f]));
+    const refs = await this.topics.refs(found.map((f) => f.topicId));
     return {
-      items: ids.map((id) => this.toListItem(byId.get(id)!)),
+      items: ids.map((id) => this.toListItem(byId.get(id)!, refs)),
       total,
       page: q.page,
       pageSize: q.pageSize,
@@ -363,7 +367,7 @@ export class QuestionsService {
       select: { id: true, version: true, createdAt: true, createdBy: staffSelect },
     });
     return {
-      ...this.toListItem(q),
+      ...this.toListItem(q, await this.topics.refs([q.topicId])),
       currentVersion: this.toVersion(q.currentVersion),
       versions: versions.map((v) => ({
         id: v.id,
@@ -405,15 +409,16 @@ export class QuestionsService {
     };
   }
 
-  private toListItem(q: QuestionRow): QuestionListItemDto {
+  private toListItem(q: QuestionRow, refs: Map<string, TopicRefDto>): QuestionListItemDto {
     const v = q.currentVersion!;
     return {
       id: q.id,
-      subject: {
-        id: q.subject.id,
-        code: q.subject.code,
-        name: q.subject.name,
-        color: q.subject.color,
+      topic: refs.get(q.topicId) ?? {
+        id: q.topicId,
+        name: '?',
+        color: null,
+        breadcrumb: ['?'],
+        rootId: q.topicId,
       },
       sourceExam: q.sourceExam
         ? { id: q.sourceExam.id, name: q.sourceExam.name, year: q.sourceExam.year }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TopicRefDto } from './topics';
 
 /** Question bank (A3/A5). Content docs are validated structurally by @imat/content on the server. */
 
@@ -16,7 +17,7 @@ const contentDoc = z.unknown();
 const tagName = z.string().trim().min(1).max(40);
 
 export const questionInputSchema = z.object({
-  subjectId: z.string().uuid(),
+  topicId: z.string().uuid(),
   sourceExamId: z.string().uuid().nullable().optional(),
   status: z.enum(QUESTION_STATUSES).default('DRAFT'),
   difficulty: z.number().int().min(1).max(5).nullable().optional(),
@@ -51,7 +52,7 @@ export const listQuestionsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   q: z.string().trim().max(200).optional(),
-  subjectId: z.string().uuid().optional(),
+  topicId: z.string().uuid().optional(),
   sourceExamId: z.string().uuid().optional(),
   tag: z.string().trim().max(40).optional(),
   status: z.enum(QUESTION_STATUSES).optional(),
@@ -121,7 +122,7 @@ export interface MediaDto {
 
 export interface QuestionListItemDto {
   id: string;
-  subject: Pick<SubjectDto, 'id' | 'code' | 'name' | 'color'>;
+  topic: TopicRefDto;
   sourceExam: Pick<SourceExamDto, 'id' | 'name' | 'year'> | null;
   status: QuestionStatus;
   difficulty: number | null;

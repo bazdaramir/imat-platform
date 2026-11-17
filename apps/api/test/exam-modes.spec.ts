@@ -13,7 +13,7 @@ async function question(text: string) {
   const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
     cookie: designer,
     body: {
-      subjectId,
+      topicId: subjectId,
       status: 'READY',
       stem: textDoc(text),
       options: ['A', 'B', 'C'].map((l) => ({ body: textDoc(l) })),
@@ -147,7 +147,7 @@ describe('settings rules', () => {
       const e = (await create({ mode: 'blank', title: 'Pub' })).body;
       await call(ctx, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
         cookie: admin,
-        body: { sections: [{ subjectId, title: 'S', questionVersionIds: [q] }] },
+        body: { sections: [{ topicId: subjectId, title: 'S', questionVersionIds: [q] }] },
       });
       await patch(e.id, { windowStart: iso(24 * HOUR), windowEnd: iso(30 * HOUR), ...over });
       return e.id as string;
@@ -177,7 +177,7 @@ describe('settings rules', () => {
     const e = (await create({ mode: 'blank', title: 'Live' })).body;
     await call(ctx, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
       cookie: admin,
-      body: { sections: [{ subjectId, title: 'S', questionVersionIds: [q] }] },
+      body: { sections: [{ topicId: subjectId, title: 'S', questionVersionIds: [q] }] },
     });
     await patch(e.id, {
       windowStart: iso(-HOUR),
@@ -206,8 +206,8 @@ describe('section weights (CR4)', () => {
       cookie: admin,
       body: {
         sections: [
-          { subjectId, title: 'Heavy', weight: 2.5, questionVersionIds: [a] },
-          { subjectId, title: 'Normal', questionVersionIds: [b] },
+          { topicId: subjectId, title: 'Heavy', weight: 2.5, questionVersionIds: [a] },
+          { topicId: subjectId, title: 'Normal', questionVersionIds: [b] },
         ],
       },
     });
@@ -216,7 +216,9 @@ describe('section weights (CR4)', () => {
       (
         await call(ctx, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
           cookie: admin,
-          body: { sections: [{ subjectId, title: 'X', weight: -1, questionVersionIds: [a] }] },
+          body: {
+            sections: [{ topicId: subjectId, title: 'X', weight: -1, questionVersionIds: [a] }],
+          },
         })
       ).status,
     ).toBe(400);

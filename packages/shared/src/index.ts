@@ -7,6 +7,7 @@ export * from './schemas';
 export * from './scoring';
 export * from './dto';
 export * from './questions';
+export * from './topics';
 export * from './tz';
 export * from './exam-modes';
 export * from './exams';

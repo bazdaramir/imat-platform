@@ -24,6 +24,7 @@ export const ADMIN_PAGES = [
   '/question-bank',
   '/question-bank/new',
   '/question-bank/catalog',
+  '/topics',
   '/exams',
   '/users/import',
   '/admins',

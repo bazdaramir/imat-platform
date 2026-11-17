@@ -433,7 +433,7 @@ model SourceExam {
 
 model Question {
   id               String         @id @default(uuid(7)) @db.Uuid
-  subjectId        String         @map("subject_id") @db.Uuid
+  subjectId        String?        @map("subject_id") @db.Uuid
   topicId          String         @map("topic_id") @db.Uuid
   sourceExamId     String?        @map("source_exam_id") @db.Uuid
   currentVersionId String?        @unique @map("current_version_id") @db.Uuid
@@ -444,7 +444,7 @@ model Question {
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  subject        Subject           @relation(fields: [subjectId], references: [id])
+  subject        Subject?          @relation(fields: [subjectId], references: [id])
   topic          Topic             @relation(fields: [topicId], references: [id])
   sourceExam     SourceExam?       @relation(fields: [sourceExamId], references: [id])
   currentVersion QuestionVersion?  @relation("QuestionCurrentVersion", fields: [currentVersionId], references: [id])
@@ -595,7 +595,7 @@ model Exam {
 model ExamSection {
   id        String   @id @default(uuid(7)) @db.Uuid
   examId    String   @map("exam_id") @db.Uuid
-  subjectId String   @map("subject_id") @db.Uuid
+  subjectId String?  @map("subject_id") @db.Uuid
   topicId   String?  @map("topic_id") @db.Uuid
   weight    Decimal  @default(1) @db.Decimal(5, 2)
   title     String
@@ -604,7 +604,7 @@ model ExamSection {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   exam      Exam                   @relation(fields: [examId], references: [id], onDelete: Cascade)
-  subject   Subject                @relation(fields: [subjectId], references: [id])
+  subject   Subject?               @relation(fields: [subjectId], references: [id])
   topic     Topic?                 @relation(fields: [topicId], references: [id])
   questions ExamQuestion[]
   results   AttemptSectionResult[]

@@ -20,6 +20,19 @@ export interface SectionResultDto {
   averagePercent: number | null;
 }
 
+/** Results grouped by top-level topic (CR-01 §4); sections without a topic are not included. */
+export interface TopicGroupResultDto {
+  topicId: string;
+  name: string;
+  color: string | null;
+  correct: number;
+  wrong: number;
+  blank: number;
+  total: number;
+  score: number;
+  percent: number;
+}
+
 export interface RankDto {
   rank: number;
   participants: number;
@@ -43,6 +56,8 @@ export interface ReportCardDto {
   percent: number;
   scoring: { correct: number; wrong: number; blank: number };
   sections: SectionResultDto[];
+  /** Same results grouped by top-level topic. */
+  topics: TopicGroupResultDto[];
   /** Only for ranked exams, once released. */
   rank: RankDto | null;
   /** The exam is ranked and released, but this candidate's rank has not been merged in yet. */

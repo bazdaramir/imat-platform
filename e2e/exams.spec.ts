@@ -39,10 +39,10 @@ test.describe.serial('exam builder (Stage 3)', () => {
   let examUrl = '';
   const tag = Date.now().toString(36);
 
-  // Self-contained: two bank questions in the first subject (the one a new section gets by default).
+  // Self-contained: two bank questions in the first top-level topic.
   test.beforeAll(async () => {
     const { ctx } = await apiContext(ADMIN_URL, ADMIN_STATE);
-    const subjects = await (await ctx.get('/api/v1/admin/subjects')).json();
+    const topics = await (await ctx.get('/api/v1/admin/topics')).json();
     for (const n of [1, 2]) {
       const doc = (text: string) => ({
         type: 'doc',
@@ -50,7 +50,9 @@ test.describe.serial('exam builder (Stage 3)', () => {
       });
       const r = await ctx.post('/api/v1/admin/questions', {
         data: {
-          subjectId: subjects[0].id,
+          topicId: topics.find(
+            (t: { parentId: string | null; archived: boolean }) => !t.parentId && !t.archived,
+          ).id,
           status: 'READY',
           stem: doc(`Exam builder question ${n} ${tag}`),
           options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ body: doc(label) })),
@@ -75,8 +77,9 @@ test.describe.serial('exam builder (Stage 3)', () => {
     await expect(page).toHaveURL(/\/admin\/exams\/[0-9a-f-]{36}$/);
     examUrl = page.url();
 
-    // A section for Logic & GK (the bank questions written by the e2e suite use the first subject).
-    await page.getByTestId('new-section-subject').selectOption({ index: 1 });
+    // A free-titled section is also possible; here the section follows the first topic of the tree picker (where the questions above live).
+    await page.getByTestId('new-section-topic').click();
+    await page.getByTestId('topic-option').nth(0).click();
     await page.getByTestId('add-section').click();
     await page.getByTestId('add-questions').click();
     const dialog = page.getByRole('dialog');

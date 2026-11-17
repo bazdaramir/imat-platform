@@ -27,7 +27,7 @@ async function question(text: string, latex?: string) {
   const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
     cookie: designer,
     body: {
-      subjectId,
+      topicId: subjectId,
       status: 'READY',
       stem,
       options: ['A', 'B', 'C', 'D'].map((l) => ({ body: textDoc(`${l} for ${text}`) })),
@@ -52,8 +52,8 @@ async function openExam(over: Record<string, unknown> = {}, db: Record<string, u
     cookie: admin,
     body: {
       sections: [
-        { subjectId, title: 'Physics', questionVersionIds: [v[0], v[1]] },
-        { subjectId, title: 'Biology', questionVersionIds: [v[2]] },
+        { topicId: subjectId, title: 'Physics', questionVersionIds: [v[0], v[1]] },
+        { topicId: subjectId, title: 'Biology', questionVersionIds: [v[2]] },
       ],
     },
   });
@@ -188,6 +188,16 @@ describe('main exam: nothing is visible until the release time (A7, C4)', () => 
       ['Physics', 2, 2],
       ['Biology', 1, 1],
     ]);
+    // Both sections sit under the same top-level topic: one grouped row (CR-01 §4).
+    expect(a.topics).toHaveLength(1);
+    expect(a.topics[0]).toMatchObject({
+      topicId: subjectId,
+      correct: 3,
+      wrong: 0,
+      blank: 0,
+      total: 3,
+      percent: 100,
+    });
     expect(a.average).toBeCloseTo(2.425, 1); // (4.5 + 2.6 + 2.6 + 0) / 4
     expect(a.highest).toBe(4.5);
     expect(a.participants).toBe(4);

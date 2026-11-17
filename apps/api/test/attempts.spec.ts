@@ -20,7 +20,7 @@ async function question(text: string) {
   const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
     cookie: designer,
     body: {
-      subjectId,
+      topicId: subjectId,
       status: 'READY',
       stem: textDoc(text),
       options: ['A', 'B', 'C', 'D'].map((l) => ({ body: textDoc(`${l} for ${text}`) })),
@@ -44,7 +44,7 @@ async function openExam(opts: { windowEndMs?: number; duration?: number; n?: num
   ).body;
   await call(ctx, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
     cookie: admin,
-    body: { sections: [{ subjectId, title: 'Physics', questionVersionIds: ids }] },
+    body: { sections: [{ topicId: subjectId, title: 'Physics', questionVersionIds: ids }] },
   });
   const patch = await call(ctx, 'PATCH', `/api/v1/admin/exams/${e.id}`, {
     cookie: admin,

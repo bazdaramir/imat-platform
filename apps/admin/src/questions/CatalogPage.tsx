@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
-import { formatNumber, type SourceExamDto, type SubjectDto } from '@imat/shared';
+import { formatNumber, type SourceExamDto } from '@imat/shared';
 import {
   api,
   ApiError,
-  Badge,
   Button,
   Card,
   Field,
@@ -18,40 +17,20 @@ import {
   useMe,
   useToast,
 } from '@imat/ui';
-import { sourceLabel, useSources, useSubjects } from './hooks';
+import { sourceLabel, useSources } from './hooks';
 
-type SubjectForm = Partial<SubjectDto>;
 type SourceForm = Partial<SourceExamDto>;
 
-/** Subjects (configurable, A3) and source exams — the two classification axes of the bank. */
+/** Source exams ("origin exam" labels). Topics have their own page. */
 export function CatalogPage() {
   useDocumentTitle(t('bank.catalog'), t('app.adminTitle'));
   const me = useMe();
   const isSuper = me.data?.user.role === 'SUPER_ADMIN';
   const qc = useQueryClient();
   const toast = useToast();
-  const subjects = useSubjects();
   const sources = useSources();
-  const [subject, setSubject] = useState<SubjectForm | null>(null);
   const [source, setSource] = useState<SourceForm | null>(null);
 
-  const saveSubject = useMutation<unknown, ApiError>({
-    mutationFn: () => {
-      const body = {
-        code: subject?.code,
-        name: subject?.name,
-        sortOrder: Number(subject?.sortOrder ?? 0),
-        color: subject?.color || null,
-      };
-      return subject?.id
-        ? api(`/admin/subjects/${subject.id}`, { method: 'PATCH', body })
-        : api('/admin/subjects', { method: 'POST', body });
-    },
-    onSuccess: () => {
-      setSubject(null);
-      void qc.invalidateQueries({ queryKey: ['subjects'] });
-    },
-  });
   const saveSource = useMutation<unknown, ApiError>({
     mutationFn: () => {
       const body = {
@@ -83,42 +62,7 @@ export function CatalogPage() {
         <ArrowLeft className="h-4 w-4" /> {t('nav.questionBank')}
       </Link>
       <PageHeader title={t('bank.catalog')} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="font-semibold text-ink">{t('bank.subjects')}</h2>
-            {isSuper ? (
-              <Button
-                size="sm"
-                icon={<Plus className="h-4 w-4" />}
-                onClick={() => setSubject({ sortOrder: 100 })}
-              >
-                {t('common.create')}
-              </Button>
-            ) : null}
-          </div>
-          <ul className="divide-y divide-line">
-            {subjects.data?.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                <Badge color={s.color}>{s.name}</Badge>
-                <span className="font-mono text-xs text-ink-faint">{s.code}</span>
-                <span className="tabular ml-auto text-ink-muted">
-                  {formatNumber(s.questionCount ?? 0)}
-                </span>
-                {isSuper ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`${t('common.edit')} ${s.name}`}
-                    onClick={() => setSubject(s)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <div className="grid gap-4">
         <Card>
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="font-semibold text-ink">{t('bank.sources')}</h2>
@@ -163,62 +107,6 @@ export function CatalogPage() {
         </Card>
       </div>
 
-      <Modal
-        open={subject !== null}
-        onClose={() => setSubject(null)}
-        title={subject?.id ? t('common.edit') : t('common.create')}
-        size="sm"
-        footer={
-          <Button loading={saveSubject.isPending} onClick={() => saveSubject.mutate()}>
-            {t('common.save')}
-          </Button>
-        }
-      >
-        <div className="space-y-3">
-          <Field
-            label="Code"
-            error={saveSubject.error?.fieldError('code') ?? saveSubject.error?.message}
-          >
-            {(id) => (
-              <Input
-                id={id}
-                dir="ltr"
-                value={subject?.code ?? ''}
-                onChange={(e) => setSubject((s) => ({ ...s, code: e.target.value.toUpperCase() }))}
-              />
-            )}
-          </Field>
-          <Field label={t('tags.name')}>
-            {(id) => (
-              <Input
-                id={id}
-                value={subject?.name ?? ''}
-                onChange={(e) => setSubject((s) => ({ ...s, name: e.target.value }))}
-              />
-            )}
-          </Field>
-          <Field label={t('bank.sortOrder')}>
-            {(id) => (
-              <Input
-                id={id}
-                type="number"
-                value={subject?.sortOrder ?? 0}
-                onChange={(e) => setSubject((s) => ({ ...s, sortOrder: Number(e.target.value) }))}
-              />
-            )}
-          </Field>
-          <Field label={t('tags.color')} optional>
-            {(id) => (
-              <Input
-                id={id}
-                type="color"
-                value={subject?.color ?? '#4f46e5'}
-                onChange={(e) => setSubject((s) => ({ ...s, color: e.target.value }))}
-              />
-            )}
-          </Field>
-        </div>
-      </Modal>
       <Modal
         open={source !== null}
         onClose={() => setSource(null)}

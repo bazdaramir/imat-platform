@@ -21,6 +21,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { QuestionBankPage } from './questions/QuestionBankPage';
 import { QuestionEditorPage } from './questions/QuestionEditorPage';
 import { CatalogPage } from './questions/CatalogPage';
+import { TopicsPage } from './topics/TopicsPage';
 import { ExamsPage } from './exams/ExamsPage';
 import { ExamEditorPage } from './exams/ExamEditorPage';
 import { RegistrationPage } from './registration/RegistrationPage';
@@ -66,6 +67,7 @@ export function App() {
         <Route path="question-bank" element={<QuestionBankPage />} />
         <Route path="question-bank/new" element={<QuestionEditorPage />} />
         <Route path="question-bank/catalog" element={<CatalogPage />} />
+        <Route path="topics" element={<TopicsPage />} />
         <Route path="question-bank/:id" element={<QuestionEditorPage />} />
         <Route path="exams" element={<ExamsPage />} />
         <Route path="exams/:id" element={<ExamEditorPage />} />

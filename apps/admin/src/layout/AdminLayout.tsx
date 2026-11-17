@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpenCheck,
+  FolderTree,
   ClipboardList,
   CreditCard,
   LayoutDashboard,
@@ -43,6 +44,7 @@ const SUPER: Role[] = ['SUPER_ADMIN'];
 export const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, roles: ALL },
   { to: '/question-bank', label: 'nav.questionBank', icon: BookOpenCheck, roles: ALL },
+  { to: '/topics', label: 'nav.topics', icon: FolderTree, roles: ALL },
   { to: '/exams', label: 'nav.exams', icon: ClipboardList, roles: ALL },
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },
   { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },

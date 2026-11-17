@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Region, Role, UserStatus } from './enums';
 import { isValidTimeZone } from './tz';
+import type { TopicRefDto } from './topics';
 import {
   ANSWER_KEY_RELEASE_MODES,
   NAVIGATION_MODES,
@@ -197,7 +198,7 @@ export const examStructureSchema = z.object({
     .array(
       z.object({
         id: z.string().uuid().optional(),
-        subjectId: z.string().uuid(),
+        topicId: z.string().uuid().nullable().default(null),
         title: z.string().trim().min(1).max(120),
         /** Section weight (CR4); counts towards the total score. Default 1. */
         weight: z.number().min(0).max(100).multipleOf(0.01).default(1),
@@ -249,7 +250,7 @@ export interface ExamTemplateDto {
   name: string;
   durationMinutes: number;
   scoring: { correct: number; wrong: number; blank: number };
-  sections: { subjectCode: string; title: string; questionCount: number }[];
+  sections: { subjectCode: string | null; title: string; questionCount: number }[];
 }
 
 export interface ExamListItemDto {
@@ -282,7 +283,7 @@ export interface ExamQuestionDto {
 
 export interface ExamSectionDto {
   id: string;
-  subject: { id: string; code: string; name: string; color: string | null };
+  topic: TopicRefDto | null;
   title: string;
   weight: number;
   questions: ExamQuestionDto[];

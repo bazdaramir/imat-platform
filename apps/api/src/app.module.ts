@@ -26,6 +26,7 @@ import { MeController } from './me/me.controller';
 import { MediaService } from './media/media.service';
 import { MediaAdminController, MediaController } from './media/media.controller';
 import { CatalogController, CatalogService } from './questions/catalog.controller';
+import { TopicsController, TopicsService } from './questions/topics.service';
 import { QuestionsService } from './questions/questions.service';
 import { QuestionsController } from './questions/questions.controller';
 import { ExamsService } from './exams/exams.service';
@@ -77,6 +78,7 @@ import { SyncProcessor } from './sync/sync.processor';
     MediaAdminController,
     MediaController,
     CatalogController,
+    TopicsController,
     QuestionsController,
     ExamsController,
     AttemptsController,
@@ -99,6 +101,7 @@ import { SyncProcessor } from './sync/sync.processor';
     ImportsProcessor,
     MediaService,
     CatalogService,
+    TopicsService,
     QuestionsService,
     ExamsService,
     CandidateExamsService,

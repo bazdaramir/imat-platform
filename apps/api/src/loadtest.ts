@@ -29,9 +29,16 @@ async function seed(prisma: PrismaClient) {
   const admin = await prisma.user.findFirstOrThrow({
     where: { role: 'SUPER_ADMIN', deletedAt: null },
   });
-  const subject =
-    (await prisma.subject.findFirst({ orderBy: { sortOrder: 'asc' } })) ??
-    (await prisma.subject.create({ data: { code: 'LT', name: 'Load test' } }));
+  let topic = await prisma.topic.findFirst({
+    where: { parentId: null, archivedAt: null },
+    orderBy: { sortOrder: 'asc' },
+  });
+  if (!topic) {
+    const s = await prisma.subject.create({ data: { code: 'LT', name: 'Load test' } });
+    topic = await prisma.topic.findUnique({ where: { id: s.id } });
+  }
+  if (!topic) throw new Error('No topic available for the load test.');
+  const topicId = topic.id;
 
   const hash = await argon2.hash(PASSWORD, {
     type: argon2.argon2id,
@@ -67,8 +74,7 @@ async function seed(prisma: PrismaClient) {
       const section = await tx.examSection.create({
         data: {
           examId: exam.id,
-          subjectId: subject.id,
-          topicId: subject.id,
+          topicId,
           title: 'Load test',
           sortOrder: 0,
         },
@@ -76,8 +82,7 @@ async function seed(prisma: PrismaClient) {
       for (let n = 1; n <= QUESTIONS; n++) {
         const q = await tx.question.create({
           data: {
-            subjectId: subject.id,
-            topicId: subject.id,
+            topicId,
             status: 'READY',
             createdById: admin.id,
           },

@@ -19,7 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ExternalLink, GripVertical, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import type { ExamDetailDto, Paginated, QuestionListItemDto, SubjectDto } from '@imat/shared';
+import type { ExamDetailDto, Paginated, QuestionListItemDto, TopicRefDto } from '@imat/shared';
 import { RichContent } from '@imat/content/react';
 import {
   api,
@@ -32,13 +32,14 @@ import {
   Input,
   Modal,
   qs,
-  Select,
   Spinner,
   t,
   useDebounced,
   useToast,
 } from '@imat/ui';
-import { mediaUrl, useSubjects } from '../questions/hooks';
+import { mediaUrl } from '../questions/hooks';
+import { useTopics } from '../topics/hooks';
+import { TopicPicker } from '../topics/TopicPicker';
 import { examKey } from './common';
 
 interface QItem {
@@ -52,7 +53,8 @@ interface QItem {
 interface SItem {
   key: string;
   id?: string;
-  subjectId: string;
+  topicId: string | null;
+  topic: TopicRefDto | null;
   title: string;
   weight: number;
   questions: QItem[];
@@ -62,7 +64,8 @@ const fromExam = (e: ExamDetailDto): SItem[] =>
   e.sections.map((s) => ({
     key: s.id,
     id: s.id,
-    subjectId: s.subject.id,
+    topicId: s.topic?.id ?? null,
+    topic: s.topic,
     title: s.title,
     weight: s.weight,
     questions: s.questions.map((q) => ({
@@ -78,7 +81,7 @@ const fromExam = (e: ExamDetailDto): SItem[] =>
 const toBody = (ss: SItem[]) => ({
   sections: ss.map((s) => ({
     ...(s.id ? { id: s.id } : {}),
-    subjectId: s.subjectId,
+    topicId: s.topicId,
     title: s.title,
     weight: s.weight,
     questionVersionIds: s.questions.map((q) => q.questionVersionId),
@@ -194,7 +197,6 @@ function QuestionRow({
 function SectionCard({
   sec,
   sections,
-  subjects,
   offset,
   disabled,
   update,
@@ -203,7 +205,6 @@ function SectionCard({
 }: {
   sec: SItem;
   sections: SItem[];
-  subjects: SubjectDto[];
   offset: number;
   disabled: boolean;
   update: (fn: (all: SItem[]) => SItem[]) => void;
@@ -225,7 +226,6 @@ function SectionCard({
       return { ...x, questions: arrayMove(x.questions, from, to) };
     });
   };
-  const subject = subjects.find((x) => x.id === sec.subjectId);
   return (
     <div
       ref={s.setNodeRef}
@@ -243,7 +243,7 @@ function SectionCard({
             className="h-9 max-w-xs font-semibold"
             aria-label={t('exams.sectionTitle')}
           />
-          <Badge color={subject?.color}>{subject?.name}</Badge>
+          {sec.topic ? <Badge color={sec.topic.color}>{sec.topic.name}</Badge> : null}
           <label
             className="flex items-center gap-1 text-xs text-ink-muted"
             title={t('exams.weightHint')}
@@ -347,34 +347,33 @@ function SectionCard({
 
 function QuestionPicker({
   open,
-  subjectId,
+  topicId,
   inExam,
   onClose,
   onAdd,
 }: {
   open: boolean;
-  subjectId: string;
+  topicId: string | null;
   inExam: Set<string>;
   onClose: () => void;
   onAdd: (items: QItem[]) => void;
 }) {
-  const subjects = useSubjects();
   const [q, setQ] = useState('');
   const dq = useDebounced(q, 250);
-  const [subject, setSubject] = useState(subjectId);
+  const [topic, setTopic] = useState<string | null>(topicId);
   const [chosen, setChosen] = useState<Map<string, QuestionListItemDto>>(new Map());
   useEffect(() => {
     if (open) {
-      setSubject(subjectId);
+      setTopic(topicId);
       setChosen(new Map());
       setQ('');
     }
-  }, [open, subjectId]);
+  }, [open, topicId]);
   const list = useQuery({
-    queryKey: ['questions', 'picker', dq, subject],
+    queryKey: ['questions', 'picker', dq, topic],
     queryFn: () =>
       api<Paginated<QuestionListItemDto>>(
-        `/admin/questions${qs({ q: dq, subjectId: subject, pageSize: 50 })}`,
+        `/admin/questions${qs({ q: dq, topicId: topic ?? '', pageSize: 50 })}`,
       ),
     enabled: open,
   });
@@ -413,19 +412,15 @@ function QuestionPicker({
             placeholder={t('bank.searchPlaceholder')}
             aria-label={t('common.search')}
           />
-          <Select
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            className="sm:w-56"
-            aria-label={t('bank.subject')}
-          >
-            <option value="">{t('common.all')}</option>
-            {subjects.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+          <TopicPicker
+            value={topic}
+            onChange={setTopic}
+            emptyLabel={t('topics.all')}
+            showCounts
+            className="sm:w-72"
+            aria-label={t('bank.topic')}
+            data-testid="picker-topic"
+          />
         </div>
         {list.isLoading ? <Spinner /> : null}
         <ul className="divide-y divide-line rounded-lg border border-line">
@@ -459,7 +454,7 @@ function QuestionPicker({
                     />
                   </div>
                   <p className="mt-0.5 text-xs text-ink-faint">
-                    {x.subject.name} · v{x.version}
+                    {x.topic.name} · v{x.version}
                     {taken ? ` · ${t('exams.picker.inExam')}` : ''}
                   </p>
                 </div>
@@ -475,11 +470,12 @@ function QuestionPicker({
 export function QuestionsTab({ exam }: { exam: ExamDetailDto }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const subjects = useSubjects();
+  const topics = useTopics();
   const disabled = !exam.editable.structure;
   const [sections, setSections] = useState<SItem[]>(() => fromExam(exam));
   const [picker, setPicker] = useState<string | null>(null);
-  const [newSubject, setNewSubject] = useState('');
+  const [newTopic, setNewTopic] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState('');
   useEffect(() => setSections(fromExam(exam)), [exam]);
   const dirty = useMemo(
     () => JSON.stringify(toBody(sections)) !== JSON.stringify(toBody(fromExam(exam))),
@@ -541,7 +537,6 @@ export function QuestionsTab({ exam }: { exam: ExamDetailDto }) {
                   key={sec.key}
                   sec={sec}
                   sections={sections}
-                  subjects={subjects.data ?? []}
                   offset={start}
                   disabled={disabled}
                   update={setSections}
@@ -556,38 +551,54 @@ export function QuestionsTab({ exam }: { exam: ExamDetailDto }) {
 
       {!disabled ? (
         <Card className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
-          <Select
-            value={newSubject}
-            onChange={(e) => setNewSubject(e.target.value)}
+          <TopicPicker
+            value={newTopic}
+            onChange={(id) => {
+              setNewTopic(id);
+              const name = id ? topics.data?.find((x) => x.id === id)?.name : null;
+              if (name) setNewTitle(name);
+            }}
+            emptyLabel={t('topics.noTopic')}
             className="sm:w-72"
-            aria-label={t('bank.subject')}
-            data-testid="new-section-subject"
-          >
-            <option value="">{t('bank.subject')}…</option>
-            {subjects.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+            aria-label={t('bank.topic')}
+            data-testid="new-section-topic"
+          />
+          <Input
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder={t('exams.sectionTitle')}
+            aria-label={t('exams.sectionTitle')}
+            data-testid="new-section-title"
+            className="sm:w-64"
+          />
           <Button
             variant="secondary"
             icon={<Plus className="h-4 w-4" />}
-            disabled={!newSubject}
+            disabled={!newTitle.trim()}
             data-testid="add-section"
             onClick={() => {
-              const subj = subjects.data!.find((s) => s.id === newSubject)!;
+              const ref = topics.data?.find((x) => x.id === newTopic);
               setSections((all) => [
                 ...all,
                 {
                   key: `new-${Date.now()}`,
-                  subjectId: subj.id,
-                  title: subj.name,
+                  topicId: newTopic,
+                  topic: ref
+                    ? {
+                        id: ref.id,
+                        name: ref.name,
+                        color: ref.color,
+                        breadcrumb: [ref.name],
+                        rootId: ref.path.split('/')[0]!,
+                      }
+                    : null,
+                  title: newTitle.trim(),
                   weight: 1,
                   questions: [],
                 },
               ]);
-              setNewSubject('');
+              setNewTopic(null);
+              setNewTitle('');
             }}
           >
             {t('exams.addSection')}
@@ -613,7 +624,7 @@ export function QuestionsTab({ exam }: { exam: ExamDetailDto }) {
 
       <QuestionPicker
         open={picker !== null}
-        subjectId={pickerSection?.subjectId ?? ''}
+        topicId={pickerSection?.topicId ?? null}
         inExam={inExam}
         onClose={() => setPicker(null)}
         onAdd={(items) => {

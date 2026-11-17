@@ -37,7 +37,9 @@ import {
   type MessageKey,
 } from '@imat/ui';
 import { RichEditor } from './RichEditor';
-import { mediaUrl, sourceLabel, useSources, useSubjects } from './hooks';
+import { mediaUrl, sourceLabel, useSources } from './hooks';
+import { getLastTopic, setLastTopic, useTopics } from '../topics/hooks';
+import { TopicPicker } from '../topics/TopicPicker';
 
 interface DraftOption {
   /** Stable id (client-generated for new options, server ids for saved ones). */
@@ -64,7 +66,7 @@ export function stripLeadingLabel(doc: ContentDoc): ContentDoc | null {
 }
 
 interface Draft {
-  subjectId: string;
+  topicId: string;
   sourceExamId: string;
   status: QuestionStatus;
   difficulty: string;
@@ -84,7 +86,7 @@ const toDraftOptions = (opts: { id: string; body: unknown }[]): DraftOption[] =>
 function fromDetail(q: QuestionDetailDto): Draft {
   const v = q.currentVersion;
   return {
-    subjectId: q.subject.id,
+    topicId: q.topic.id,
     sourceExamId: q.sourceExam?.id ?? '',
     status: q.status,
     difficulty: q.difficulty ? String(q.difficulty) : '',
@@ -259,7 +261,7 @@ export function QuestionEditorPage() {
   const toast = useToast();
   const cfg = usePublicConfig();
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
-  const subjects = useSubjects();
+  const topics = useTopics();
   const sources = useSources();
   useDocumentTitle(isNew ? t('bank.new') : t('bank.edit'), t('app.adminTitle'));
 
@@ -276,10 +278,15 @@ export function QuestionEditorPage() {
   const [viewVersion, setViewVersion] = useState<number | null>(null);
 
   useEffect(() => {
-    if (isNew && !draft && subjects.data) {
+    if (isNew && !draft && topics.data) {
       const options = blankOptions();
+      // "Remember last topic": the last one chosen here, if it still exists and is not archived.
+      const live = topics.data.filter((x) => !x.archived);
+      const last = getLastTopic();
+      const start =
+        live.find((x) => x.id === last) ?? live.find((x) => x.parentId === null) ?? live[0];
       setDraft({
-        subjectId: subjects.data[0]?.id ?? '',
+        topicId: start?.id ?? '',
         sourceExamId: '',
         status: 'DRAFT',
         difficulty: '',
@@ -290,7 +297,7 @@ export function QuestionEditorPage() {
         explanation: emptyDoc(),
       });
     }
-  }, [isNew, draft, subjects.data]);
+  }, [isNew, draft, topics.data]);
   useEffect(() => {
     if (detail.data) {
       setDraft(fromDetail(detail.data));
@@ -305,7 +312,7 @@ export function QuestionEditorPage() {
     mutationFn: () => {
       const d = draft!;
       const body = {
-        subjectId: d.subjectId,
+        topicId: d.topicId,
         sourceExamId: d.sourceExamId || null,
         status: d.status,
         difficulty: d.difficulty ? Number(d.difficulty) : null,
@@ -413,19 +420,17 @@ export function QuestionEditorPage() {
       >
         <div className="space-y-6">
           <Card className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label={t('bank.subject')} error={issue('subjectId')}>
-              {(fid) => (
-                <Select
-                  id={fid}
-                  value={draft.subjectId}
-                  onChange={(e) => up('subjectId', e.target.value)}
-                >
-                  {subjects.data?.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </Select>
+            <Field label={t('bank.topic')} error={issue('topicId')}>
+              {() => (
+                <TopicPicker
+                  value={draft.topicId || null}
+                  onChange={(id) => {
+                    up('topicId', id ?? '');
+                    if (id) setLastTopic(id);
+                  }}
+                  placeholder={t('topics.choose')}
+                  data-testid="editor-topic"
+                />
               )}
             </Field>
             <Field label={t('bank.source')} optional>

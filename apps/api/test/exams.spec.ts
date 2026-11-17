@@ -20,7 +20,7 @@ async function question(
   const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
     cookie: designer,
     body: {
-      subjectId,
+      topicId: subjectId,
       status: 'READY',
       stem: textDoc(text),
       options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({
@@ -47,7 +47,7 @@ async function createExam(
     cookie: admin,
     body: {
       sections: sections.map((x) => ({
-        subjectId: x.subjectId,
+        topicId: x.subjectId,
         title: x.title,
         questionVersionIds: x.ids,
       })),
@@ -75,13 +75,13 @@ async function openNow(examId: string, extra: Record<string, unknown> = {}) {
 const shape = (exam: {
   sections: {
     title: string;
-    subject: { code: string };
+    topic: { name: string } | null;
     questions: { questionVersionId: string }[];
   }[];
 }) =>
   exam.sections.map((s) => ({
     title: s.title,
-    subject: s.subject.code,
+    subject: s.topic?.name,
     q: s.questions.map((q) => q.questionVersionId),
   }));
 
@@ -171,7 +171,7 @@ describe('creating exams (A4)', () => {
     await call(ctx, 'PUT', `/api/v1/admin/questions/${q1.id}`, {
       cookie: designer,
       body: {
-        subjectId: phys,
+        topicId: phys,
         status: 'READY',
         stem: textDoc('Newton (edited)'),
         options: ['A', 'B', 'C', 'D', 'E'].map((label) => ({ body: textDoc(label) })),
@@ -223,9 +223,9 @@ describe('creating exams (A4)', () => {
     });
     expect(r.status).toBe(201);
     expect(shape(r.body)).toEqual([
-      { title: 'Biology', subject: 'BIO', q: [c.versionId] },
-      { title: 'Physics', subject: 'PHYS', q: [a.versionId, b.versionId] },
-      { title: 'Physics again', subject: 'PHYS', q: [] },
+      { title: 'Biology', subject: 'Biology', q: [c.versionId] },
+      { title: 'Physics', subject: 'Physics', q: [a.versionId, b.versionId] },
+      { title: 'Physics again', subject: 'Physics', q: [] },
     ]);
   });
 });
@@ -247,13 +247,13 @@ describe('structure, settings and lifecycle', () => {
         sections: [
           {
             id: e.sections[1].id,
-            subjectId: bio,
+            topicId: bio,
             title: 'Biology',
             questionVersionIds: [c.versionId, b.versionId],
           },
           {
             id: e.sections[0].id,
-            subjectId: phys,
+            topicId: phys,
             title: 'Physics',
             questionVersionIds: [a.versionId],
           },
@@ -261,13 +261,13 @@ describe('structure, settings and lifecycle', () => {
       },
     });
     expect(shape(r.body)).toEqual([
-      { title: 'Biology', subject: 'BIO', q: [c.versionId, b.versionId] },
-      { title: 'Physics', subject: 'PHYS', q: [a.versionId] },
+      { title: 'Biology', subject: 'Biology', q: [c.versionId, b.versionId] },
+      { title: 'Physics', subject: 'Physics', q: [a.versionId] },
     ]);
     const dup = await call(ctx, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
       cookie: admin,
       body: {
-        sections: [{ subjectId: phys, title: 'X', questionVersionIds: [a.versionId, a.versionId] }],
+        sections: [{ topicId: phys, title: 'X', questionVersionIds: [a.versionId, a.versionId] }],
       },
     });
     expect(dup.status).toBe(400);

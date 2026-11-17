@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, FileText, Lock } from 'lucide-react';
@@ -140,6 +141,7 @@ export function ReportCardPage() {
     retry: false,
   });
   useDocumentTitle(q.data?.title ?? t('nav.results'), t('app.candidateTitle'));
+  const [view, setView] = useState<'sections' | 'topics'>('sections');
   const back = (
     <Link
       to="/results"
@@ -158,6 +160,29 @@ export function ReportCardPage() {
     );
   if (!q.data) return <p className="text-danger">{q.error?.message}</p>;
   const c = q.data;
+  // Two views of the same result (CR-01 §4): per exam section, or grouped by top-level topic.
+  const byTopic = view === 'topics' && c.topics.length > 0;
+  const table = byTopic
+    ? c.topics.map((g) => ({
+        key: g.topicId,
+        label: g.name,
+        correct: g.correct,
+        wrong: g.wrong,
+        blank: g.blank,
+        score: g.score,
+        percent: g.percent,
+        averagePercent: null as number | null,
+      }))
+    : c.sections.map((s) => ({
+        key: s.sectionId,
+        label: s.title,
+        correct: s.correct,
+        wrong: s.wrong,
+        blank: s.blank,
+        score: s.score,
+        percent: s.percent,
+        averagePercent: s.averagePercent,
+      }));
   return (
     <>
       {back}
@@ -226,22 +251,54 @@ export function ReportCardPage() {
           ) : null}
         </Card>
         <Card className="p-5">
-          <p className="mb-3 font-semibold text-ink">{t('results.bySubject')}</p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-ink">
+              {byTopic ? t('results.byTopic') : t('results.bySubject')}
+            </p>
+            {c.topics.length > 0 ? (
+              <div
+                role="group"
+                aria-label={t('results.bySubject')}
+                className="inline-flex rounded-lg border border-line p-0.5 text-sm"
+              >
+                {(['sections', 'topics'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    data-testid={`view-${v}`}
+                    onClick={() => setView(v)}
+                    className={
+                      view === v
+                        ? 'rounded-md bg-brand-600 px-3 py-1 text-white'
+                        : 'rounded-md px-3 py-1 text-ink-muted hover:text-ink'
+                    }
+                  >
+                    {v === 'sections' ? t('results.viewSections') : t('results.viewTopics')}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
           <BarChart
-            label={t('results.bySubject')}
-            data={c.sections.map((s) => ({
-              label: s.title,
-              value: s.percent,
-              compare: s.averagePercent,
+            label={byTopic ? t('results.byTopic') : t('results.bySubject')}
+            data={table.map((r) => ({
+              label: r.label,
+              value: r.percent,
+              compare: r.averagePercent,
             }))}
           />
-          <p className="mt-2 text-xs text-ink-muted">{t('results.barLegend')}</p>
+          {!byTopic ? (
+            <p className="mt-2 text-xs text-ink-muted">{t('results.barLegend')}</p>
+          ) : null}
         </Card>
         <Card className="overflow-x-auto">
           <table className="w-full text-sm" data-testid="section-table">
             <thead>
               <tr className="border-b border-line text-left text-ink-muted">
-                <th className="px-4 py-2 font-medium">{t('results.subject')}</th>
+                <th className="px-4 py-2 font-medium">
+                  {byTopic ? t('results.topic') : t('results.subject')}
+                </th>
                 <th className="px-4 py-2 text-right font-medium">{t('results.correct')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('results.wrong')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('results.blank')}</th>
@@ -250,9 +307,9 @@ export function ReportCardPage() {
               </tr>
             </thead>
             <tbody className="tabular">
-              {c.sections.map((s) => (
-                <tr key={s.sectionId} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 font-medium text-ink">{s.title}</td>
+              {table.map((s) => (
+                <tr key={s.key} className="border-b border-line last:border-0">
+                  <td className="px-4 py-2 font-medium text-ink">{s.label}</td>
                   <td className="px-4 py-2 text-right">{s.correct}</td>
                   <td className="px-4 py-2 text-right">{s.wrong}</td>
                   <td className="px-4 py-2 text-right">{s.blank}</td>

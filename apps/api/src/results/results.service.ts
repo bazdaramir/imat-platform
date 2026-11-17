@@ -16,6 +16,7 @@ import {
   type ReviewDto,
   type ScorableQuestion,
   type SectionResultDto,
+  type TopicGroupResultDto,
 } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisConnections } from '../redis/redis.module';
@@ -23,6 +24,7 @@ import { apiError } from '../common/http';
 import { AttemptsService } from '../attempts/attempts.service';
 import { ENV, Env } from '../config/env';
 import { SyncStateService } from '../sync/sync-state.service';
+import { TopicsService } from '../questions/topics.service';
 
 const KEYS_TTL_MS = 60_000;
 const AGG_TTL_S = 60;
@@ -35,7 +37,7 @@ interface ExamKeys {
   rankingPolicy: 'PUBLISH_ON_TIME_MERGE_LATER' | 'WAIT_FOR_ALL_REGIONS';
   release: ReleaseExam;
   coeffs: { correct: number; wrong: number; blank: number };
-  sections: { id: string; title: string; weight: number }[];
+  sections: { id: string; title: string; weight: number; topicId: string | null }[];
   questions: (ScorableQuestion & { number: number; sectionTitle: string })[];
 }
 
@@ -73,6 +75,7 @@ export class ResultsService {
     private readonly redis: RedisConnections,
     private readonly attempts: AttemptsService,
     private readonly syncState: SyncStateService,
+    private readonly topics: TopicsService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
@@ -110,6 +113,7 @@ export class ResultsService {
             id: true,
             title: true,
             weight: true,
+            topicId: true,
             questions: {
               orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
               select: { id: true, questionVersion: { select: { correctOptionId: true } } },
@@ -141,7 +145,12 @@ export class ResultsService {
         wrong: toNum(e.scoreWrong),
         blank: toNum(e.scoreBlank),
       },
-      sections: e.sections.map((s) => ({ id: s.id, title: s.title, weight: toNum(s.weight) })),
+      sections: e.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        weight: toNum(s.weight),
+        topicId: s.topicId,
+      })),
       questions,
     };
     this.keysCache.set(examId, { at: Date.now(), keys });
@@ -490,6 +499,40 @@ export class ResultsService {
     return this.buildReportCard(a.id, keys, state.rank, state.answerKey, now);
   }
 
+  /** Section results rolled up by the top-level topic of each section (CR-01 §4). */
+  private async topicGroups(
+    keys: ExamKeys,
+    sections: SectionResultDto[],
+  ): Promise<TopicGroupResultDto[]> {
+    const refs = await this.topics.refs(keys.sections.map((s) => s.topicId));
+    const bySection = new Map(sections.map((s) => [s.sectionId, s]));
+    const groups = new Map<string, TopicGroupResultDto>();
+    for (const sec of keys.sections) {
+      const ref = sec.topicId ? refs.get(sec.topicId) : undefined;
+      const r = bySection.get(sec.id);
+      if (!ref || !r) continue;
+      const g = groups.get(ref.rootId) ?? {
+        topicId: ref.rootId,
+        name: ref.breadcrumb[0] ?? ref.name,
+        color: ref.color,
+        correct: 0,
+        wrong: 0,
+        blank: 0,
+        total: 0,
+        score: 0,
+        percent: 0,
+      };
+      g.correct += r.correct;
+      g.wrong += r.wrong;
+      g.blank += r.blank;
+      g.total += r.total;
+      g.score = Math.round((g.score + r.score) * 100) / 100;
+      g.percent = g.total ? Math.round((g.correct / g.total) * 10_000) / 100 : 0;
+      groups.set(ref.rootId, g);
+    }
+    return [...groups.values()];
+  }
+
   private async buildReportCard(
     attemptId: string,
     keys: ExamKeys,
@@ -529,6 +572,7 @@ export class ResultsService {
         averagePercent: agg.sections[s.id] ?? null,
       };
     });
+    const topics = await this.topicGroups(keys, sections);
     const total = (a.correct ?? 0) + (a.wrong ?? 0) + (a.blank ?? 0);
     const full = scoreAttempt(
       keys.questions,
@@ -557,6 +601,7 @@ export class ResultsService {
       percent: total ? Math.round(((a.correct ?? 0) / total) * 10_000) / 100 : 0,
       scoring: keys.coeffs,
       sections,
+      topics,
       rank: rk
         ? {
             rank: rk.rank,

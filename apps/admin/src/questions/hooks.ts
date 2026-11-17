@@ -1,12 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { SourceExamDto, SubjectDto } from '@imat/shared';
+import type { SourceExamDto } from '@imat/shared';
 import { api } from '@imat/ui';
 
 export const mediaUrl = (id: string) => `/api/v1/media/${id}`;
-
-export function useSubjects() {
-  return useQuery({ queryKey: ['subjects'], queryFn: () => api<SubjectDto[]>('/admin/subjects') });
-}
 
 export function useSources() {
   return useQuery({

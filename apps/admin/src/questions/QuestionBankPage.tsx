@@ -23,14 +23,14 @@ import {
   usePublicConfig,
   type MessageKey,
 } from '@imat/ui';
-import { mediaUrl, sourceLabel, useQuestionTags, useSources, useSubjects } from './hooks';
+import { TopicPicker } from '../topics/TopicPicker';
+import { mediaUrl, sourceLabel, useQuestionTags, useSources } from './hooks';
 
 export function QuestionBankPage() {
   useDocumentTitle(t('nav.questionBank'), t('app.adminTitle'));
   const navigate = useNavigate();
   const cfg = usePublicConfig();
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
-  const subjects = useSubjects();
   const sources = useSources();
   const tags = useQuestionTags();
   const [params, setParams] = useSearchParams();
@@ -54,7 +54,7 @@ export function QuestionBankPage() {
       q: dq,
       page,
       pageSize: 20,
-      subjectId: get('subjectId'),
+      topicId: get('topicId'),
       sourceExamId: get('sourceExamId'),
       tag: get('tag'),
       status: get('status'),
@@ -116,20 +116,14 @@ export function QuestionBankPage() {
             />
           </div>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Select
-              value={get('subjectId')}
-              onChange={(e) => set({ subjectId: e.target.value })}
-              aria-label={t('bank.subject')}
-            >
-              <option value="">
-                {t('bank.subject')}: {t('common.all')}
-              </option>
-              {subjects.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
+            <TopicPicker
+              value={get('topicId') || null}
+              onChange={(id) => set({ topicId: id ?? undefined })}
+              emptyLabel={`${t('bank.topic')}: ${t('common.all')}`}
+              showCounts
+              data-testid="filter-topic"
+              aria-label={t('bank.topic')}
+            />
             <Select
               value={get('sourceExamId')}
               onChange={(e) => set({ sourceExamId: e.target.value })}
@@ -235,7 +229,11 @@ export function QuestionBankPage() {
                   data-testid="question-row"
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                    <Badge color={item.subject.color}>{item.subject.name}</Badge>
+                    <Badge color={item.topic.color}>
+                      {item.topic.breadcrumb.length > 1
+                        ? `${item.topic.breadcrumb[item.topic.breadcrumb.length - 2]} › ${item.topic.name}`
+                        : item.topic.name}
+                    </Badge>
                     {item.sourceExam ? (
                       <Badge tone="neutral">{sourceLabel(item.sourceExam)}</Badge>
                     ) : null}

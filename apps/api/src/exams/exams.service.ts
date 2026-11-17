@@ -20,12 +20,14 @@ import {
   type ExamTemplateDto,
   type ListExamsQuery,
   type Paginated,
+  type TopicRefDto,
 } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { PrismaService, Tx } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { SyncService } from '../sync/sync.service';
 import { SyncStateService } from '../sync/sync-state.service';
+import { TopicsService } from '../questions/topics.service';
 import { apiError, AuthContext } from '../common/http';
 
 interface Actor {
@@ -48,7 +50,6 @@ const detailInclude = {
   sections: {
     orderBy: { sortOrder: 'asc' },
     include: {
-      subject: true,
       questions: {
         orderBy: { sortOrder: 'asc' },
         include: {
@@ -115,6 +116,7 @@ export class ExamsService {
     private readonly audit: AuditService,
     private readonly syncState: SyncStateService,
     private readonly sync: SyncService,
+    private readonly topics: TopicsService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
@@ -191,7 +193,7 @@ export class ExamsService {
     return issues;
   }
 
-  toDetail(e: ExamDetailRow): ExamDetailDto {
+  toDetail(e: ExamDetailRow, refs: Map<string, TopicRefDto>): ExamDetailDto {
     const status = this.status(e);
     return {
       ...this.toListItem(e),
@@ -213,12 +215,7 @@ export class ExamsService {
       excludeParentParticipants: e.excludeParentParticipants,
       sections: e.sections.map((s) => ({
         id: s.id,
-        subject: {
-          id: s.subject.id,
-          code: s.subject.code,
-          name: s.subject.name,
-          color: s.subject.color,
-        },
+        topic: s.topicId ? (refs.get(s.topicId) ?? null) : null,
         title: s.title,
         weight: Number(s.weight),
         questions: s.questions.map((q) => ({
@@ -252,7 +249,7 @@ export class ExamsService {
     tx: Tx,
     targetExamId: string,
     sections: {
-      subjectId: string;
+      topicId: string | null;
       title: string;
       weight?: Prisma.Decimal | number;
       questions: { questionVersionId: string }[];
@@ -264,7 +261,7 @@ export class ExamsService {
       const sec = await tx.examSection.create({
         data: {
           examId: targetExamId,
-          subjectId: s.subjectId,
+          topicId: s.topicId,
           title: s.title,
           weight: s.weight ?? 1,
           sortOrder: i,
@@ -349,7 +346,8 @@ export class ExamsService {
   }
 
   async get(id: string): Promise<ExamDetailDto> {
-    const d = this.toDetail(await this.load(id));
+    const e = await this.load(id);
+    const d = this.toDetail(e, await this.topics.refs(e.sections.map((s) => s.topicId)));
     d.syncedToIntl = await this.sync.examSynced(id);
     return d;
   }
@@ -525,7 +523,9 @@ export class ExamsService {
         if (!t) throw invalid('Unknown template.', 'templateId');
         const cfg = t.sections as unknown as Omit<ExamTemplateDto, 'id' | 'name'>;
         const subjects = await tx.subject.findMany({
-          where: { code: { in: cfg.sections.map((s) => s.subjectCode) } },
+          where: {
+            code: { in: cfg.sections.flatMap((s) => (s.subjectCode ? [s.subjectCode] : [])) },
+          },
         });
         const byCode = new Map(subjects.map((s) => [s.code, s.id]));
         examId = (
@@ -545,9 +545,12 @@ export class ExamsService {
         await this.copySections(
           tx,
           examId,
-          cfg.sections
-            .filter((s) => byCode.has(s.subjectCode))
-            .map((s) => ({ subjectId: byCode.get(s.subjectCode)!, title: s.title, questions: [] })),
+          cfg.sections.map((s) => ({
+            // A template section may name no topic (free-titled) or a code that no longer exists.
+            topicId: (s.subjectCode && byCode.get(s.subjectCode)) || null,
+            title: s.title,
+            questions: [],
+          })),
         );
         detail = { ...detail, templateId: t.id };
       } else if (input.mode === 'copy') {
@@ -725,11 +728,16 @@ export class ExamsService {
       throw invalid('The same question appears twice in this exam.', 'sections');
     const versions = await this.prisma.questionVersion.count({ where: { id: { in: all } } });
     if (versions !== all.length) throw invalid('One or more questions do not exist.', 'sections');
-    const subjects = await this.prisma.subject.count({
-      where: { id: { in: [...new Set(input.sections.map((s) => s.subjectId))] } },
+    const topicIds = [...new Set(input.sections.flatMap((s) => (s.topicId ? [s.topicId] : [])))];
+    const known = await this.prisma.topic.findMany({
+      where: { id: { in: topicIds } },
+      select: { id: true, archivedAt: true },
     });
-    if (subjects !== new Set(input.sections.map((s) => s.subjectId)).size)
-      throw invalid('Unknown subject.', 'sections');
+    if (known.length !== topicIds.length) throw invalid('Unknown topic.', 'sections');
+    // Archived topics stay on sections that already use them, but cannot be picked for new ones.
+    const usedBefore = new Set(e.sections.map((s) => s.topicId));
+    if (known.some((t) => t.archivedAt && !usedBefore.has(t.id)))
+      throw invalid('An archived topic cannot be used for a section.', 'sections');
     const own = new Set(e.sections.map((s) => s.id));
     for (const s of input.sections)
       if (s.id && !own.has(s.id)) throw invalid('Unknown section.', 'sections');
@@ -742,12 +750,12 @@ export class ExamsService {
         const sec = s.id
           ? await tx.examSection.update({
               where: { id: s.id },
-              data: { subjectId: s.subjectId, title: s.title, weight: s.weight, sortOrder: i },
+              data: { topicId: s.topicId, title: s.title, weight: s.weight, sortOrder: i },
             })
           : await tx.examSection.create({
               data: {
                 examId: id,
-                subjectId: s.subjectId,
+                topicId: s.topicId,
                 title: s.title,
                 weight: s.weight,
                 sortOrder: i,
@@ -1009,7 +1017,7 @@ export class ExamsService {
       tx,
       m.id,
       main.sections.map((s) => ({
-        subjectId: s.subjectId,
+        topicId: s.topicId,
         title: s.title,
         questions: s.questions,
       })),

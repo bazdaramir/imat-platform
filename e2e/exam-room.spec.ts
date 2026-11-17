@@ -48,7 +48,7 @@ async function openExam(
       } as never);
     const r = await admin.post('/api/v1/admin/questions', {
       data: {
-        subjectId,
+        topicId: subjectId,
         status: 'READY',
         stem,
         options: ['A', 'B', 'C', 'D', 'E'].map((l) => ({ body: doc(`Option text ${l}`) })),
@@ -62,7 +62,9 @@ async function openExam(
   const created = await admin.post('/api/v1/admin/exams', { data: { mode: 'blank', title: tag } });
   const examId = (await created.json()).id as string;
   const s = await admin.put(`/api/v1/admin/exams/${examId}/structure`, {
-    data: { sections: [{ subjectId, title: 'Room section', questionVersionIds: versions }] },
+    data: {
+      sections: [{ topicId: subjectId, title: 'Room section', questionVersionIds: versions }],
+    },
   });
   expect(s.status()).toBe(200);
   const windowEnd = opts.windowEndMs ?? 4 * HOUR;
@@ -117,8 +119,10 @@ const attemptIdOf = (page: Page) =>
 
 test.beforeAll(async () => {
   ({ ctx: admin } = await apiContext(ADMIN_URL, ADMIN_STATE));
-  const subjects = await (await admin.get('/api/v1/admin/subjects')).json();
-  subjectId = subjects[0].id;
+  const topics = await (await admin.get('/api/v1/admin/topics')).json();
+  subjectId = topics.find(
+    (t: { parentId: string | null; archived: boolean }) => !t.parentId && !t.archived,
+  ).id;
 });
 
 test.describe('exam room (Stage 4)', () => {

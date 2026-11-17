@@ -13,76 +13,25 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import {
-  ErrorCodes,
-  sourceExamInputSchema,
-  subjectInputSchema,
-  type SourceExamDto,
-  type SubjectDto,
-} from '@imat/shared';
+import { ErrorCodes, sourceExamInputSchema, type SourceExamDto } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CurrentAuth, Roles } from '../common/decorators';
 import { apiError, AppRequest, AuthContext, clientIp } from '../common/http';
 import { zod } from '../common/zod.pipe';
 
-type SubjectInput = z.infer<typeof subjectInputSchema>;
 type SourceInput = z.infer<typeof sourceExamInputSchema>;
 
 const conflict = (what: string) =>
   apiError(HttpStatus.CONFLICT, ErrorCodes.CONFLICT, `${what} already exists.`);
-const isDup = (e: unknown) =>
-  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
-/** Subjects (configurable table, A3) and source exams ("origin exam" labels). */
+/** Source exams ("origin exam" labels). */
 @Injectable()
 export class CatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
-
-  async subjects(): Promise<SubjectDto[]> {
-    const rows = await this.prisma.subject.findMany({
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { questions: { where: { deletedAt: null } } } } },
-    });
-    return rows.map((s) => ({
-      id: s.id,
-      code: s.code,
-      name: s.name,
-      sortOrder: s.sortOrder,
-      color: s.color,
-      questionCount: s._count.questions,
-    }));
-  }
-
-  async upsertSubject(
-    id: string | null,
-    input: Partial<SubjectInput>,
-    actor: { auth: AuthContext; ip: string },
-  ) {
-    try {
-      const s = id
-        ? await this.prisma.subject.update({ where: { id }, data: input })
-        : await this.prisma.subject.create({ data: input as SubjectInput });
-      await this.audit.log({
-        actorId: actor.auth.userId,
-        action: id ? 'subject.update' : 'subject.create',
-        entity: 'subject',
-        entityId: s.id,
-        diff: input,
-        ip: actor.ip,
-      });
-      return s;
-    } catch (e) {
-      if (isDup(e)) throw conflict('A subject with this code');
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Subject not found.');
-      }
-      throw e;
-    }
-  }
 
   async sources(): Promise<SourceExamDto[]> {
     const rows = await this.prisma.sourceExam.findMany({
@@ -161,32 +110,6 @@ export class CatalogService {
 @Roles('SUPER_ADMIN', 'QUESTION_DESIGNER')
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
-
-  @Get('subjects')
-  subjects() {
-    return this.catalog.subjects();
-  }
-
-  @Post('subjects')
-  @Roles('SUPER_ADMIN')
-  createSubject(
-    @Body(zod(subjectInputSchema)) body: SubjectInput,
-    @CurrentAuth() auth: AuthContext,
-    @Req() req: AppRequest,
-  ) {
-    return this.catalog.upsertSubject(null, body, { auth, ip: clientIp(req) });
-  }
-
-  @Patch('subjects/:id')
-  @Roles('SUPER_ADMIN')
-  updateSubject(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(zod(subjectInputSchema.partial())) body: Partial<SubjectInput>,
-    @CurrentAuth() auth: AuthContext,
-    @Req() req: AppRequest,
-  ) {
-    return this.catalog.upsertSubject(id, body, { auth, ip: clientIp(req) });
-  }
 
   @Get('source-exams')
   sources() {

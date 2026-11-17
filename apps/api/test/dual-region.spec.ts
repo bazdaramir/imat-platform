@@ -136,7 +136,7 @@ async function question(text: string): Promise<string> {
   const r = await call(ir, 'POST', '/api/v1/admin/questions', {
     cookie: designer,
     body: {
-      subjectId,
+      topicId: subjectId,
       status: 'READY',
       stem: textDoc(text),
       options: ['A', 'B', 'C'].map((l) => ({ body: textDoc(l) })),
@@ -158,7 +158,7 @@ async function openExam(over: Record<string, unknown> = {}): Promise<string> {
   ).body;
   await call(ir, 'PUT', `/api/v1/admin/exams/${e.id}/structure`, {
     cookie: admin,
-    body: { sections: [{ subjectId, title: 'Physics', questionVersionIds: v }] },
+    body: { sections: [{ topicId: subjectId, title: 'Physics', questionVersionIds: v }] },
   });
   const p = await call(ir, 'PATCH', `/api/v1/admin/exams/${e.id}`, {
     cookie: admin,

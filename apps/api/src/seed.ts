@@ -9,17 +9,18 @@ import { normalizeUsername } from '@imat/shared';
 import { env } from './config/env';
 import { DEMO_CANDIDATES, DEMO_STAFF, DEMO_TAGS, LEGACY_DEMO_USERNAMES } from './seed-demo';
 
+/**
+ * Default top-level topics (CR-01 §4). They are ordinary topics: Super Admins can rename, move, archive
+ * or extend them. The `subjects` rows only exist so exam templates can name a topic by code; a new
+ * subject row creates its topic with the same id (database trigger).
+ */
 const SUBJECTS = [
-  // Client 5-subject set
-  { code: 'LOGIC_GK', name: 'Logic & General Knowledge', sortOrder: 10, color: '#7c3aed' },
-  { code: 'BIO', name: 'Biology', sortOrder: 20, color: '#16a34a' },
-  { code: 'CHEM', name: 'Chemistry', sortOrder: 30, color: '#ea580c' },
-  { code: 'PHYS', name: 'Physics', sortOrder: 40, color: '#2563eb' },
+  { code: 'READ_GK', name: 'Reading skills & general knowledge', sortOrder: 10, color: '#0891b2' },
+  { code: 'LOGIC', name: 'Logical reasoning', sortOrder: 20, color: '#9333ea' },
+  { code: 'BIO', name: 'Biology', sortOrder: 30, color: '#16a34a' },
+  { code: 'CHEM', name: 'Chemistry', sortOrder: 40, color: '#ea580c' },
   { code: 'MATH', name: 'Mathematics', sortOrder: 50, color: '#db2777' },
-  // Official IMAT sections
-  { code: 'READ_GK', name: 'Reading Skills & General Knowledge', sortOrder: 60, color: '#0891b2' },
-  { code: 'LOGIC', name: 'Logical Reasoning & Problem Solving', sortOrder: 70, color: '#9333ea' },
-  { code: 'MATH_PHYS', name: 'Mathematics & Physics', sortOrder: 80, color: '#4f46e5' },
+  { code: 'PHYS', name: 'Physics', sortOrder: 60, color: '#2563eb' },
 ];
 
 const SCORING = { correct: 1.5, wrong: -0.4, blank: 0 };
@@ -35,7 +36,7 @@ const TEMPLATES = [
         { subjectCode: 'LOGIC', title: 'Logical Reasoning & Problem Solving', questionCount: 5 },
         { subjectCode: 'BIO', title: 'Biology', questionCount: 23 },
         { subjectCode: 'CHEM', title: 'Chemistry', questionCount: 15 },
-        { subjectCode: 'MATH_PHYS', title: 'Mathematics & Physics', questionCount: 13 },
+        { subjectCode: null, title: 'Mathematics & Physics', questionCount: 13 },
       ],
     },
   },
@@ -46,7 +47,7 @@ const TEMPLATES = [
       durationMinutes: 100,
       scoring: SCORING,
       sections: [
-        { subjectCode: 'LOGIC_GK', title: 'Logic & General Knowledge', questionCount: 9 },
+        { subjectCode: 'LOGIC', title: 'Logic & General Knowledge', questionCount: 9 },
         { subjectCode: 'BIO', title: 'Biology', questionCount: 23 },
         { subjectCode: 'CHEM', title: 'Chemistry', questionCount: 15 },
         { subjectCode: 'PHYS', title: 'Physics', questionCount: 7 },
@@ -65,7 +66,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
     await prisma.subject.upsert({
       where: { code: s.code },
       create: s,
-      update: { name: s.name, sortOrder: s.sortOrder },
+      update: {},
     });
   }
   for (const t of TEMPLATES) {

@@ -27,13 +27,15 @@ async function signIn(page: Page, username: string) {
 test.describe.serial('results, report card, review, archive and exports (Stage 5)', () => {
   test.beforeAll(async () => {
     ({ ctx: admin } = await apiContext(ADMIN_URL, ADMIN_STATE));
-    const subjects = await (await admin.get('/api/v1/admin/subjects')).json();
-    const subjectId = subjects[0].id as string;
+    const topics = await (await admin.get('/api/v1/admin/topics')).json();
+    const subjectId = topics.find(
+      (t: { parentId: string | null; archived: boolean }) => !t.parentId && !t.archived,
+    ).id as string;
     const versions: string[] = [];
     for (const n of [1, 2, 3]) {
       const r = await admin.post('/api/v1/admin/questions', {
         data: {
-          subjectId,
+          topicId: subjectId,
           status: 'READY',
           stem: doc(`Results question ${n}. I am Mani.`, n === 1 ? 'E = mc^2' : undefined),
           options: ['A', 'B', 'C', 'D'].map((l) => ({ body: doc(`Answer ${l}${n}`) })),
@@ -49,8 +51,8 @@ test.describe.serial('results, report card, review, archive and exports (Stage 5
     const s = await admin.put(`/api/v1/admin/exams/${examId}/structure`, {
       data: {
         sections: [
-          { subjectId, title: 'Physics', questionVersionIds: [versions[0], versions[1]] },
-          { subjectId, title: 'Biology', questionVersionIds: [versions[2]] },
+          { topicId: subjectId, title: 'Physics', questionVersionIds: [versions[0], versions[1]] },
+          { topicId: subjectId, title: 'Biology', questionVersionIds: [versions[2]] },
         ],
       },
     });
@@ -112,6 +114,11 @@ test.describe.serial('results, report card, review, archive and exports (Stage 5
     await expect(page.getByTestId('bar-chart')).toBeVisible();
     await expect(page.getByTestId('section-table')).toContainText('Physics');
     await expect(page.getByTestId('section-table')).toContainText('Biology');
+    // Both sections follow the same top-level topic, so the by-topic view is one grouped row.
+    await page.getByTestId('view-topics').click();
+    await expect(page.getByTestId('section-table').locator('tbody tr')).toHaveCount(1);
+    await page.getByTestId('view-sections').click();
+    await expect(page.getByTestId('section-table').locator('tbody tr')).toHaveCount(2);
     expect(await page.locator('body').innerText()).not.toMatch(NON_LATIN_DIGITS);
 
     // Review: own answer, correct answer, explanation, formulas.

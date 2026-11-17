@@ -75,7 +75,7 @@ const opts = (prefix = '', n = 5) =>
 
 function input(over: Record<string, unknown> = {}) {
   return {
-    subjectId,
+    topicId: subjectId,
     status: 'READY',
     difficulty: 3,
     tags: ['mechanics', 'Kinematics'],
@@ -313,7 +313,7 @@ describe('question bank', () => {
     expect(badMedia.status).toBe(400);
     const badSubject = await call(ctx, 'POST', '/api/v1/admin/questions', {
       cookie: designer,
-      body: input({ subjectId: '00000000-0000-7000-8000-000000000000' }),
+      body: input({ topicId: '00000000-0000-7000-8000-000000000000' }),
     });
     expect(badSubject.status).toBe(400);
   });
@@ -380,7 +380,7 @@ describe('question bank', () => {
       await call(ctx, 'POST', '/api/v1/admin/questions', {
         cookie: designer,
         body: input({
-          subjectId: chemId,
+          topicId: chemId,
           stem: textDoc('Balance the reaction of sodium chloride.'),
           explanation: null,
           tags: ['stoichiometry'],
@@ -396,7 +396,7 @@ describe('question bank', () => {
     expect(await ids('?q=newton')).toEqual([a.id]);
     expect(await ids('?q=sodi chlo')).toEqual([b.id]); // prefix match, all words
     expect(await ids('?q=2H2')).toEqual([a.id]); // LaTeX source is searchable
-    expect(await ids(`?subjectId=${chemId}`)).toEqual([b.id]);
+    expect(await ids(`?topicId=${chemId}`)).toEqual([b.id]);
     expect(await ids(`?sourceExamId=${src.id}`)).toEqual([a.id]);
     expect(await ids('?tag=STOICHIOMETRY')).toEqual([b.id]);
     expect(await ids('?status=DRAFT')).toEqual([b.id]);
@@ -419,25 +419,23 @@ describe('question bank', () => {
     ).toBe(404);
   });
 
-  it('candidates cannot reach the bank; designers cannot manage subjects', async () => {
+  it('candidates cannot reach the bank; designers cannot manage topics', async () => {
     for (const [m, u] of [
       ['GET', '/api/v1/admin/questions'],
       ['GET', '/api/v1/admin/questions/tags'],
       ['POST', '/api/v1/admin/questions'],
-      ['GET', '/api/v1/admin/subjects'],
+      ['GET', '/api/v1/admin/topics'],
       ['GET', '/api/v1/admin/source-exams'],
       ['POST', '/api/v1/admin/media'],
     ] as const) {
       expect((await call(ctx, m, u, { cookie: candidate, body: {} })).status).toBe(403);
     }
-    expect((await call(ctx, 'GET', '/api/v1/admin/subjects', { cookie: designer })).status).toBe(
-      200,
-    );
+    expect((await call(ctx, 'GET', '/api/v1/admin/topics', { cookie: designer })).status).toBe(200);
     expect(
       (
-        await call(ctx, 'POST', '/api/v1/admin/subjects', {
+        await call(ctx, 'POST', '/api/v1/admin/topics', {
           cookie: designer,
-          body: { code: 'XX', name: 'X' },
+          body: { name: 'X' },
         })
       ).status,
     ).toBe(403);
@@ -452,7 +450,7 @@ describe('question bank', () => {
     const r = await call(ctx, 'POST', '/api/v1/admin/questions', {
       cookie: designer,
       body: input({
-        subjectId: subject.id,
+        topicId: subject.id,
         options: opts().map((o) => ({ body: o.body })),
         correctOptionId: undefined,
         correctIndex: 2,
