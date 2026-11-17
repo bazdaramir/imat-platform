@@ -102,3 +102,9 @@ clock difference; above 1 second is flagged. Exam windows are absolute UTC times
   `imat_sync_link_up`, `imat_sync_clock_skew_ms` plus the default process metrics.
 - Alerts to configure: sync lag > 600 s during an open exam, link down > 5 min, backup heartbeat > 26 h, disk > 80 %,
   clock skew > 1000 ms.
+
+## 10. Videos (Stage 7)
+
+- Uploads and HLS output live in the `storage` volume (`videos/<id>/`), IR only; they are in the nightly storage backup, so watch disk space (roughly 0.6-1 GB per video hour; measure on real material).
+- Conversion runs in the `worker` container, one video at a time. A stuck or failed one shows in Admin -> Videos with the ffmpeg error; use Retry (the source is kept until a conversion succeeds).
+- Nothing to configure for HTTPS beyond the normal site setup; the upload route accepts 2.2 GB (nginx) and `VIDEO_MAX_MB` (API).

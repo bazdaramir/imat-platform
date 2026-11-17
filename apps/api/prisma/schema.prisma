@@ -789,6 +789,11 @@ model Video {
   accessExamId      String?     @map("access_exam_id") @db.Uuid
   accessTagIds      String[]    @default([]) @map("access_tag_ids") @db.Uuid
   watermarkTemplate String?     @map("watermark_template")
+  description       String?
+  error             String?
+  sourceName        String?     @map("source_name")
+  sourceBytes       BigInt?     @map("source_bytes")
+  published         Boolean     @default(false)
   createdById       String      @map("created_by") @db.Uuid
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Archive,
+  PlayCircle,
   BarChart3,
   ClipboardList,
   LogOut,
@@ -22,6 +23,7 @@ const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
   { to: '/', label: 'nav.myExams', icon: ClipboardList },
   { to: '/results', label: 'nav.results', icon: BarChart3 },
   { to: '/archive', label: 'nav.archive', icon: Archive },
+  { to: '/videos', label: 'nav.videos', icon: PlayCircle },
   { to: '/profile', label: 'nav.profile', icon: UserRound },
 ];
 

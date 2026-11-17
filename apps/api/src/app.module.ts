@@ -27,6 +27,10 @@ import { MediaService } from './media/media.service';
 import { MediaAdminController, MediaController } from './media/media.controller';
 import { CatalogController, CatalogService } from './questions/catalog.controller';
 import { TopicsController, TopicsService } from './questions/topics.service';
+import { VideosAdminController, VideosPlayController } from './videos/videos.controller';
+import { VideosService } from './videos/videos.service';
+import { VideoTranscoder } from './videos/video.transcoder';
+import { VideoProcessor } from './videos/video.processor';
 import { QuestionsService } from './questions/questions.service';
 import { QuestionsController } from './questions/questions.controller';
 import { ExamsService } from './exams/exams.service';
@@ -79,6 +83,8 @@ import { SyncProcessor } from './sync/sync.processor';
     MediaController,
     CatalogController,
     TopicsController,
+    VideosAdminController,
+    VideosPlayController,
     QuestionsController,
     ExamsController,
     AttemptsController,
@@ -102,6 +108,9 @@ import { SyncProcessor } from './sync/sync.processor';
     MediaService,
     CatalogService,
     TopicsService,
+    VideosService,
+    VideoTranscoder,
+    VideoProcessor,
     QuestionsService,
     ExamsService,
     CandidateExamsService,

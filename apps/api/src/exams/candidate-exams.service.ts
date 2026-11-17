@@ -68,6 +68,14 @@ export class CandidateExamsService {
     };
   }
 
+  /** Is this (published) exam enabled for the candidate? Used by the video module. */
+  async canSee(userId: string, examId: string): Promise<boolean> {
+    const user = await this.subject(userId);
+    return (
+      (await this.prisma.exam.count({ where: { id: examId, AND: [this.accessWhere(user)] } })) > 0
+    );
+  }
+
   /** WHERE clause: visible to `user` by rules + make-up exclusion. */
   accessWhere(user: AccessUser): Prisma.ExamWhereInput {
     const mine: Prisma.ExamAccessRuleWhereInput = {

@@ -43,6 +43,11 @@ const envSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   REDIS_KEY_PREFIX: z.string().default('imat:'),
   STORAGE_DIR: z.string().default('./storage'),
+  /** Video pipeline (Stage 7). */
+  FFMPEG_PATH: z.string().default('ffmpeg'),
+  FFPROBE_PATH: z.string().default('ffprobe'),
+  VIDEO_MAX_MB: int(2048),
+  VIDEO_TOKEN_TTL_S: int(300),
   SESSION_TTL_HOURS: int(12),
   COOKIE_SECURE: bool(true),
   RATE_LIMIT_LOGIN_USER_PER_MIN: int(5),

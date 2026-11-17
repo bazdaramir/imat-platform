@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpenCheck,
+  Clapperboard,
   FolderTree,
   ClipboardList,
   CreditCard,
@@ -49,6 +50,7 @@ export const NAV: NavItem[] = [
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },
   { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },
   { to: '/tags', label: 'nav.tags', icon: Tags, roles: SUPER },
+  { to: '/videos', label: 'nav.videos', icon: Clapperboard, roles: SUPER },
   { to: '/admins', label: 'nav.admins', icon: ShieldCheck, roles: SUPER },
   { to: '/sync', label: 'nav.sync', icon: RefreshCcw, roles: SUPER },
   { to: '/audit', label: 'nav.audit', icon: ScrollText, roles: SUPER },

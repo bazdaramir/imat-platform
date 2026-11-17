@@ -20,6 +20,7 @@
   "dependencies": {
     "@imat/shared": "workspace:*",
     "clsx": "^2.1.1",
+    "hls.js": "1.5.20",
     "lucide-react": "^0.460.0"
   },
   "peerDependencies": {

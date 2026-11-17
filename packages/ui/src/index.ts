@@ -12,3 +12,4 @@ export * from './components/Bdi';
 export * from './components/feedback';
 export * from './components/Pagination';
 export * from './components/CopyButton';
+export * from './components/VideoPlayer';

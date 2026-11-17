@@ -15,8 +15,8 @@ COPY apps/api apps/api
 RUN pnpm --filter @imat/shared build && pnpm --filter @imat/content build && pnpm --filter @imat/api build
 
 FROM node:22-bookworm-slim
-# chromium + fonts: PDF exports (questions, report cards) are printed by the worker.
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates tini chromium fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+# chromium + fonts: PDF exports are printed by the worker; ffmpeg: video to HLS (Stage 7).
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates tini chromium ffmpeg fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 ENV PDF_CHROMIUM_PATH=/usr/bin/chromium
 ENV NODE_ENV=production
 WORKDIR /repo

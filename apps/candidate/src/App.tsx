@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { VideosPage, VideoWatchPage } from './videos/VideoPages';
 import { ForcedPasswordChangePage, NotFoundPage, RequireSession, TypographyCheck } from '@imat/ui';
 import { Brand, CandidateLayout } from './layout/CandidateLayout';
 import { CandidateLoginPage } from './pages/LoginPage';
@@ -60,6 +61,8 @@ export function App() {
         <Route path="results/:id" element={<ReportCardPage />} />
         <Route path="results/:id/review" element={<ReviewPage />} />
         <Route path="archive" element={<ArchivePage />} />
+        <Route path="videos" element={<VideosPage />} />
+        <Route path="videos/:id" element={<VideoWatchPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

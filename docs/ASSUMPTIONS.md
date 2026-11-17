@@ -115,7 +115,7 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 85. **Extra time for a candidate** works only where the attempt lives (IR attempts in the panel; INTL attempts through the ops command).
 86. **Backups** are AES-256 encrypted dumps (openssl, passphrase outside the server) rather than age/GPG, to need no extra tool on the server. WAL archiving is a later option.
 87. **TLS** is terminated by the provider's load balancer or certificates mounted into nginx; the compose file does not enforce it.
-88. **Video (Stage 7)** is not built; the schema and the national-ID masking are ready.
+88. **Video (Stage 7)** is built; see 98–104.
 89. **Topic tree (Stage 2B):** adjacency list `parent_id` plus a materialised `path` of ids ("root/child/…", always ending with the topic's own id, checked by a constraint). Depth is limited to 12 levels (a guard, not a business rule). Sibling names are unique case-insensitively; the same name may exist under different parents.
 90. **Moving a topic** rewrites the paths of its whole subtree in one statement and renumbers the new siblings. Questions follow automatically (they point at the topic id). A topic cannot be moved into itself or its own descendants.
 91. **Archive vs delete:** a topic can be deleted only when it has no sub-topics, no questions (deleted ones count, history is kept) and no exam sections; otherwise the API answers 409 and the UI offers archive. Archiving hides the topic and everything below it from pickers; existing questions and exam sections keep it, and a question in an archived topic can still be edited. New questions, new sections and new sub-topics cannot target an archived topic. Restoring a topic also restores its ancestors.
@@ -125,3 +125,10 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 95. **Default topics** on a fresh database: Reading skills & general knowledge, Logical reasoning, Biology, Chemistry, Mathematics, Physics. They are normal topics (rename, move, archive). Databases that already had the earlier eight subjects keep them; the two combined ones (Logic & General Knowledge, Mathematics & Physics) can simply be archived.
 96. **Designers** can read the tree and use it everywhere but cannot change it (Super Admin only), as they could not manage subjects before.
 97. **"Remember last topic"** is a per-browser convenience in local storage; it is never sent to the server.
+98. **Video access:** a candidate may watch a video only if it is published, ready, and either one of its tags matches the candidate or its exam is enabled for them. A video with neither rule is shown to nobody. Super Admins can preview anything that is ready.
+99. **Video storage:** videos stay on the IR server's storage volume only (not synced to INTL, not in the sync outbox); the source file is deleted after a successful conversion, so a re-conversion needs a new upload.
+100.  **Renditions:** 720p and 480p, H.264 + AAC, 6 s segments; a smaller source gets only the renditions it can fill (never upscaled). One AES-128 key per video, stored beside the files on the server.
+101.  **Tokens:** the playlist token lasts 5 minutes and is bound to video and user; the key endpoint checks the live session on every request. Revoking access takes effect within 5 minutes for segments and at once for new key requests.
+102.  **Watermark:** default text `{full_name} · {national_id} · {username}` with the full national ID (client request); masking and template are Super Admin settings; a user without a stored national ID shows "–" instead.
+103.  **Upload limit** is 2 GB (`VIDEO_MAX_MB`); nginx accepts 2.2 GB on the one upload route only.
+104.  **iPhone:** no custom full screen (the container cannot go full screen on iOS); inline playback keeps the watermark.
