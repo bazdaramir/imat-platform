@@ -7,11 +7,20 @@ import multipart from '@fastify/multipart';
 import { AppModule } from './app.module';
 import { env } from './config/env';
 
+/** Removes secrets that travel in URLs before they reach a log line. */
+export function redactUrl(url: string): string {
+  return url
+    .replace(/(\/video\/[0-9a-f-]{36}\/)[^/?]+(\/)/i, '$1[token]$2')
+    .replace(/\?.*$/, (q) => (q.length > 1 ? '?[query]' : ''));
+}
+
 /** Builds the HTTP app (used by main.ts and by integration tests). */
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const cfg = env();
   const adapter = new FastifyAdapter({
-    trustProxy: true,
+    // nginx (a private-network hop) overwrites X-Forwarded-For with the real client address; nobody else is trusted,
+    // so a client cannot invent its IP to dodge the per-IP limits or to forge the audit log.
+    trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
     bodyLimit: 1024 * 1024,
     logger:
       opts.logger === false || cfg.LOG_LEVEL === 'silent'
@@ -22,8 +31,20 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
             redact: [
               'req.headers.cookie',
               'req.headers.authorization',
+              'req.headers["x-sync-signature"]',
               'res.headers["set-cookie"]',
             ],
+            // Short-lived tokens and signatures ride in URLs (video playlists, signed image links): keep them out of logs.
+            serializers: {
+              req(r: { method: string; url: string; hostname?: string; ip?: string }) {
+                return {
+                  method: r.method,
+                  url: redactUrl(r.url),
+                  host: r.hostname,
+                  remoteAddress: r.ip,
+                };
+              },
+            },
           },
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
@@ -42,6 +63,23 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     multipart as never,
     { limits: { fileSize: 10 * 1024 * 1024, files: 1 } } as never,
   );
+  // API answers hold personal data: browsers and proxies must not keep them unless a route says otherwise
+  // (media, video segments and exports set their own Cache-Control).
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook(
+      'onSend',
+      (
+        _req: unknown,
+        reply: { hasHeader(n: string): boolean; header(n: string, v: string): unknown },
+        _payload: unknown,
+        done: () => void,
+      ) => {
+        if (!reply.hasHeader('cache-control')) reply.header('Cache-Control', 'no-store');
+        done();
+      },
+    );
   app.setGlobalPrefix('api/v1', { exclude: ['healthz', 'readyz', 'metrics'] });
   app.enableShutdownHooks();
   return app;

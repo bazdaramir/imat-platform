@@ -18,6 +18,7 @@ dom=$(date -u +%d)
 mkdir -p "$BACKUP_DIR/daily" "$BACKUP_DIR/weekly" "$BACKUP_DIR/monthly"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
+umask 077 # backups are readable by their owner only
 enc() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE; }
 
 echo "[backup] dumping $PGDATABASE@$PGHOST"

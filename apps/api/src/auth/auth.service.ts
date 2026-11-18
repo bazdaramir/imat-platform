@@ -17,8 +17,13 @@ import { toUserDto, userInclude } from '../users/user.mapper';
 import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
 
-const failKey = (u: string) => `fail:${u}`;
-const lockKey = (u: string) => `lock:${u}`;
+// A lockout is per username AND address, so someone typing wrong passwords for a victim's username cannot lock
+// the victim out from their own device. A much higher per-username threshold still stops a distributed guess.
+const failKey = (u: string, ip: string) => `fail:${u}:${ip}`;
+const lockKey = (u: string, ip: string) => `lock:${u}:${ip}`;
+const failAnyKey = (u: string) => `fail:${u}`;
+const lockAnyKey = (u: string) => `lock:${u}`;
+const GLOBAL_FACTOR = 5;
 
 @Injectable()
 export class AuthService {
@@ -36,7 +41,11 @@ export class AuthService {
     const username = normalizeUsername(input.username);
 
     // Temporary lockout after N failures (checked first so the message is specific).
-    const lockTtl = await this.redis.ttl(lockKey(username));
+    const [a, b] = await Promise.all([
+      this.redis.ttl(lockKey(username, meta.ip)),
+      this.redis.ttl(lockAnyKey(username)),
+    ]);
+    const lockTtl = Math.max(a, b);
     if (lockTtl > 0) {
       throw apiError(
         HttpStatus.TOO_MANY_REQUESTS,
@@ -47,16 +56,25 @@ export class AuthService {
     }
 
     // Rate limits: per username and per IP (§3.7).
-    const [byUser, byIp] = await Promise.all([
-      this.limiter.hit(`login:u:${username}`, this.cfg.RATE_LIMIT_LOGIN_USER_PER_MIN, 60),
+    const perMin = this.cfg.RATE_LIMIT_LOGIN_USER_PER_MIN;
+    const [byUser, byUserAny, byIp] = await Promise.all([
+      this.limiter.hit(`login:u:${username}:${meta.ip}`, perMin, 60),
+      // Many addresses guessing one username: a far higher ceiling that still stops a distributed attack.
+      this.limiter.hit(`login:u:${username}`, perMin * GLOBAL_FACTOR * 4, 60),
       this.limiter.hit(`login:ip:${meta.ip}`, this.cfg.RATE_LIMIT_LOGIN_IP_PER_MIN, 60),
     ]);
-    if (!byUser.allowed || !byIp.allowed) {
+    if (!byUser.allowed || !byUserAny.allowed || !byIp.allowed) {
       throw apiError(
         HttpStatus.TOO_MANY_REQUESTS,
         ErrorCodes.RATE_LIMITED,
         'Too many sign-in attempts. Please wait a minute and try again.',
-        { retryAfterSec: Math.max(byUser.retryAfterSec, byIp.retryAfterSec) },
+        {
+          retryAfterSec: Math.max(
+            byUser.retryAfterSec,
+            byUserAny.retryAfterSec,
+            byIp.retryAfterSec,
+          ),
+        },
       );
     }
 
@@ -73,12 +91,16 @@ export class AuthService {
     });
 
     if (!user || !ok) {
-      await this.registerFailure(username);
+      await this.registerFailure(username, meta.ip);
       await this.audit.log({
         actorId: user?.id ?? null,
         action: 'auth.login_failed',
         entity: 'session',
-        diff: { username, app: input.app },
+        // A mistyped password pasted into the username box must not be written down: log only plausible usernames.
+        diff: {
+          username: /^[a-z0-9._-]{1,64}$/.test(username) ? username : '[not a username]',
+          app: input.app,
+        },
         ip: meta.ip,
       });
       throw apiError(
@@ -88,7 +110,7 @@ export class AuthService {
       );
     }
 
-    await this.redis.del(failKey(username));
+    await this.redis.del(failKey(username, meta.ip));
 
     if (
       user.status !== 'ACTIVE' &&
@@ -125,12 +147,19 @@ export class AuthService {
     return { session, me };
   }
 
-  private async registerFailure(username: string): Promise<void> {
-    const n = await this.redis.incr(failKey(username));
-    if (n === 1) await this.redis.expire(failKey(username), this.cfg.LOCKOUT_MINUTES * 60 * 3);
+  private async registerFailure(username: string, ip: string): Promise<void> {
+    const window = this.cfg.LOCKOUT_MINUTES * 60;
+    const n = await this.redis.incr(failKey(username, ip));
+    if (n === 1) await this.redis.expire(failKey(username, ip), window * 3);
     if (n >= this.cfg.LOCKOUT_FAILURES) {
-      await this.redis.set(lockKey(username), '1', 'EX', this.cfg.LOCKOUT_MINUTES * 60);
-      await this.redis.del(failKey(username));
+      await this.redis.set(lockKey(username, ip), '1', 'EX', window);
+      await this.redis.del(failKey(username, ip));
+    }
+    const all = await this.redis.incr(failAnyKey(username));
+    if (all === 1) await this.redis.expire(failAnyKey(username), window * 3);
+    if (all >= this.cfg.LOCKOUT_FAILURES * GLOBAL_FACTOR) {
+      await this.redis.set(lockAnyKey(username), '1', 'EX', window);
+      await this.redis.del(failAnyKey(username));
     }
   }
 

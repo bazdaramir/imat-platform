@@ -96,6 +96,8 @@ export class VideoTranscoder {
         [
           '-v',
           'error',
+          '-protocol_whitelist',
+          'file',
           '-select_streams',
           'v:0',
           '-show_entries',
@@ -133,6 +135,8 @@ export class VideoTranscoder {
         this.cfg.FFMPEG_PATH,
         [
           '-y',
+          '-protocol_whitelist',
+          'file',
           '-i',
           src,
           '-map',

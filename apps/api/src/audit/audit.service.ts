@@ -12,7 +12,8 @@ export interface AuditInput {
   ip?: string | null;
 }
 
-const SECRET_KEYS = /password|token|secret|hash/i;
+const SECRET_KEYS =
+  /password|passphrase|token|secret|hash|signature|authorization|cookie|api[-_]?key|national[-_]?id|card[-_]?number|iban|cvv|otp|private/i;
 
 /** Never persist secrets in the audit log (§3.7). */
 function scrub(value: unknown): unknown {

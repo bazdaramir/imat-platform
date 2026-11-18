@@ -14,6 +14,12 @@ resolver 127.0.0.11 valid=5s ipv6=off;
 server {
     listen 80;
     server_name ${SITE_HOST};
+
+    # Behind a provider load balancer, put its address in TRUSTED_PROXY: nginx then takes the real client address
+    # from X-Forwarded-For. The default (127.0.0.1) trusts nobody, so a client cannot choose its own address.
+    set_real_ip_from ${TRUSTED_PROXY};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
     root /usr/share/nginx/site;
 
     # Server-to-server sync (signed requests, §5.2): reachable ONLY from the other region's address.
@@ -27,7 +33,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_read_timeout 120s;
     }
 

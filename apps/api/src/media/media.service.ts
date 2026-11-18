@@ -41,7 +41,7 @@ export class MediaService {
     const existing = await this.prisma.media.findUnique({ where: { sha256 } });
     if (existing && existing.mime === SERVABLE_MIME) return this.toDto(existing);
 
-    let meta: sharp.Metadata;
+    let meta: { format?: string; width?: number; height?: number };
     try {
       meta = await sharp(buf, { limitInputPixels: 40_000_000 }).metadata();
     } catch {
@@ -58,7 +58,7 @@ export class MediaService {
         'This file is not a supported image (JPEG, PNG, WebP, GIF).',
       );
     }
-    let processed: { data: Buffer; info: sharp.OutputInfo };
+    let processed: { data: Buffer; info: { width: number; height: number; size: number } };
     try {
       processed = await sharp(buf, { limitInputPixels: 40_000_000, animated: false })
         .rotate()

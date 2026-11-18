@@ -108,3 +108,9 @@ clock difference; above 1 second is flagged. Exam windows are absolute UTC times
 - Uploads and HLS output live in the `storage` volume (`videos/<id>/`), IR only; they are in the nightly storage backup, so watch disk space (roughly 0.6-1 GB per video hour; measure on real material).
 - Conversion runs in the `worker` container, one video at a time. A stuck or failed one shows in Admin -> Videos with the ffmpeg error; use Retry (the source is kept until a conversion succeeds).
 - Nothing to configure for HTTPS beyond the normal site setup; the upload route accepts 2.2 GB (nginx) and `VIDEO_MAX_MB` (API).
+
+## 11. Security settings (November 2026 review)
+
+- `REDIS_PASSWORD` is required; the API refuses to start in production with placeholder or short secrets, `COOKIE_SECURE=false` or `SEED_DEMO=true` (the error lists what is wrong). Generate every secret with `openssl rand -base64 48`; all of `SIGNING_SECRET`, `NATIONAL_ID_KEY`, `NATIONAL_ID_HMAC_KEY` and `CAPTCHA_SECRET` must differ.
+- Behind a provider load balancer set `TRUSTED_PROXY` to its address so rate limits use the real client address. Without one, leave it unset. See `docs/SECURITY-AUDIT-2026-11.md`.
+- Watch the audit log for many `auth.login_failed` rows from one address; lockouts are per username and address.

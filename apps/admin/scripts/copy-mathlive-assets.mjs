@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const app = resolve(here, '..');
-const src = join(app, 'node_modules', 'mathlive', 'dist', 'fonts');
+// Older releases keep the fonts in dist/, newer ones next to the package root.
+const candidates = [
+  join(app, 'node_modules', 'mathlive', 'fonts'),
+  join(app, 'node_modules', 'mathlive', 'dist', 'fonts'),
+];
+const src = candidates.find((c) => existsSync(c)) ?? candidates[0];
 const dest = join(app, 'public', 'mathlive', 'fonts');
 
 if (!existsSync(src)) {

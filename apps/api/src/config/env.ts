@@ -63,11 +63,56 @@ const envSchema = z.object({
   SEED_ADMIN_PASSWORD: z.string().default(''),
   SEED_DEMO: bool(false),
   SEED_DEMO_PASSWORD: z.string().default('Demo12345'),
+  /** CI / throw-away stacks only: skips the production secret checks. Never set it on a real server. */
+  ALLOW_WEAK_SECRETS: bool(false),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | null = null;
+
+const PLACEHOLDER = /change-?me|dev-only|example|placeholder|password|secret-here|xxxx/i;
+const DEV_DEFAULTS = new Set([
+  'dev-only-signing-secret-change-me',
+  'ZGV2LW9ubHktbmF0aW9uYWwtaWQta2V5LWNoYW5nZS1tZQ==',
+  'dev-only-national-id-hmac-key-change-me',
+  'dev-only-captcha-secret-change-me',
+]);
+
+/**
+ * A production server must not start with development defaults, placeholders from `.env.example`, short
+ * secrets, plain-http cookies or demo accounts. Returns one message per problem (empty = fine).
+ */
+export function productionProblems(c: Env): string[] {
+  if (c.NODE_ENV !== 'production' || c.ALLOW_WEAK_SECRETS) return [];
+  const out: string[] = [];
+  const strong = (name: string, v: string) => {
+    if (DEV_DEFAULTS.has(v) || PLACEHOLDER.test(v))
+      out.push(`${name} is a placeholder or development default`);
+    else if (v.length < 32)
+      out.push(`${name} must be at least 32 characters (openssl rand -base64 48)`);
+  };
+  const keys = {
+    SIGNING_SECRET: c.SIGNING_SECRET,
+    NATIONAL_ID_KEY: c.NATIONAL_ID_KEY,
+    NATIONAL_ID_HMAC_KEY: c.NATIONAL_ID_HMAC_KEY,
+    CAPTCHA_SECRET: c.CAPTCHA_SECRET,
+  };
+  for (const [n, v] of Object.entries(keys)) strong(n, v);
+  if (new Set(Object.values(keys)).size !== Object.keys(keys).length)
+    out.push(
+      'SIGNING_SECRET, NATIONAL_ID_KEY, NATIONAL_ID_HMAC_KEY and CAPTCHA_SECRET must all be different',
+    );
+  if (c.PEER_URL || c.REGION === 'INTL') strong('SYNC_SHARED_SECRET', c.SYNC_SHARED_SECRET);
+  if (!c.COOKIE_SECURE) out.push('COOKIE_SECURE must be true (serve the site over HTTPS)');
+  if (c.SEED_DEMO) out.push('SEED_DEMO must be false (demo accounts have a published password)');
+  if (
+    c.SEED_ADMIN_PASSWORD &&
+    (c.SEED_ADMIN_PASSWORD.length < 12 || PLACEHOLDER.test(c.SEED_ADMIN_PASSWORD))
+  )
+    out.push('SEED_ADMIN_PASSWORD must be at least 12 characters and not a placeholder');
+  return out;
+}
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);
@@ -75,6 +120,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment: ${issues}`);
   }
+  const problems = productionProblems(parsed.data);
+  if (problems.length) throw new Error(`Unsafe production configuration: ${problems.join('; ')}`);
   return parsed.data;
 }
 
