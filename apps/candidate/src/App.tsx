@@ -1,8 +1,16 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { VideosPage, VideoWatchPage } from './videos/VideoPages';
-import { ForcedPasswordChangePage, NotFoundPage, RequireSession, TypographyCheck } from '@imat/ui';
+import {
+  ForcedPasswordChangePage,
+  NotFoundPage,
+  RequireSession,
+  Spinner,
+  TypographyCheck,
+  useMe,
+} from '@imat/ui';
 import { Brand, CandidateLayout } from './layout/CandidateLayout';
 import { CandidateLoginPage } from './pages/LoginPage';
+import { LandingPage } from './pages/LandingPage';
 import { ArchivePage, ReportCardPage, ResultsPage, ReviewPage } from './results/ResultsPages';
 import { ExamInfoPage, MyExamsPage } from './pages/MyExamsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -11,6 +19,29 @@ import { RegisterPage } from './register/RegisterPage';
 import { RegistrationStatusPage } from './register/RegistrationStatusPage';
 import { PrivacyPage, TermsPage } from './register/LegalPages';
 import { PendingGate } from './register/PendingGate';
+
+/**
+ * The signed-in area. Visitors who are not signed in see the public front page at `/`; every other
+ * protected address still sends them to the sign-in page.
+ */
+function CandidateShell() {
+  const me = useMe();
+  const loc = useLocation();
+  if (me.isLoading)
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  if ((me.error || !me.data) && loc.pathname === '/') return <LandingPage />;
+  return (
+    <RequireSession roles={['CANDIDATE']}>
+      <PendingGate>
+        <CandidateLayout />
+      </PendingGate>
+    </RequireSession>
+  );
+}
 
 export function App() {
   return (
@@ -46,15 +77,7 @@ export function App() {
           </RequireSession>
         }
       />
-      <Route
-        element={
-          <RequireSession roles={['CANDIDATE']}>
-            <PendingGate>
-              <CandidateLayout />
-            </PendingGate>
-          </RequireSession>
-        }
-      >
+      <Route element={<CandidateShell />}>
         <Route index element={<MyExamsPage />} />
         <Route path="exams/:id" element={<ExamInfoPage />} />
         <Route path="results" element={<ResultsPage />} />

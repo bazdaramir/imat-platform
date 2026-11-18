@@ -7,6 +7,7 @@ const WIDTHS = [375, 768, 1440];
 const SHOTS: { name: string; base: string; path: string; state?: string }[] = [
   { name: 'admin-dashboard', base: ADMIN_URL, path: '/', state: ADMIN_STATE },
   { name: 'admin-users', base: ADMIN_URL, path: '/users', state: ADMIN_STATE },
+  { name: 'site-landing', base: CANDIDATE_URL, path: '/' },
   { name: 'site-login', base: CANDIDATE_URL, path: '/login' },
   { name: 'candidate-dashboard', base: CANDIDATE_URL, path: '/', state: CANDIDATE_STATE },
 ];

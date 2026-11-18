@@ -22,18 +22,20 @@ export function useMe() {
     queryKey: ME_KEY,
     queryFn: () => api<MeDto>('/auth/me'),
     retry: false,
+    // A 401 means "signed out": mounting another observer (landing page, gate) must not restart the request.
+    retryOnMount: false,
     staleTime: 60_000,
   });
 }
 
 export function useLogout() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
   return useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSettled: () => {
       qc.clear();
-      navigate('/login', { replace: true });
+      // Back to the public front page (the admin section is a separate bundle, so a full load).
+      window.location.assign('/');
     },
   });
 }
@@ -94,9 +96,109 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
 }
 
 /**
- * The single sign-in page of the site (candidates and staff). After sign-in the user is taken to
- * their section: candidates → `/`, staff → `/admin/`.
+ * After sign-in (or when already signed in) take the user to their own section: candidates → `/`,
+ * staff → `/admin/`. A `next` destination is honoured only inside that section.
  */
+export function useGoToSection() {
+  const navigate = useNavigate();
+  const loc = useLocation();
+  return (m: MeDto) => {
+    const home = homePathForRole(m.user.role, m.user.mustChangePassword);
+    const staff = m.user.role !== 'CANDIDATE';
+    const next =
+      safeNextPath(new URLSearchParams(loc.search).get('next')) ??
+      safeNextPath((loc.state as { from?: string } | null)?.from);
+    const target =
+      !m.user.mustChangePassword && next && next !== '/login' && isAdminPath(next) === staff
+        ? next
+        : home;
+    if (isAdminPath(target)) window.location.assign(target);
+    else navigate(target, { replace: true });
+  };
+}
+
+/** The username + password form shared by the sign-in page and the landing page (one sign-in for everyone). */
+export function SignInForm({
+  autoFocus = false,
+  className,
+}: {
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  const qc = useQueryClient();
+  const go = useGoToSection();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const login = useMutation<MeDto, ApiError>({
+    mutationFn: () => api<MeDto>('/auth/login', { method: 'POST', body: { username, password } }),
+    onSuccess: (m) => {
+      qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
+      go(m);
+    },
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    login.mutate();
+  };
+  return (
+    <form
+      onSubmit={submit}
+      className={className ?? 'space-y-4'}
+      noValidate
+      data-testid="sign-in-form"
+    >
+      <Field label={t('auth.username')}>
+        {(id) => (
+          <Input
+            id={id}
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            autoFocus={autoFocus}
+          />
+        )}
+      </Field>
+      <Field label={t('auth.password')}>
+        {(id) => (
+          <Input
+            id={id}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        )}
+      </Field>
+      {login.error ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+          data-testid="login-error"
+        >
+          {login.error.message}
+        </p>
+      ) : null}
+      <Button
+        type="submit"
+        className="w-full"
+        size="lg"
+        loading={login.isPending}
+        disabled={!username || !password}
+        icon={<LogIn className="h-4 w-4" />}
+      >
+        {login.isPending ? t('auth.signingIn') : t('auth.signIn')}
+      </Button>
+    </form>
+  );
+}
+
+/** The sign-in page (`/login`, also the target of every "please sign in" redirect). */
 export function LoginPage({
   brand,
   heading,
@@ -108,44 +210,13 @@ export function LoginPage({
   sub: string;
   footer?: ReactNode;
 }) {
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const loc = useLocation();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const go = useGoToSection();
   const me = useMe();
-
-  const go = (m: MeDto) => {
-    const home = homePathForRole(m.user.role, m.user.mustChangePassword);
-    const staff = m.user.role !== 'CANDIDATE';
-    const next =
-      safeNextPath(new URLSearchParams(loc.search).get('next')) ??
-      safeNextPath((loc.state as { from?: string } | null)?.from);
-    // A destination is only honoured inside the user's own section.
-    const target =
-      !m.user.mustChangePassword && next && next !== '/login' && isAdminPath(next) === staff
-        ? next
-        : home;
-    if (isAdminPath(target)) window.location.assign(target);
-    else navigate(target, { replace: true });
-  };
-
   // Already signed in → straight to the right section.
   useEffect(() => {
     if (me.data) go(me.data);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me.data]);
-
-  const login = useMutation<MeDto, ApiError>({
-    mutationFn: () => api<MeDto>('/auth/login', { method: 'POST', body: { username, password } }),
-    onSuccess: (m) => {
-      qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
-    },
-  });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    login.mutate();
-  };
   return (
     <AuthShell aside={footer}>
       <div className="mb-6 flex flex-col items-center text-center">
@@ -154,55 +225,9 @@ export function LoginPage({
         <h1 className="text-xl font-semibold tracking-tight text-ink">{heading}</h1>
         <p className="mt-1 text-sm text-ink-muted">{sub}</p>
       </div>
-      <form onSubmit={submit} className="card space-y-4 p-6" noValidate>
-        <Field label={t('auth.username')}>
-          {(id) => (
-            <Input
-              id={id}
-              name="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoFocus
-            />
-          )}
-        </Field>
-        <Field label={t('auth.password')}>
-          {(id) => (
-            <Input
-              id={id}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          )}
-        </Field>
-        {login.error ? (
-          <p
-            role="alert"
-            className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
-            data-testid="login-error"
-          >
-            {login.error.message}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          className="w-full"
-          size="lg"
-          loading={login.isPending}
-          disabled={!username || !password}
-          icon={<LogIn className="h-4 w-4" />}
-        >
-          {login.isPending ? t('auth.signingIn') : t('auth.signIn')}
-        </Button>
-      </form>
+      <div className="card p-6">
+        <SignInForm autoFocus />
+      </div>
     </AuthShell>
   );
 }
