@@ -4,6 +4,7 @@ All notable changes. Versions are git tags.
 
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
+- **Security review** Client-IP spoofing fixed, production refuses placeholder secrets, per-address lockout, Redis password, log and audit redaction, dependency upgrades (sharp, mathlive, katex), ffmpeg protocol whitelist. See `docs/SECURITY-AUDIT-2026-11.md`.
 - **Front page** Public landing page at `/` with the single sign-in (candidates and staff), sign-up entry, live plans, FAQ; sign out returns to it. See `docs/LANDING.md`.
 - **Stage 7** Exam-analysis video: upload, ffmpeg to HLS AES-128 (720p/480p), guarded key, 5-minute playlist tokens, moving watermark with name, national ID and username, admin Videos page, candidate Videos. Migration `20261119090000_video_module`.
 - **Stage 2B** Topic tree: unlimited depth, drag and drop, archive/delete rules, searchable picker, bank filter by subtree with counts, exam sections linked to topics, report card by topic. Migration `20261118090000_topic_tree`.
