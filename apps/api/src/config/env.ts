@@ -11,7 +11,7 @@ const int = (def: number) => z.coerce.number().int().positive().default(def);
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   REGION: z.enum(['IR', 'INTL']).default('IR'),
-  BRAND_NAME: z.string().default('IMAT Mock'),
+  BRAND_NAME: z.string().default('Exam Abad'),
   PUBLIC_BASE_URL: z.string().default('http://localhost:5174'),
   ADMIN_BASE_URL: z.string().default('http://localhost:5174/admin'),
   PEER_URL: z.string().default(''),

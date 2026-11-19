@@ -153,7 +153,7 @@ export class ExportsService {
       rows.push(...(await this.results.adminResults(examId, { page: p, pageSize: 200 })).items);
     }
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'IMAT Mock';
+    wb.creator = 'Exam Abad';
     const ws = wb.addWorksheet('Results');
     const secs = first.exam.sections;
     ws.columns = [

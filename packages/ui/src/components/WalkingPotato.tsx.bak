@@ -1,0 +1,273 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cn } from '../cn';
+
+const KEY = 'imat.potato';
+const EVT = 'imat:potato';
+const SAYINGS = [
+  'Good luck!',
+  'Read every question twice.',
+  'Deep breath. You know this.',
+  'One question at a time.',
+  'Mock today, real exam tomorrow.',
+  'Hydrate!',
+  'Wrong answers teach the most.',
+];
+
+const readOn = (): boolean => {
+  try {
+    return localStorage.getItem(KEY) !== 'off';
+  } catch {
+    return true;
+  }
+};
+
+/** Setting behind the "Show the walking potato" switch (per browser; never sent to the server). */
+export function usePotatoEnabled(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(readOn);
+  useEffect(() => {
+    const h = () => setOn(readOn());
+    window.addEventListener(EVT, h);
+    return () => window.removeEventListener(EVT, h);
+  }, []);
+  const set = useCallback((v: boolean) => {
+    try {
+      localStorage.setItem(KEY, v ? 'on' : 'off');
+    } catch {
+      /* storage unavailable */
+    }
+    window.dispatchEvent(new Event(EVT));
+  }, []);
+  return [on, set];
+}
+
+/**
+ * The institute's potato, on legs. It strolls along the bottom edge of the page, stops now and then, turns
+ * around at the edges, hops and says something when clicked. It never blocks the page (only the potato itself
+ * takes clicks), stands still for people who prefer reduced motion, and can be switched off in the profile.
+ */
+export function WalkingPotato({
+  size = 88,
+  src = '/assets/potato.png',
+  bottomClass = 'bottom-0',
+}: {
+  size?: number;
+  src?: string;
+  /** Where the feet stand; raise it above a bottom navigation bar. */
+  bottomClass?: string;
+}) {
+  const [on] = usePotatoEnabled();
+  const [walking, setWalking] = useState(false);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [hop, setHop] = useState(0);
+  const [saying, setSaying] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const x = useRef(0);
+  const still = useRef(false);
+  const talk = useRef<number | undefined>(undefined);
+
+  const calm =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    if (!on) return;
+    const place = () => {
+      if (box.current) box.current.style.transform = `translate3d(${x.current}px,0,0)`;
+    };
+    const w = () => Math.max(0, window.innerWidth - size - 8);
+    if (calm) {
+      x.current = w();
+      place();
+      return;
+    }
+    x.current = Math.random() * w();
+    place();
+
+    let d: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    let mode: 'walk' | 'idle' = 'idle';
+    let until = performance.now() + 900;
+    let last = performance.now();
+    let raf = 0;
+    const speed = 46; // px per second
+
+    const go = (m: 'walk' | 'idle', ms: number) => {
+      mode = m;
+      until = performance.now() + ms;
+      setWalking(m === 'walk');
+    };
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (document.hidden || still.current) return;
+      if (mode === 'walk') {
+        x.current += d * speed * dt;
+        if (x.current <= 0 || x.current >= w()) {
+          x.current = Math.min(Math.max(0, x.current), w());
+          d = d === 1 ? -1 : 1;
+          setDir(d);
+        }
+        place();
+        if (now > until) go('idle', 1500 + Math.random() * 3500);
+      } else if (now > until) {
+        if (Math.random() < 0.35) {
+          d = d === 1 ? -1 : 1;
+          setDir(d);
+        }
+        go('walk', 5000 + Math.random() * 9000);
+      }
+    };
+    setDir(d);
+    raf = requestAnimationFrame(tick);
+    const onResize = () => {
+      x.current = Math.min(x.current, w());
+      place();
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [on, calm, size]);
+
+  useEffect(() => () => window.clearTimeout(talk.current), []);
+
+  const poke = useCallback(() => {
+    still.current = true;
+    setWalking(false);
+    setHop((n) => n + 1);
+    setSaying(SAYINGS[Math.floor(Math.random() * SAYINGS.length)]!);
+    window.clearTimeout(talk.current);
+    talk.current = window.setTimeout(() => {
+      setSaying(null);
+      still.current = false;
+    }, 2600);
+  }, []);
+
+  // Clicking the potato makes it hop and talk — but only where nothing else is: the potato never takes a click
+  // away from a button, link or field that happens to be under it.
+  useEffect(() => {
+    if (!on) return;
+    const onClick = (e: MouseEvent) => {
+      const r = box.current?.getBoundingClientRect();
+      if (
+        !r ||
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      )
+        return;
+      const t = e.target as Element | null;
+      if (
+        t?.closest(
+          'a,button,input,select,textarea,label,summary,[role=button],[contenteditable=true]',
+        )
+      )
+        return;
+      poke();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [on, poke]);
+
+  if (!on) return null;
+  const legH = Math.round(size * 0.3);
+  // The legs start behind the potato (it is drawn on top of them), so there is no gap.
+  const legBox = legH + Math.round(size * 0.1);
+  const bodyH = Math.round(size * 0.79);
+
+  return (
+    <div
+      ref={box}
+      aria-hidden
+      className={cn('pointer-events-none fixed left-0 z-30 print:hidden', bottomClass)}
+      style={{ width: size, height: bodyH + legH }}
+      data-testid="walking-potato"
+      data-walking={walking}
+    >
+      {saying ? (
+        <div
+          data-testid="potato-saying"
+          className="pop-bubble absolute -top-9 left-1/2 w-max max-w-[190px] -translate-x-1/2 rounded-xl bg-ink px-3 py-1.5 text-xs font-medium text-white shadow-pop"
+        >
+          {saying}
+          <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-ink" />
+        </div>
+      ) : null}
+      <div
+        className="relative block h-full w-full select-none"
+        style={{ transform: `scaleX(${dir})` }}
+        data-testid="potato-poke"
+      >
+        {/* ground shadow */}
+        <span
+          className="absolute bottom-0 left-1/2 h-1.5 -translate-x-1/2 rounded-full bg-black/15 blur-[2px]"
+          style={{ width: size * 0.62 }}
+        />
+        <span
+          key={hop}
+          className={cn('potato-hop absolute inset-0 block', hop === 0 && 'animate-none')}
+        >
+          {/* legs */}
+          <span
+            className="potato-legs absolute left-0 w-full"
+            style={{ bottom: 0, height: legBox }}
+            data-walking={walking}
+          >
+            {[0, 1].map((i) => (
+              <span
+                key={i}
+                className={cn(
+                  'potato-leg absolute top-0 block origin-top',
+                  i === 0 ? 'potato-leg-a' : 'potato-leg-b',
+                )}
+                style={{ left: `${i === 0 ? 33 : 57}%`, width: size * 0.07, height: legBox }}
+              >
+                <span
+                  className="absolute inset-x-0 top-0 block rounded-full bg-[#5a4028]"
+                  style={{ height: legBox - 5 }}
+                />
+                <span
+                  className="absolute -bottom-0.5 block rounded-[50%] bg-[#1d1a17]"
+                  style={{ width: size * 0.2, height: size * 0.1, left: -size * 0.03 }}
+                />
+              </span>
+            ))}
+          </span>
+          {/* body */}
+          <span
+            className="potato-body absolute left-0 block w-full"
+            style={{ top: 0, height: bodyH }}
+            data-walking={walking}
+          >
+            {/* arms */}
+            {[0, 1].map((i) => (
+              <span
+                key={i}
+                className={cn(
+                  'potato-arm absolute block origin-top rounded-full bg-[#5a4028]',
+                  i === 0 ? 'potato-arm-a' : 'potato-arm-b',
+                )}
+                style={{
+                  top: bodyH * 0.58,
+                  left: i === 0 ? size * 0.045 : undefined,
+                  right: i === 1 ? size * 0.045 : undefined,
+                  width: size * 0.05,
+                  height: size * 0.2,
+                }}
+              />
+            ))}
+            <img
+              src={src}
+              alt=""
+              draggable={false}
+              className="relative block h-full w-full object-contain"
+            />
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}

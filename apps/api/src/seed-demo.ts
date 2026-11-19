@@ -139,7 +139,7 @@ const LAST = [
 
 function candidates(): DemoUser[] {
   const out: DemoUser[] = [];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 21; i++) {
     const first = FIRST[i]!;
     const last = LAST[(i * 7) % LAST.length]!;
     const tags = [i % 5 === 4 ? 'Intake 1404' : 'Intake 1405'];
@@ -153,8 +153,8 @@ function candidates(): DemoUser[] {
       phone: `+98912${String(3000000 + i * 1337).padStart(7, '0')}`,
       role: 'CANDIDATE',
       tags,
-      status: i === 29 ? 'DISABLED' : 'ACTIVE',
-      notes: i === 29 ? 'Account paused at the family’s request.' : undefined,
+      status: i === 19 ? 'DISABLED' : 'ACTIVE',
+      notes: i === 19 ? 'Account paused at the family’s request.' : undefined,
     });
   }
   // Candidates abroad (INTL home region, foreign phone numbers).

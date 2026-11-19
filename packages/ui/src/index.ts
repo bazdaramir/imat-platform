@@ -14,3 +14,5 @@ export * from './components/Pagination';
 export * from './components/CopyButton';
 export * from './components/VideoPlayer';
 export * from './components/Reveal';
+export * from './components/WalkingPotato';
+export * from './components/BrandMark';

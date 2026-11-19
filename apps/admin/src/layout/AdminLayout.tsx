@@ -29,6 +29,8 @@ import {
   usePublicConfig,
   UserName,
   type MessageKey,
+  BrandMark,
+  WalkingPotato,
 } from '@imat/ui';
 
 interface NavItem {
@@ -61,13 +63,11 @@ export function Brand({ compact }: { compact?: boolean }) {
   const cfg = usePublicConfig();
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white shadow-sm">
-        IM
-      </span>
+      <BrandMark size={40} />
       {!compact ? (
         <span className="leading-tight">
           <span className="block text-sm font-semibold text-ink">
-            {cfg.data?.brandName ?? 'IMAT Mock'}
+            {cfg.data?.brandName ?? 'Exam Abad'}
           </span>
           <span className="block text-xs text-ink-muted">{t('app.adminTitle')}</span>
         </span>
@@ -196,6 +196,7 @@ export function AdminLayout() {
           <Outlet />
         </div>
       </main>
+      <WalkingPotato size={76} />
     </div>
   );
 }

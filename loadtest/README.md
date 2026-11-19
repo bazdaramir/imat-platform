@@ -46,3 +46,7 @@ Each question is saved twice (a first pick, then the final choice), so a run doe
 plus a heartbeat every 30 s per candidate.
 
 See `REPORT.md` for the latest result and the hardware it ran on.
+
+## Cleaning up afterwards
+
+The seed step creates 1,000 `lt.*` candidates and a LOADTEST exam. Remove them with `ops/trim-loadtest-data.sql` (staging / throw-away database only).

@@ -230,3 +230,113 @@ details > summary svg {
     transition: none;
   }
 }
+
+/* ── The walking potato ── */
+@keyframes leg-swing {
+  0%,
+  100% {
+    transform: rotate(-28deg);
+  }
+  50% {
+    transform: rotate(28deg);
+  }
+}
+@keyframes arm-swing {
+  0%,
+  100% {
+    transform: rotate(24deg);
+  }
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes potato-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2.5deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-3px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(0) rotate(2.5deg);
+  }
+}
+@keyframes potato-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.015, 0.985);
+  }
+}
+@keyframes potato-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  25% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  55% {
+    transform: translateY(-26px) scale(0.96, 1.06);
+  }
+  80% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.potato-leg,
+.potato-arm {
+  transform: rotate(0deg);
+}
+.potato-body {
+  transform-origin: 50% 100%;
+  animation: potato-breathe 3.2s ease-in-out infinite;
+}
+.potato-body[data-walking='true'] {
+  animation: potato-bob 0.7s ease-in-out infinite;
+}
+[data-walking='true'] .potato-leg-a {
+  animation: leg-swing 0.7s ease-in-out infinite;
+}
+[data-walking='true'] .potato-leg-b {
+  animation: leg-swing 0.7s ease-in-out infinite;
+  animation-delay: -0.35s;
+}
+[data-walking='true'] .potato-arm-a {
+  animation: arm-swing 0.7s ease-in-out infinite;
+}
+[data-walking='true'] .potato-arm-b {
+  animation: arm-swing 0.7s ease-in-out infinite;
+  animation-delay: -0.35s;
+}
+.potato-hop {
+  animation: potato-hop 0.7s var(--ease-out);
+  transform-origin: 50% 100%;
+}
+.pop-bubble {
+  animation: bubble-pop 220ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .potato-body,
+  .potato-leg,
+  .potato-arm,
+  .potato-hop,
+  .pop-bubble {
+    animation: none !important;
+  }
+}

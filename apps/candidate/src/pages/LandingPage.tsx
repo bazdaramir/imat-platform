@@ -26,6 +26,7 @@ import {
   useDocumentTitle,
   usePublicConfig,
   type MessageKey,
+  WalkingPotato,
 } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
 import { LandingCta, LandingPreview } from './LandingPreview';
@@ -379,6 +380,7 @@ export function LandingPage() {
         <LandingCta open={open} />
       </main>
 
+      <WalkingPotato size={92} />
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">

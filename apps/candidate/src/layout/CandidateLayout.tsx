@@ -17,6 +17,8 @@ import {
   usePublicConfig,
   UserName,
   type MessageKey,
+  BrandMark,
+  WalkingPotato,
 } from '@imat/ui';
 
 const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
@@ -31,12 +33,10 @@ export function Brand() {
   const cfg = usePublicConfig();
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500 text-sm font-bold text-white shadow-sm">
-        IM
-      </span>
+      <BrandMark size={40} />
       <span className="leading-tight">
         <span className="block text-sm font-semibold text-ink">
-          {cfg.data?.brandName ?? 'IMAT Mock'}
+          {cfg.data?.brandName ?? 'Exam Abad'}
         </span>
         <span className="block text-xs text-ink-muted">{t('app.candidateTitle')}</span>
       </span>
@@ -105,6 +105,8 @@ export function CandidateLayout() {
           <Outlet />
         </div>
       </main>
+
+      <WalkingPotato size={80} bottomClass="bottom-14 sm:bottom-0" />
 
       {/* Mobile bottom navigation */}
       <nav
