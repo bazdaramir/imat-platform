@@ -28,6 +28,7 @@ import {
   type MessageKey,
 } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
+import { LandingCta, LandingPreview } from './LandingPreview';
 
 const BULLETS: { icon: LucideIcon; key: MessageKey }[] = [
   { icon: Timer, key: 'landing.bullet.room' },
@@ -59,6 +60,7 @@ const FAQ: { q: MessageKey; a: MessageKey }[] = [
 ];
 
 const NAV: { href: string; key: MessageKey }[] = [
+  { href: '#preview', key: 'landing.nav.preview' },
   { href: '#how', key: 'landing.nav.how' },
   { href: '#features', key: 'landing.nav.features' },
   { href: '#plans', key: 'landing.nav.plans' },
@@ -222,6 +224,8 @@ export function LandingPage() {
           </div>
         </section>
 
+        <LandingPreview />
+
         {/* How it works */}
         <section id="how" className="scroll-mt-20 border-y border-line bg-surface py-14">
           <div className="mx-auto max-w-6xl px-4">
@@ -372,6 +376,7 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        <LandingCta open={open} />
       </main>
 
       <footer className="border-t border-line bg-surface">

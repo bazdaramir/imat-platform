@@ -204,3 +204,29 @@ details > summary svg {
     transition: none;
   }
 }
+
+/* ── Bars and rings that fill when their box is revealed ── */
+.bar-grow {
+  width: 0;
+  transition: width 1100ms var(--ease-out) 300ms;
+}
+.is-visible .bar-grow {
+  width: var(--w);
+}
+.ring {
+  stroke-dashoffset: 264;
+  transition: stroke-dashoffset 1400ms var(--ease-out) 300ms;
+}
+.is-visible .ring {
+  stroke-dashoffset: var(--off);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow {
+    width: var(--w);
+    transition: none;
+  }
+  .ring {
+    stroke-dashoffset: var(--off);
+    transition: none;
+  }
+}

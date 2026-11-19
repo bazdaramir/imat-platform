@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, Clock, Globe, ListChecks, PlayCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  Clock,
+  Globe,
+  ListChecks,
+  PlayCircle,
+  Search,
+} from 'lucide-react';
 import {
   formatDateTime,
   formatDurationHuman,
@@ -15,7 +24,9 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
   PageHeader,
+  Reveal,
   Spinner,
   t,
   useDocumentTitle,
@@ -71,20 +82,100 @@ function RegionNotice({ e }: { e: CandidateExamDto }) {
   );
 }
 
+const FINISHED_PREVIEW = 6;
+
+function ExamCard({ e, now }: { e: CandidateExamDto; now: number }) {
+  return (
+    <Card className="lift flex h-full flex-col gap-3 p-5" data-testid="candidate-exam">
+      <div className="flex flex-wrap items-start gap-2">
+        <h3 className="flex-1 text-base font-semibold text-ink">{e.title}</h3>
+        {e.kind === 'MAKEUP' ? <Badge tone="accent">{t('exams.kind.MAKEUP')}</Badge> : null}
+      </div>
+      <div className="space-y-1.5 text-sm text-ink-muted">
+        <p className="tabular flex items-center gap-2">
+          <CalendarClock className="h-4 w-4 shrink-0" />{' '}
+          {formatWindow(e.windowStart, e.windowEnd, e.displayTz)}
+        </p>
+        <p className="tabular flex items-center gap-2">
+          <Clock className="h-4 w-4 shrink-0" /> {t('exams.minutes', { n: e.durationMinutes })} ·{' '}
+          <ListChecks className="h-4 w-4 shrink-0" />{' '}
+          {t('exams.questionsCount', { n: e.questionCount })}
+        </p>
+      </div>
+      <RegionNotice e={e} />
+      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        <StatusLine e={e} now={now} />
+        <Link
+          to={`/exams/${e.id}`}
+          className="text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          {t('candidate.exam.details')} →
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
+function Group({
+  title,
+  count,
+  tone,
+  children,
+}: {
+  title: string;
+  count: number;
+  tone?: 'live';
+  children: React.ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <section className="mt-8 first:mt-0" aria-label={title}>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">
+        {tone === 'live' ? (
+          <span className="h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden />
+        ) : null}
+        {title}
+        <span className="tabular rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-medium normal-case tracking-normal">
+          {count}
+        </span>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 export function MyExamsPage() {
   useDocumentTitle(t('nav.myExams'), t('app.candidateTitle'));
   const now = useNow();
+  const [filter, setFilter] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const q = useQuery({
     queryKey: ['candidate', 'exams'],
     queryFn: () => api<{ items: CandidateExamDto[] }>('/me/exams'),
     refetchInterval: 60_000,
   });
+  const items = q.data?.items ?? [];
+  const needle = filter.trim().toLowerCase();
+  const hit = (e: CandidateExamDto) => !needle || e.title.toLowerCase().includes(needle);
+  const byStart = (a: CandidateExamDto, b: CandidateExamDto) =>
+    new Date(a.windowStart).getTime() - new Date(b.windowStart).getTime();
+  const open = items.filter((e) => e.status === 'OPEN').sort(byStart);
+  const upcoming = items.filter((e) => e.status === 'SCHEDULED').sort(byStart);
+  const done = items
+    .filter((e) => e.status !== 'OPEN' && e.status !== 'SCHEDULED')
+    .sort((a, b) => byStart(b, a));
+  const next = open[0] ?? upcoming[0];
+  const doneShown = (needle || showAll ? done.filter(hit) : done).slice(
+    0,
+    needle || showAll ? undefined : FINISHED_PREVIEW,
+  );
+
   return (
     <>
       <PageHeader title={t('nav.myExams')} />
       {q.isLoading ? (
         <Spinner />
-      ) : !q.data?.items.length ? (
+      ) : !items.length ? (
         <Card>
           <EmptyState
             mascot="empty"
@@ -93,42 +184,99 @@ export function MyExamsPage() {
           />
         </Card>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {q.data.items.map((e) => (
-            <li key={e.id}>
-              <Card className="flex h-full flex-col gap-3 p-5" data-testid="candidate-exam">
-                <div className="flex flex-wrap items-start gap-2">
-                  <h2 className="flex-1 text-base font-semibold text-ink">{e.title}</h2>
-                  {e.kind === 'MAKEUP' ? (
-                    <Badge tone="accent">{t('exams.kind.MAKEUP')}</Badge>
-                  ) : null}
-                </div>
-                <div className="space-y-1.5 text-sm text-ink-muted">
-                  <p className="tabular flex items-center gap-2">
-                    <CalendarClock className="h-4 w-4 shrink-0" />{' '}
-                    {formatWindow(e.windowStart, e.windowEnd, e.displayTz)}
-                  </p>
-                  <p className="tabular flex items-center gap-2">
-                    <Clock className="h-4 w-4 shrink-0" />{' '}
-                    {t('exams.minutes', { n: e.durationMinutes })} ·{' '}
-                    <ListChecks className="h-4 w-4 shrink-0" />{' '}
-                    {t('exams.questionsCount', { n: e.questionCount })}
-                  </p>
-                </div>
-                <RegionNotice e={e} />
-                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                  <StatusLine e={e} now={now} />
+        <>
+          {next && !needle ? (
+            <Reveal variant="scale">
+              <div
+                className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 p-6 text-white shadow-pop"
+                data-testid="next-exam"
+              >
+                <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
+                  {t('candidate.exams.nextUp')}
+                </p>
+                <h2 className="mt-1 text-2xl font-bold">{next.title}</h2>
+                <p className="tabular mt-2 text-sm text-white/80">
+                  {formatWindow(next.windowStart, next.windowEnd, next.displayTz)} ·{' '}
+                  {t('exams.minutes', { n: next.durationMinutes })} ·{' '}
+                  {t('exams.questionsCount', { n: next.questionCount })}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
                   <Link
-                    to={`/exams/${e.id}`}
-                    className="text-sm font-medium text-brand-600 hover:text-brand-700"
+                    to={`/exams/${next.id}`}
+                    className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
                   >
-                    {t('candidate.exam.details')} →
+                    {t('candidate.exams.openExam')} <ArrowRight className="h-4 w-4" />
                   </Link>
+                  <span className="inline-flex rounded-full bg-white px-1.5 py-1">
+                    <StatusLine e={next} now={now} />
+                  </span>
                 </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+              </div>
+            </Reveal>
+          ) : null}
+
+          {items.length > 6 ? (
+            <div className="relative mb-6 max-w-md">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint"
+                aria-hidden
+              />
+              <Input
+                className="pl-9"
+                placeholder={t('candidate.exams.search')}
+                aria-label={t('candidate.exams.search')}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          <Group title={t('candidate.exams.openNow')} count={open.filter(hit).length} tone="live">
+            <ul className="grid gap-3 md:grid-cols-2">
+              {open.filter(hit).map((e) => (
+                <li key={e.id}>
+                  <ExamCard e={e} now={now} />
+                </li>
+              ))}
+            </ul>
+          </Group>
+          <Group title={t('candidate.exams.upcoming')} count={upcoming.filter(hit).length}>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {upcoming.filter(hit).map((e) => (
+                <li key={e.id}>
+                  <ExamCard e={e} now={now} />
+                </li>
+              ))}
+            </ul>
+          </Group>
+          <Group title={t('candidate.exams.finished')} count={done.filter(hit).length}>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {doneShown.map((e) => (
+                <li key={e.id}>
+                  <ExamCard e={e} now={now} />
+                </li>
+              ))}
+            </ul>
+            {!needle && done.length > FINISHED_PREVIEW ? (
+              <div className="mt-4 text-center">
+                <Button
+                  variant="secondary"
+                  data-testid="finished-toggle"
+                  onClick={() => setShowAll((v) => !v)}
+                >
+                  {showAll
+                    ? t('candidate.exams.showLess')
+                    : t('candidate.exams.showAll', { n: done.length })}
+                </Button>
+              </div>
+            ) : null}
+          </Group>
+          {needle && !open.some(hit) && !upcoming.some(hit) && !done.some(hit) ? (
+            <p className="py-10 text-center text-sm text-ink-muted">
+              {t('candidate.exams.noMatch')}
+            </p>
+          ) : null}
+        </>
       )}
     </>
   );
