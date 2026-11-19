@@ -15,6 +15,6 @@
 ## Demo data
 
 The demo seed now creates **25 candidates** (21 generated, 3 abroad, 1 with a Persian name) plus the staff accounts.
-Load tests create 1,000 extra `lt.*\` candidates; remove them again with `ops/trim-loadtest-data.sql`. To bring a demo
+Load tests create 1,000 extra `lt.*` candidates; remove them again with `ops/trim-loadtest-data.sql`. To bring a demo
 or test database back to the small sensible state (25 candidates, no test exams/plans/tags), use `ops/reset-demo-data.sql`
 — **only on a throw-away database**, it deletes every candidate that is not in the demo list.
