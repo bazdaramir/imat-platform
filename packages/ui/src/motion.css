@@ -1,0 +1,206 @@
+/*
+ * MOTION — every animation of the interface lives here, in one place.
+ * Rules: short (≤ 0.8 s), ease-out, transform + opacity only (cheap), and ALL of it switches off for people who
+ * ask for reduced motion (the block at the bottom). Tune the three variables to change the feel everywhere.
+ */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-reveal: 700ms;
+  --motion-fast: 220ms;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -26px, 0) scale(1.06);
+  }
+}
+@keyframes float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-30px, 22px, 0) scale(1.08);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* ── Entrance on load: add `hero-in` and (optionally) `style={{ '--d': '120ms' }}` for a stagger ── */
+.hero-in {
+  animation: fade-up 800ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.header-in {
+  animation: fade-down 600ms var(--ease-out) both;
+}
+.scale-in {
+  animation: scale-in 500ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* ── Entrance on scroll: <Reveal> adds .is-visible when the box enters the screen ── */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity var(--motion-reveal) var(--ease-out),
+    transform var(--motion-reveal) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+.reveal[data-variant='left'] {
+  transform: translate3d(-32px, 0, 0);
+}
+.reveal[data-variant='right'] {
+  transform: translate3d(32px, 0, 0);
+}
+.reveal[data-variant='scale'] {
+  transform: scale(0.95);
+}
+.reveal[data-variant='fade'] {
+  transform: none;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Every screen: its top-level blocks glide in one after another (header, cards, tables …) ── */
+.page-enter > * {
+  animation: fade-up 480ms var(--ease-out) both;
+}
+.page-enter > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.page-enter > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.page-enter > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.page-enter > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.page-enter > *:nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+/* ── Hover / press feedback ── */
+.lift {
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast);
+}
+.lift:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 14px 30px -14px rgb(15 23 42 / 0.35);
+}
+.icon-pop {
+  transition: transform 300ms var(--ease-out);
+}
+.lift:hover .icon-pop {
+  transform: scale(1.12) rotate(-6deg);
+}
+button:not(:disabled):active,
+a.btn:active {
+  transform: scale(0.98);
+}
+
+/* ── Decorative drifting colour behind the hero ── */
+.blob-a {
+  animation: float-a 14s ease-in-out infinite;
+}
+.blob-b {
+  animation: float-b 17s ease-in-out infinite;
+}
+
+/* ── Loading placeholders ── */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--surface-sunken)) 25%,
+    rgb(var(--line)) 37%,
+    rgb(var(--surface-sunken)) 63%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 0.5rem;
+}
+
+/* ── FAQ and other <details>: the answer eases open ── */
+details[open] > :not(summary) {
+  animation: fade-down 300ms var(--ease-out) both;
+}
+details > summary svg {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* ── Reduced motion: no movement at all, everything simply appears ── */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal[data-variant] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-in,
+  .header-in,
+  .scale-in,
+  .page-enter > *,
+  .blob-a,
+  .blob-b,
+  .skeleton,
+  details[open] > :not(summary) {
+    animation: none !important;
+  }
+  .lift,
+  .lift:hover,
+  .icon-pop,
+  .lift:hover .icon-pop,
+  button:not(:disabled):active {
+    transform: none !important;
+    transition: none;
+  }
+}

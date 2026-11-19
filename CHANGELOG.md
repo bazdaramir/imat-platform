@@ -4,6 +4,7 @@ All notable changes. Versions are git tags.
 
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
+- **Motion** One shared animation layer (`motion.css`, `Reveal`): text and boxes rise in on scroll, staged hero entrance, page-enter on every screen, hover lift and press feedback; fully disabled for reduced motion. See `docs/MOTION.md`.
 - **Security review** Client-IP spoofing fixed, production refuses placeholder secrets, per-address lockout, Redis password, log and audit redaction, dependency upgrades (sharp, mathlive, katex), ffmpeg protocol whitelist. See `docs/SECURITY-AUDIT-2026-11.md`.
 - **Front page** Public landing page at `/` with the single sign-in (candidates and staff), sign-up entry, live plans, FAQ; sign out returns to it. See `docs/LANDING.md`.
 - **Stage 7** Exam-analysis video: upload, ffmpeg to HLS AES-128 (720p/480p), guarded key, 5-minute playlist tokens, moving watermark with name, national ID and username, admin Videos page, candidate Videos. Migration `20261119090000_video_module`.

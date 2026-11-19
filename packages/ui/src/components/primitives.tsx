@@ -54,7 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed',
+        'inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-medium transition-[colors,transform] duration-150 disabled:cursor-not-allowed',
         VARIANTS[variant],
         SIZES[size],
         className,

@@ -198,7 +198,11 @@ export function SignInForm({
           </button>
         ))}
       </div>
-      <p className="text-sm text-ink-muted" data-testid="audience-hint">
+      <p
+        key={audience}
+        className="animate-fade-in text-sm text-ink-muted"
+        data-testid="audience-hint"
+      >
         {audience === 'admin' ? t('auth.audience.adminHint') : t('auth.audience.candidateHint')}
       </p>
       <Field label={t('auth.username')}>
@@ -278,13 +282,13 @@ export function LoginPage({
   }, [me.data]);
   return (
     <AuthShell aside={footer}>
-      <div className="mb-6 flex flex-col items-center text-center">
+      <div className="hero-in mb-6 flex flex-col items-center text-center">
         <MascotSlot slot="login" className="mb-4 h-28 w-auto" />
         <div className="mb-4">{brand}</div>
         <h1 className="text-xl font-semibold tracking-tight text-ink">{heading}</h1>
         <p className="mt-1 text-sm text-ink-muted">{sub}</p>
       </div>
-      <div className="card p-6">
+      <div className="scale-in card p-6" style={{ ['--d' as string]: '150ms' }}>
         <SignInForm autoFocus candidateExtra={candidateExtra} />
       </div>
     </AuthShell>

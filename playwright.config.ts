@@ -21,5 +21,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     locale: 'en-US',
     timezoneId: 'Asia/Tehran',
+    // Tests run with reduced motion (deterministic, screenshots show the finished page); e2e/landing.spec.ts
+    // switches motion on for its own animation test.
+    reducedMotion: 'reduce',
   },
 });

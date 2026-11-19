@@ -67,3 +67,37 @@ test.describe('front page with the single sign-in', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
+
+test.describe('motion', () => {
+  test('boxes and text glide in as they come into view; reduced motion shows everything at once', async ({
+    browser,
+  }) => {
+    const opacity = (el: Element) => Number(getComputedStyle(el).opacity);
+
+    // With motion: a card far below the fold starts hidden and appears once scrolled to.
+    const ctx = await browser.newContext({
+      reducedMotion: 'no-preference',
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = await ctx.newPage();
+    await page.goto(`${CANDIDATE_URL}/`);
+    const card = page.locator('#faq .reveal').first();
+    await expect.poll(() => card.evaluate(opacity)).toBe(0);
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.evaluate(opacity), { timeout: 5000 }).toBe(1);
+    // The hero plays its entrance on load, the sign-in box included.
+    await expect(page.getByTestId('landing-signin')).toBeVisible();
+    await ctx.close();
+
+    // Reduced motion: nothing waits to be revealed.
+    const calm = await browser.newContext({
+      reducedMotion: 'reduce',
+      viewport: { width: 1280, height: 800 },
+    });
+    const p2 = await calm.newPage();
+    await p2.goto(`${CANDIDATE_URL}/`);
+    const c2 = p2.locator('#faq .reveal').first();
+    await expect.poll(() => c2.evaluate(opacity)).toBe(1);
+    await calm.close();
+  });
+});
