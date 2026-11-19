@@ -4,6 +4,8 @@ All notable changes. Versions are git tags.
 
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
+- **Results redesign** Results overview (summary, trend with values, score cards), report card (score gauge, rank and percentile, answer split, you vs average vs best, by section/topic with table), review with filters and a question navigator, archive as a timeline.
+- **Hardening** The application uses a limited database role (`imat_app`, data only); an admin password reset always forces a new password.
 - **Front polish** Front page gets a live product preview (exam room + report card) and a closing call to action; My Exams is grouped (next up, open now, coming up, finished with show-all and search); the admin dashboard shows quick actions, open and upcoming exams, question-bank counts, waiting payments and recent activity.
 - **Stage 2C** Question archive and saving: archive/restore and bulk actions, status tabs with counts, archive hidden by default and not addable to exams, editor with local backup + restore, Ctrl+S, unsaved-changes guard, Save & new, 3–7 option selector. See `docs/STAGE-2C.md`.
 - **Motion** One shared animation layer (`motion.css`, `Reveal`): text and boxes rise in on scroll, staged hero entrance, page-enter on every screen, hover lift and press feedback; fully disabled for reduced motion. See `docs/MOTION.md`.

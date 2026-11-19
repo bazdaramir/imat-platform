@@ -12,7 +12,8 @@ x-api-env: &api-env
   PEER_PUBLIC_URL: ${PEER_PUBLIC_URL:-}
   SYNC_SHARED_SECRET: ${SYNC_SHARED_SECRET:-}
   # App traffic goes through PgBouncer (transaction pooling); migrations use the direct URL (see migrate).
-  DATABASE_URL: postgresql://${POSTGRES_USER:-imat}:${POSTGRES_PASSWORD}@pgbouncer:5432/${POSTGRES_DB:-imat}?pgbouncer=true&connection_limit=${DB_POOL_PER_PROCESS:-12}
+  # The application connects as the limited role imat_app (data access only), created by the migrate step.
+  DATABASE_URL: postgresql://imat_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD (openssl rand -base64 32)}@pgbouncer:5432/${POSTGRES_DB:-imat}?pgbouncer=true&connection_limit=${DB_POOL_PER_PROCESS:-12}
   SIGNING_SECRET: ${SIGNING_SECRET:?set SIGNING_SECRET (long random string)}
   # Registration (CR1). Keep NATIONAL_ID_KEY and NATIONAL_ID_HMAC_KEY safe and backed up SEPARATELY from the
   # database: without them the stored national IDs cannot be read.
@@ -96,8 +97,9 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: '5432'
-      DB_USER: ${POSTGRES_USER:-imat}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # PgBouncer only ever logs in as the limited application role.
+      DB_USER: imat_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
       DB_NAME: ${POSTGRES_DB:-imat}
       POOL_MODE: transaction
       AUTH_TYPE: scram-sha-256
@@ -144,7 +146,9 @@ services:
       <<: *api-env
       # Migrations bypass PgBouncer (they need a session connection).
       DATABASE_URL: postgresql://${POSTGRES_USER:-imat}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-imat}
-    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/seed.js']
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    # Owner connection: schema changes, then the limited application role, then the seed.
+    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/app-role.js && node dist/seed.js']
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

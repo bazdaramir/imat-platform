@@ -174,6 +174,7 @@ describe('user management', () => {
       cookie: admin,
     });
     expect(reset.status).toBe(200);
+    expect(reset.body.user.mustChangePassword).toBe(true);
     expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie: candCookie })).status).toBe(401);
     await login(ctx, 'mani.r', 'candidate', reset.body.password);
 

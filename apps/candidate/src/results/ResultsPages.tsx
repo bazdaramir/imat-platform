@@ -1,7 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, FileText, Lock } from 'lucide-react';
+import {
+  Award,
+  ChevronLeft,
+  Clock3,
+  FileText,
+  KeyRound,
+  ListChecks,
+  Lock,
+  PlayCircle,
+  Target,
+  TrendingUp,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import {
   formatDateTime,
   formatNumber,
@@ -11,6 +24,7 @@ import {
   type ReportCardDto,
   type ResultListItemDto,
   type ReviewDto,
+  type ReviewQuestionDto,
 } from '@imat/shared';
 import { RichContent } from '@imat/content/react';
 import {
@@ -21,28 +35,47 @@ import {
   cn,
   EmptyState,
   PageHeader,
+  Reveal,
   Spinner,
   t,
   useDocumentTitle,
+  type MessageKey,
 } from '@imat/ui';
-import { BarChart, LineChart } from './charts';
+import { AnswerSplit, BarChart, LineChart, ScoreRing } from './charts';
 
 const TZ = 'Asia/Tehran';
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'bad' }) {
+function BackLink({ to, label }: { to: string; label: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{label}</p>
-      <p
-        className={cn(
-          'tabular mt-1 text-2xl font-semibold',
-          tone === 'ok' && 'text-success',
-          tone === 'bad' && 'text-danger',
-          !tone && 'text-ink',
-        )}
-      >
-        {value}
-      </p>
+    <Link
+      to={to}
+      className="mb-4 inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
+    >
+      <ChevronLeft className="h-4 w-4" /> {label}
+    </Link>
+  );
+}
+
+function MiniStat({
+  icon: Icon,
+  label,
+  value,
+  testId,
+}: {
+  icon: typeof Users;
+  label: string;
+  value: string;
+  testId?: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-surface-muted px-4 py-3">
+      <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-xs text-ink-muted">{label}</p>
+        <p className="tabular truncate text-lg font-semibold text-ink" data-testid={testId}>
+          {value}
+        </p>
+      </div>
     </div>
   );
 }
@@ -56,9 +89,18 @@ export function ResultsPage() {
     queryFn: () => api<{ items: ResultListItemDto[] }>('/me/results'),
   });
   const items = q.data?.items ?? [];
-  const trend = [...items]
-    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
-    .map((i) => ({ label: i.title, value: i.scorePercent }));
+  const sorted = [...items].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  // The trend shows the latest 12 exams; the cards below list all of them.
+  const trend = sorted.slice(-12).map((i) => ({
+    label: formatDateTime(i.submittedAt, TZ, { showTimeZone: false }).split(',')[0] ?? i.title,
+    value: i.scorePercent,
+  }));
+  const best = items.length ? Math.max(...items.map((i) => i.scorePercent)) : 0;
+  const avg = items.length ? items.reduce((s, i) => s + i.scorePercent, 0) / items.length : 0;
+  const last = sorted.at(-1);
+  const prev = sorted.at(-2);
+  const delta = last && prev ? last.scorePercent - prev.scorePercent : null;
+
   return (
     <>
       <PageHeader title={t('nav.results')} description={t('results.description')} />
@@ -73,43 +115,87 @@ export function ResultsPage() {
           />
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <Reveal variant="scale">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="results-summary">
+              <MiniStat
+                icon={ListChecks}
+                label={t('results.list.taken')}
+                value={String(items.length)}
+              />
+              <MiniStat
+                icon={Trophy}
+                label={t('results.list.best')}
+                value={`${formatNumber(best, 1)}%`}
+              />
+              <MiniStat
+                icon={Target}
+                label={t('results.list.average')}
+                value={`${formatNumber(avg, 1)}%`}
+              />
+              <MiniStat
+                icon={TrendingUp}
+                label={t('results.list.lastChange')}
+                value={
+                  delta === null ? '–' : `${delta >= 0 ? '+' : ''}${formatNumber(delta, 1)} pts`
+                }
+              />
+            </div>
+          </Reveal>
+
           {trend.length >= 2 ? (
-            <Card className="p-5">
-              <p className="mb-2 font-semibold text-ink">{t('results.trend')}</p>
-              <LineChart data={trend} label={t('results.trend')} />
-            </Card>
+            <Reveal>
+              <Card className="p-5">
+                <p className="mb-2 font-semibold text-ink">{t('results.trend')}</p>
+                <LineChart data={trend} label={t('results.trend')} />
+              </Card>
+            </Reveal>
           ) : null}
-          <Card>
-            <ul className="divide-y divide-line">
-              {items.map((r) => (
-                <li key={r.examId}>
+
+          <ul className="grid gap-3 md:grid-cols-2">
+            {[...items]
+              .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+              .map((r, i) => (
+                <Reveal as="li" key={r.examId} delay={(i % 4) * 70}>
                   <Link
                     to={`/results/${r.examId}`}
                     data-testid="result-row"
-                    className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-surface-muted"
+                    className="lift card flex items-center gap-4 p-4"
                   >
+                    <ScoreRing percent={r.scorePercent} size={64}>
+                      <span className="tabular text-sm font-bold text-ink">
+                        {formatNumber(r.scorePercent, 0)}%
+                      </span>
+                    </ScoreRing>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-ink">{r.title}</p>
-                      <p className="tabular text-sm text-ink-muted">
+                      <p className="truncate font-semibold text-ink">{r.title}</p>
+                      <p className="tabular text-xs text-ink-muted">
                         {formatDateTime(r.submittedAt, TZ)}
                       </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="tabular text-sm font-semibold text-ink">
+                          {formatScore(r.totalScore)}
+                          <span className="font-normal text-ink-muted">
+                            {' '}
+                            / {formatScore(r.maxScore)}
+                          </span>
+                        </span>
+                        {r.rank ? (
+                          <Badge tone="brand">
+                            #{r.rank} / {r.participants}
+                          </Badge>
+                        ) : null}
+                        {r.answerKeyAvailable ? (
+                          <Badge tone="success">
+                            <KeyRound className="h-3 w-3" aria-hidden /> {t('results.list.key')}
+                          </Badge>
+                        ) : null}
+                      </div>
                     </div>
-                    <p className="tabular text-sm text-ink-muted">
-                      {r.rank ? `#${r.rank} / ${r.participants}` : null}
-                    </p>
-                    <p className="tabular text-lg font-semibold text-ink">
-                      {formatScore(r.totalScore)}
-                      <span className="text-sm font-normal text-ink-muted">
-                        {' '}
-                        / {formatScore(r.maxScore)}
-                      </span>
-                    </p>
                   </Link>
-                </li>
+                </Reveal>
               ))}
-            </ul>
-          </Card>
+          </ul>
         </div>
       )}
     </>
@@ -121,9 +207,11 @@ export function ResultsPage() {
 function NotReleased({ error }: { error: ApiError }) {
   const at = typeof error.body.releaseAt === 'string' ? error.body.releaseAt : null;
   return (
-    <Card className="p-8 text-center" data-testid="not-released">
-      <Lock className="mx-auto mb-3 h-8 w-8 text-ink-faint" aria-hidden />
-      <p className="font-semibold text-ink">{t('results.notReleased')}</p>
+    <Card className="p-10 text-center" data-testid="not-released">
+      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+        <Lock className="h-7 w-7" aria-hidden />
+      </span>
+      <p className="text-lg font-semibold text-ink">{t('results.notReleased')}</p>
       <p className="mt-1 text-sm text-ink-muted">
         {at
           ? t('results.notReleasedAt', { time: formatDateTime(at, TZ) })
@@ -142,14 +230,7 @@ export function ReportCardPage() {
   });
   useDocumentTitle(q.data?.title ?? t('nav.results'), t('app.candidateTitle'));
   const [view, setView] = useState<'sections' | 'topics'>('sections');
-  const back = (
-    <Link
-      to="/results"
-      className="mb-4 inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
-    >
-      <ChevronLeft className="h-4 w-4" /> {t('nav.results')}
-    </Link>
-  );
+  const back = <BackLink to="/results" label={t('nav.results')} />;
   if (q.isLoading) return <Spinner />;
   if (q.error?.code === 'RESULTS_NOT_RELEASED')
     return (
@@ -183,143 +264,216 @@ export function ReportCardPage() {
         percent: s.percent,
         averagePercent: s.averagePercent,
       }));
+  const max = Math.max(c.maxScore, 0.0001);
+  const pct = (v: number | null) => (v === null ? 0 : Math.max(0, (v / max) * 100));
+
   return (
     <>
       {back}
-      <PageHeader
-        title={c.title}
-        description={t('results.submitted', { time: formatDateTime(c.submittedAt, TZ) })}
-        actions={
-          c.answerKeyAvailable ? (
-            <Link
-              to={`/results/${c.examId}/review`}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
-              data-testid="open-review"
-            >
-              <FileText className="h-4 w-4" /> {t('results.review')}
-            </Link>
-          ) : null
-        }
-      />
-      <div className="space-y-4" data-testid="report-card">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <Stat
-            label={t('results.score')}
-            value={`${formatScore(c.totalScore)} / ${formatScore(c.maxScore)}`}
-          />
-          <Stat label={t('results.correct')} value={String(c.correct)} tone="ok" />
-          <Stat
-            label={t('results.wrong')}
-            value={String(c.wrong)}
-            tone={c.wrong ? 'bad' : undefined}
-          />
-          <Stat label={t('results.blank')} value={String(c.blank)} />
-          <Stat
-            label={t('results.rank')}
-            value={c.rank ? `${c.rank.rank} / ${c.rank.participants}` : '–'}
-          />
-        </div>
-        <Card className="grid gap-4 p-5 sm:grid-cols-3">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-ink-faint">{t('results.average')}</p>
-            <p className="tabular text-lg font-semibold" data-testid="avg">
-              {c.average === null ? '–' : formatScore(c.average)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-ink-faint">{t('results.highest')}</p>
-            <p className="tabular text-lg font-semibold">
-              {c.highest === null ? '–' : formatScore(c.highest)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-wide text-ink-faint">
-              {t('results.participants')}
-            </p>
-            <p className="tabular text-lg font-semibold">{c.participants}</p>
-          </div>
-          {c.rankPending ? (
-            <p className="text-sm text-ink-muted sm:col-span-3" data-testid="rank-pending">
-              {t('results.rankPending')}
-            </p>
-          ) : null}
-          {c.rank ? (
-            <p className="tabular text-sm text-ink-muted sm:col-span-3">
-              {t('results.percentile', { n: formatNumber(c.rank.percentile, 1) })}
-              {c.rank.status === 'PROVISIONAL' ? ` ${t('results.provisional')}` : ''}
-            </p>
-          ) : null}
-        </Card>
-        <Card className="p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold text-ink">
-              {byTopic ? t('results.byTopic') : t('results.bySubject')}
-            </p>
-            {c.topics.length > 0 ? (
-              <div
-                role="group"
-                aria-label={t('results.bySubject')}
-                className="inline-flex rounded-lg border border-line p-0.5 text-sm"
-              >
-                {(['sections', 'topics'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    data-testid={`view-${v}`}
-                    onClick={() => setView(v)}
-                    className={
-                      view === v
-                        ? 'rounded-md bg-brand-600 px-3 py-1 text-white'
-                        : 'rounded-md px-3 py-1 text-ink-muted hover:text-ink'
-                    }
-                  >
-                    {v === 'sections' ? t('results.viewSections') : t('results.viewTopics')}
-                  </button>
-                ))}
+      <div className="space-y-6" data-testid="report-card">
+        {/* Hero: score, rank, release state */}
+        <Reveal variant="scale">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 p-6 text-white shadow-pop sm:p-8">
+            <div
+              aria-hidden
+              className="blob-a pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
+            />
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+              <ScoreRing percent={c.scorePercent} light>
+                <span className="tabular text-3xl font-bold">
+                  {formatNumber(c.scorePercent, 0)}%
+                </span>
+                <span className="text-[11px] uppercase tracking-wide text-white/70">
+                  {t('results.ofMax')}
+                </span>
+              </ScoreRing>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-bold tracking-tight">{c.title}</h1>
+                <p className="mt-1 text-sm text-white/75">
+                  {t('results.submitted', { time: formatDateTime(c.submittedAt, TZ) })}
+                </p>
+                <p className="tabular mt-4 text-4xl font-bold">
+                  {formatScore(c.totalScore)} / {formatScore(c.maxScore)}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {c.rank ? (
+                    <span className="tabular inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
+                      <Award className="h-4 w-4" aria-hidden /> {t('results.rank')} {c.rank.rank} /{' '}
+                      {c.rank.participants}
+                    </span>
+                  ) : null}
+                  {c.rank ? (
+                    <span className="tabular rounded-full bg-white/15 px-3 py-1 text-sm">
+                      {t('results.percentile', { n: formatNumber(c.rank.percentile, 1) })}
+                    </span>
+                  ) : null}
+                  {c.rank?.status === 'PROVISIONAL' ? (
+                    <span className="rounded-full bg-warning/90 px-3 py-1 text-xs font-semibold text-white">
+                      {t('results.provisional')}
+                    </span>
+                  ) : null}
+                </div>
+                {c.rankPending ? (
+                  <p className="mt-3 text-sm text-white/80" data-testid="rank-pending">
+                    {t('results.rankPending')}
+                  </p>
+                ) : null}
               </div>
-            ) : null}
+              {c.answerKeyAvailable ? (
+                <Link
+                  to={`/results/${c.examId}/review`}
+                  className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:self-center"
+                  data-testid="open-review"
+                >
+                  <FileText className="h-4 w-4" /> {t('results.review')}
+                </Link>
+              ) : null}
+            </div>
           </div>
-          <BarChart
-            label={byTopic ? t('results.byTopic') : t('results.bySubject')}
-            data={table.map((r) => ({
-              label: r.label,
-              value: r.percent,
-              compare: r.averagePercent,
-            }))}
-          />
-          {!byTopic ? (
-            <p className="mt-2 text-xs text-ink-muted">{t('results.barLegend')}</p>
-          ) : null}
-        </Card>
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm" data-testid="section-table">
-            <thead>
-              <tr className="border-b border-line text-left text-ink-muted">
-                <th className="px-4 py-2 font-medium">
-                  {byTopic ? t('results.topic') : t('results.subject')}
-                </th>
-                <th className="px-4 py-2 text-right font-medium">{t('results.correct')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('results.wrong')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('results.blank')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('results.score')}</th>
-                <th className="px-4 py-2 text-right font-medium">%</th>
-              </tr>
-            </thead>
-            <tbody className="tabular">
-              {table.map((s) => (
-                <tr key={s.key} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2 font-medium text-ink">{s.label}</td>
-                  <td className="px-4 py-2 text-right">{s.correct}</td>
-                  <td className="px-4 py-2 text-right">{s.wrong}</td>
-                  <td className="px-4 py-2 text-right">{s.blank}</td>
-                  <td className="px-4 py-2 text-right">{formatScore(s.score)}</td>
-                  <td className="px-4 py-2 text-right">{formatNumber(s.percent, 1)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        </Reveal>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Answers */}
+          <Reveal delay={60}>
+            <Card className="h-full p-5">
+              <p className="mb-4 font-semibold text-ink">{t('results.answers')}</p>
+              <AnswerSplit
+                correct={c.correct}
+                wrong={c.wrong}
+                blank={c.blank}
+                labels={{
+                  correct: t('results.correct'),
+                  wrong: t('results.wrong'),
+                  blank: t('results.blank'),
+                }}
+              />
+              <p className="tabular mt-4 text-sm text-ink-muted">
+                {t('results.accuracy', { n: formatNumber(c.percent, 1) })}
+              </p>
+            </Card>
+          </Reveal>
+
+          {/* You vs everyone */}
+          <Reveal delay={120}>
+            <Card className="h-full p-5">
+              <p className="mb-4 font-semibold text-ink">{t('results.compare')}</p>
+              <ul className="space-y-3" data-testid="compare">
+                {(
+                  [
+                    ['results.you', c.totalScore, 'bg-brand-600'],
+                    ['results.average', c.average, 'bg-accent-500'],
+                    ['results.highest', c.highest, 'bg-success'],
+                  ] as const
+                ).map(([k, v, cls], i) => (
+                  <li key={k}>
+                    <div className="mb-1 flex justify-between text-sm">
+                      <span className="text-ink-muted">{t(k as MessageKey)}</span>
+                      <span
+                        className="tabular font-semibold text-ink"
+                        data-testid={k === 'results.average' ? 'avg' : undefined}
+                      >
+                        {v === null ? '–' : formatScore(v)}
+                      </span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-surface-sunken">
+                      <div
+                        className={cn('bar-grow h-full rounded-full', cls)}
+                        style={{
+                          ['--w' as string]: `${pct(v)}%`,
+                          transitionDelay: `${250 + i * 120}ms`,
+                        }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
+                <Users className="h-4 w-4" aria-hidden />
+                {t('results.participants')}:{' '}
+                <span className="tabular font-medium text-ink">{c.participants}</span>
+              </p>
+            </Card>
+          </Reveal>
+        </div>
+
+        {/* By section / by topic */}
+        <Reveal delay={80}>
+          <Card className="p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-ink">
+                {byTopic ? t('results.byTopic') : t('results.bySubject')}
+              </p>
+              {c.topics.length > 0 ? (
+                <div
+                  role="group"
+                  aria-label={t('results.bySubject')}
+                  className="inline-flex rounded-lg border border-line p-0.5 text-sm"
+                >
+                  {(['sections', 'topics'] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={view === v}
+                      data-testid={`view-${v}`}
+                      onClick={() => setView(v)}
+                      className={
+                        view === v
+                          ? 'rounded-md bg-brand-600 px-3 py-1 text-white'
+                          : 'rounded-md px-3 py-1 text-ink-muted hover:text-ink'
+                      }
+                    >
+                      {v === 'sections' ? t('results.viewSections') : t('results.viewTopics')}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            <BarChart
+              key={view}
+              label={byTopic ? t('results.byTopic') : t('results.bySubject')}
+              data={table.map((r) => ({
+                label: r.label,
+                value: r.percent,
+                compare: r.averagePercent,
+              }))}
+            />
+            {!byTopic ? (
+              <p className="mt-3 text-xs text-ink-muted">{t('results.barLegend')}</p>
+            ) : null}
+
+            <div className="-mx-5 mt-5 overflow-x-auto border-t border-line">
+              <table className="w-full text-sm" data-testid="section-table">
+                <thead>
+                  <tr className="border-b border-line text-left text-ink-muted">
+                    <th className="px-5 py-2 font-medium">
+                      {byTopic ? t('results.topic') : t('results.subject')}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">{t('results.correct')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('results.wrong')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('results.blank')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('results.score')}</th>
+                    <th className="px-5 py-2 text-right font-medium">%</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular">
+                  {table.map((s) => (
+                    <tr key={s.key} className="border-b border-line last:border-0">
+                      <td className="px-5 py-2 font-medium text-ink">{s.label}</td>
+                      <td className="px-3 py-2 text-right text-success">{s.correct}</td>
+                      <td className="px-3 py-2 text-right text-danger">{s.wrong}</td>
+                      <td className="px-3 py-2 text-right text-ink-muted">{s.blank}</td>
+                      <td className="px-3 py-2 text-right">{formatScore(s.score)}</td>
+                      <td className="px-5 py-2 text-right font-semibold">
+                        {formatNumber(s.percent, 1)}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </Reveal>
+
         <p className="text-xs text-ink-muted">
           {t('results.scoring', {
             correct: formatScore(c.scoring.correct),
@@ -344,80 +498,106 @@ export function ArchivePage() {
   return (
     <>
       <PageHeader title={t('nav.archive')} description={t('archive.description')} />
-      <Card>
-        {q.isLoading ? (
-          <div className="p-6">
-            <Spinner />
-          </div>
-        ) : items.length === 0 ? (
+      {q.isLoading ? (
+        <Spinner />
+      ) : items.length === 0 ? (
+        <Card>
           <EmptyState
             mascot="empty"
             title={t('candidate.archiveEmpty')}
             body={t('candidate.archiveEmptyBody')}
           />
-        ) : (
-          <ul className="divide-y divide-line">
-            {items.map((a) => (
-              <li
-                key={a.examId}
-                className="flex flex-wrap items-center gap-3 px-5 py-4"
-                data-testid="archive-row"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-ink">{a.title}</p>
-                  <p className="tabular text-sm text-ink-muted">
-                    {a.submittedAt ? formatDateTime(a.submittedAt, TZ) : t('archive.inProgress')}
-                  </p>
+        </Card>
+      ) : (
+        <ol className="relative space-y-3 border-l-2 border-line pl-6">
+          {items.map((a, i) => {
+            const state = a.released ? 'released' : a.submittedAt ? 'pending' : 'progress';
+            return (
+              <Reveal as="li" key={a.examId} delay={(i % 6) * 60} className="relative">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'absolute -left-[33px] top-5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface',
+                    state === 'released'
+                      ? 'bg-success'
+                      : state === 'pending'
+                        ? 'bg-warning'
+                        : 'bg-brand-600',
+                  )}
+                />
+                <div
+                  className="card flex flex-wrap items-center gap-3 px-5 py-4"
+                  data-testid="archive-row"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">{a.title}</p>
+                    <p className="tabular text-sm text-ink-muted">
+                      {a.submittedAt ? formatDateTime(a.submittedAt, TZ) : t('archive.inProgress')}
+                    </p>
+                  </div>
+                  {a.released ? (
+                    <Link
+                      to={`/results/${a.examId}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-100"
+                    >
+                      {t('archive.openReport')} →
+                    </Link>
+                  ) : a.submittedAt ? (
+                    <Badge tone="warning">
+                      <Clock3 className="h-3 w-3" aria-hidden />
+                      {a.resultsAt
+                        ? t('archive.pendingAt', { time: formatDateTime(a.resultsAt, TZ) })
+                        : t('archive.pending')}
+                    </Badge>
+                  ) : (
+                    <Link
+                      to={`/exams/${a.examId}/room`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-brand-600"
+                    >
+                      <PlayCircle className="h-4 w-4" aria-hidden /> {t('archive.resume')} →
+                    </Link>
+                  )}
                 </div>
-                {a.released ? (
-                  <Link
-                    to={`/results/${a.examId}`}
-                    className="text-sm font-medium text-brand-600 hover:text-brand-700"
-                  >
-                    {t('archive.openReport')} →
-                  </Link>
-                ) : a.submittedAt ? (
-                  <Badge tone="warning">
-                    {a.resultsAt
-                      ? t('archive.pendingAt', { time: formatDateTime(a.resultsAt, TZ) })
-                      : t('archive.pending')}
-                  </Badge>
-                ) : (
-                  <Link
-                    to={`/exams/${a.examId}/room`}
-                    className="text-sm font-medium text-brand-600"
-                  >
-                    {t('archive.resume')} →
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+              </Reveal>
+            );
+          })}
+        </ol>
+      )}
     </>
   );
 }
 
 // ───────────── Review ─────────────
 
+type ReviewFilter = 'all' | ReviewQuestionDto['status'];
+
 export function ReviewPage() {
   const { id } = useParams();
+  const [filter, setFilter] = useState<ReviewFilter>('all');
   const q = useQuery<ReviewDto, ApiError>({
     queryKey: ['candidate', 'review', id],
     queryFn: () => api<ReviewDto>(`/me/results/${id}/review`),
     retry: false,
   });
   useDocumentTitle(q.data?.title ?? t('results.review'), t('app.candidateTitle'));
+  const counts = useMemo(() => {
+    const qs = q.data?.questions ?? [];
+    return {
+      all: qs.length,
+      correct: qs.filter((x) => x.status === 'correct').length,
+      wrong: qs.filter((x) => x.status === 'wrong').length,
+      blank: qs.filter((x) => x.status === 'blank').length,
+    };
+  }, [q.data]);
   if (q.isLoading) return <Spinner />;
   if (q.error)
     return (
       <>
-        <Link to={`/results/${id}`} className="text-sm text-brand-600">
-          ← {t('results.backToCard')}
-        </Link>
-        <Card className="mt-4 p-8 text-center" data-testid="key-locked">
-          <Lock className="mx-auto mb-3 h-8 w-8 text-ink-faint" aria-hidden />
+        <BackLink to={`/results/${id}`} label={t('results.backToCard')} />
+        <Card className="p-10 text-center" data-testid="key-locked">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+            <Lock className="h-7 w-7" aria-hidden />
+          </span>
           <p className="text-ink-muted">{q.error.message}</p>
         </Card>
       </>
@@ -425,88 +605,154 @@ export function ReviewPage() {
   const r = q.data!;
   const mediaUrl = (m: string) =>
     `/api/v1/media/${m}?a=${r.media.attempt}&e=${r.media.expires}&s=${encodeURIComponent(r.media.signature)}`;
+  const shown = r.questions.filter((x) => filter === 'all' || x.status === filter);
+  const dot = (s: ReviewQuestionDto['status']) =>
+    s === 'correct'
+      ? 'bg-success text-white'
+      : s === 'wrong'
+        ? 'bg-danger text-white'
+        : 'bg-surface-sunken text-ink-muted';
+
   return (
     <>
-      <Link
-        to={`/results/${r.examId}`}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-brand-600"
-      >
-        <ChevronLeft className="h-4 w-4" /> {t('results.backToCard')}
-      </Link>
+      <BackLink to={`/results/${r.examId}`} label={t('results.backToCard')} />
       <PageHeader title={t('results.reviewTitle', { title: r.title })} />
-      <div className="space-y-4" data-testid="review">
-        {r.questions.map((qq) => (
-          <Card
-            key={qq.number}
-            className="p-5"
-            data-testid="review-question"
-            data-status={qq.status}
-          >
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="tabular font-semibold text-ink">
-                {t('results.questionN', { n: qq.number })}
-              </span>
-              <span className="text-ink-muted">· {qq.section}</span>
-              <Badge
-                tone={
-                  qq.status === 'correct' ? 'success' : qq.status === 'wrong' ? 'danger' : 'neutral'
-                }
-              >
-                {t(`results.status.${qq.status}` as 'results.status.correct')}
-              </Badge>
-            </div>
-            <RichContent doc={qq.stem} mediaUrl={mediaUrl} />
-            <ul className="mt-3 space-y-2">
-              {qq.options.map((o, i) => {
-                const correct = o.id === qq.correctOptionId;
-                const chosen = o.id === qq.chosenOptionId;
-                return (
-                  <li
-                    key={o.id}
-                    data-correct={correct}
-                    data-chosen={chosen}
-                    className={cn(
-                      'flex items-start gap-3 rounded-lg border px-3 py-2',
-                      correct && 'border-success/50 bg-success/5',
-                      chosen && !correct && 'border-danger/50 bg-danger/5',
-                      !correct && !chosen && 'border-line',
-                    )}
-                  >
-                    <span
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="space-y-4" data-testid="review">
+          {shown.map((qq) => (
+            <Card
+              key={qq.number}
+              id={`q-${qq.number}`}
+              className={cn(
+                'scroll-mt-24 border-l-4 p-5',
+                qq.status === 'correct'
+                  ? 'border-l-success'
+                  : qq.status === 'wrong'
+                    ? 'border-l-danger'
+                    : 'border-l-line',
+              )}
+              data-testid="review-question"
+              data-status={qq.status}
+            >
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                <span className="tabular font-semibold text-ink">
+                  {t('results.questionN', { n: qq.number })}
+                </span>
+                <span className="text-ink-muted">· {qq.section}</span>
+                <Badge
+                  tone={
+                    qq.status === 'correct'
+                      ? 'success'
+                      : qq.status === 'wrong'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {t(`results.status.${qq.status}` as 'results.status.correct')}
+                </Badge>
+              </div>
+              <RichContent doc={qq.stem} mediaUrl={mediaUrl} />
+              <ul className="mt-3 space-y-2">
+                {qq.options.map((o, i) => {
+                  const correct = o.id === qq.correctOptionId;
+                  const chosen = o.id === qq.chosenOptionId;
+                  return (
+                    <li
+                      key={o.id}
+                      data-correct={correct}
+                      data-chosen={chosen}
                       className={cn(
-                        'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                        correct
-                          ? 'bg-success text-white'
-                          : chosen
-                            ? 'bg-danger text-white'
-                            : 'bg-surface-sunken text-ink-muted',
+                        'flex items-start gap-3 rounded-lg border px-3 py-2',
+                        correct && 'border-success/50 bg-success/5',
+                        chosen && !correct && 'border-danger/50 bg-danger/5',
+                        !correct && !chosen && 'border-line',
                       )}
                     >
-                      {optionLabelAt(i)}
-                    </span>
-                    <RichContent doc={o.body} mediaUrl={mediaUrl} inline className="flex-1" />
-                    {chosen ? (
-                      <span className="text-xs text-ink-muted">{t('results.yourAnswer')}</span>
-                    ) : null}
-                    {correct ? (
-                      <span className="text-xs font-medium text-success">
-                        {t('results.correctAnswer')}
+                      <span
+                        className={cn(
+                          'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                          correct
+                            ? 'bg-success text-white'
+                            : chosen
+                              ? 'bg-danger text-white'
+                              : 'bg-surface-sunken text-ink-muted',
+                        )}
+                      >
+                        {optionLabelAt(i)}
                       </span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-            {qq.explanation ? (
-              <div className="mt-3 rounded-lg bg-surface-muted p-3">
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-                  {t('editor.explanation')}
-                </p>
-                <RichContent doc={qq.explanation} mediaUrl={mediaUrl} />
-              </div>
-            ) : null}
+                      <RichContent doc={o.body} mediaUrl={mediaUrl} inline className="flex-1" />
+                      {chosen ? (
+                        <span className="text-xs text-ink-muted">{t('results.yourAnswer')}</span>
+                      ) : null}
+                      {correct ? (
+                        <span className="text-xs font-medium text-success">
+                          {t('results.correctAnswer')}
+                        </span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+              {qq.explanation ? (
+                <div className="mt-3 rounded-lg bg-surface-muted p-3">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">
+                    {t('editor.explanation')}
+                  </p>
+                  <RichContent doc={qq.explanation} mediaUrl={mediaUrl} />
+                </div>
+              ) : null}
+            </Card>
+          ))}
+          {shown.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-muted">{t('results.reviewNone')}</p>
+          ) : null}
+        </div>
+
+        {/* Navigator: filter and jump to a question */}
+        <aside className="order-first lg:order-none">
+          <Card className="space-y-4 p-4 lg:sticky lg:top-20">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={t('results.reviewFilter')}
+            >
+              {(['all', 'wrong', 'blank', 'correct'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  data-testid={`review-filter-${f}`}
+                  onClick={() => setFilter(f)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                    filter === f
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-surface-sunken text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {t(`results.filter.${f}` as MessageKey)}{' '}
+                  <span className="tabular">{counts[f]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-6 gap-1.5" data-testid="review-nav">
+              {r.questions.map((qq) => (
+                <a
+                  key={qq.number}
+                  href={`#q-${qq.number}`}
+                  onClick={() => setFilter('all')}
+                  className={cn(
+                    'tabular flex h-8 items-center justify-center rounded-md text-xs font-semibold transition-transform hover:scale-110',
+                    dot(qq.status),
+                  )}
+                  aria-label={t('results.questionN', { n: qq.number })}
+                >
+                  {qq.number}
+                </a>
+              ))}
+            </div>
           </Card>
-        ))}
+        </aside>
       </div>
     </>
   );

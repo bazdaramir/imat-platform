@@ -114,3 +114,5 @@ clock difference; above 1 second is flagged. Exam windows are absolute UTC times
 - `REDIS_PASSWORD` is required; the API refuses to start in production with placeholder or short secrets, `COOKIE_SECURE=false` or `SEED_DEMO=true` (the error lists what is wrong). Generate every secret with `openssl rand -base64 48`; all of `SIGNING_SECRET`, `NATIONAL_ID_KEY`, `NATIONAL_ID_HMAC_KEY` and `CAPTCHA_SECRET` must differ.
 - Behind a provider load balancer set `TRUSTED_PROXY` to its address so rate limits use the real client address. Without one, leave it unset. See `docs/SECURITY-AUDIT-2026-11.md`.
 - Watch the audit log for many `auth.login_failed` rows from one address; lockouts are per username and address.
+
+- `APP_DB_PASSWORD` (required): the API and worker connect as the limited role `imat_app`; the `migrate` step creates it and refreshes its rights after every migration. To rotate it, change the value in `.env` and run `docker compose up -d` (migrate, pgbouncer, api and worker pick it up).

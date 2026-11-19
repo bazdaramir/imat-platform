@@ -386,14 +386,16 @@ export class UsersService {
   }
 
   async resetPassword(id: string, actor: Actor): Promise<{ password: string; user: UserDto }> {
-    const before = await this.getOrThrow(id);
+    await this.getOrThrow(id);
     const password = this.passwords.generate();
     const user = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id },
         data: {
           passwordHash: await this.passwords.hash(password),
-          mustChangePassword: defaultMustChange(before.role),
+          // A reset password travels through chat or e-mail: whoever receives it must replace it at once,
+          // candidates included (security review, Nov 2026).
+          mustChangePassword: true,
         },
         include: userInclude,
       });
