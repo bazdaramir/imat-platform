@@ -34,6 +34,7 @@ test.describe('front page with the single sign-in', () => {
   test('staff sign in from the landing page and land in the admin section', async ({ page }) => {
     await page.goto(`${CANDIDATE_URL}/`);
     const box = page.getByTestId('landing-signin');
+    await box.getByTestId('audience-admin').click();
     await box.getByLabel('Username').fill(ADMIN_USER_2);
     await box.getByLabel('Password').fill(DEMO_PASSWORD);
     await box.getByRole('button', { name: 'Sign in' }).click();
@@ -45,6 +46,7 @@ test.describe('front page with the single sign-in', () => {
     page,
   }) => {
     await page.goto(`${CANDIDATE_URL}/login`);
+    await page.getByTestId('audience-admin').click();
     await page.getByLabel('Username').fill(DESIGNER_USER);
     await page.getByLabel('Password').fill(DEMO_PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();

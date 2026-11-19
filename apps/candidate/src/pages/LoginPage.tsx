@@ -18,30 +18,26 @@ export function CandidateLoginPage() {
     </Link>
   );
   const footer = peer ? (
-    <span className="inline-flex flex-col items-center gap-2">
-      {signUp}
-      <span className="inline-flex items-center gap-1.5" data-testid="cross-region-link">
-        <Globe className="h-4 w-4" aria-hidden />
-        {cfg.data?.region === 'IR' ? t('auth.abroad') : t('auth.inIran')}{' '}
-        <a
-          href={peer}
-          className="font-medium text-brand-600 hover:text-brand-700"
-          dir="ltr"
-          rel="noopener"
-        >
-          {t('auth.useOther', { url: host ?? peer })}
-        </a>
-      </span>
+    <span className="inline-flex items-center gap-1.5" data-testid="cross-region-link">
+      <Globe className="h-4 w-4" aria-hidden />
+      {cfg.data?.region === 'IR' ? t('auth.abroad') : t('auth.inIran')}{' '}
+      <a
+        href={peer}
+        className="font-medium text-brand-600 hover:text-brand-700"
+        dir="ltr"
+        rel="noopener"
+      >
+        {t('auth.useOther', { url: host ?? peer })}
+      </a>
     </span>
-  ) : (
-    signUp
-  );
+  ) : undefined;
   return (
     <LoginPage
       brand={<Brand />}
       heading={t('auth.siteHeading')}
       sub={t('auth.siteSub')}
       footer={footer}
+      candidateExtra={signUp}
     />
   );
 }

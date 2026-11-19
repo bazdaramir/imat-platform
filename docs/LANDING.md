@@ -15,6 +15,10 @@
 - Page copy is English only, LTR, Latin digits, no third-party requests (checked by the crawl test). It makes no claims the system
   does not back up (no invented statistics).
 
+## Two entrances in the one sign-in
+
+The sign-in form (front page and `/login`) has a **Candidate / Admin** switch. The chosen entrance is sent to the server (`app`), which turns an account of the other kind away with a clear message. "Create an account" shows on the candidate entrance only. `/login?as=admin` (or any `next` inside `/admin`) opens the admin entrance first; `/admin/login` hands over to it.
+
 ## Fix found on the way
 
 `useMe` now has `retryOnMount: false`: a 401 means "signed out", and another component mounting must not restart

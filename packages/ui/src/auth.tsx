@@ -117,20 +117,39 @@ export function useGoToSection() {
   };
 }
 
-/** The username + password form shared by the sign-in page and the landing page (one sign-in for everyone). */
+type Audience = 'candidate' | 'admin';
+
+/** Which entrance is shown first: `?as=admin`, or a destination inside the admin section, else the candidate one. */
+function initialAudience(search: string): Audience {
+  const q = new URLSearchParams(search);
+  if (q.get('as') === 'admin') return 'admin';
+  if (q.get('as') === 'candidate') return 'candidate';
+  return isAdminPath(safeNextPath(q.get('next')) ?? '') ? 'admin' : 'candidate';
+}
+
+/**
+ * The sign-in form shared by the sign-in page and the front page: ONE form with two entrances, so candidates and
+ * the exam team never mix. The chosen entrance is sent to the server, which refuses an account of the other kind
+ * with a clear message. `candidateExtra` (e.g. "Create an account") is shown on the candidate entrance only.
+ */
 export function SignInForm({
   autoFocus = false,
   className,
+  candidateExtra,
 }: {
   autoFocus?: boolean;
   className?: string;
+  candidateExtra?: ReactNode;
 }) {
   const qc = useQueryClient();
   const go = useGoToSection();
+  const loc = useLocation();
+  const [audience, setAudience] = useState<Audience>(() => initialAudience(loc.search));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const login = useMutation<MeDto, ApiError>({
-    mutationFn: () => api<MeDto>('/auth/login', { method: 'POST', body: { username, password } }),
+    mutationFn: () =>
+      api<MeDto>('/auth/login', { method: 'POST', body: { username, password, app: audience } }),
     onSuccess: (m) => {
       qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
       go(m);
@@ -140,13 +159,48 @@ export function SignInForm({
     e.preventDefault();
     login.mutate();
   };
+  const pick = (a: Audience) => {
+    setAudience(a);
+    login.reset();
+  };
+  const tabs: { id: Audience; label: string }[] = [
+    { id: 'candidate', label: t('auth.audience.candidate') },
+    { id: 'admin', label: t('auth.audience.admin') },
+  ];
   return (
     <form
       onSubmit={submit}
       className={className ?? 'space-y-4'}
       noValidate
       data-testid="sign-in-form"
+      data-audience={audience}
     >
+      <div
+        role="tablist"
+        aria-label={t('auth.audience.label')}
+        className="grid grid-cols-2 gap-1 rounded-xl bg-surface-sunken p-1"
+      >
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={audience === x.id}
+            data-testid={`audience-${x.id}`}
+            onClick={() => pick(x.id)}
+            className={
+              audience === x.id
+                ? 'rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-sm'
+                : 'rounded-lg px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink'
+            }
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-ink-muted" data-testid="audience-hint">
+        {audience === 'admin' ? t('auth.audience.adminHint') : t('auth.audience.candidateHint')}
+      </p>
       <Field label={t('auth.username')}>
         {(id) => (
           <Input
@@ -194,6 +248,9 @@ export function SignInForm({
       >
         {login.isPending ? t('auth.signingIn') : t('auth.signIn')}
       </Button>
+      {audience === 'candidate' && candidateExtra ? (
+        <div className="text-center text-sm text-ink-muted">{candidateExtra}</div>
+      ) : null}
     </form>
   );
 }
@@ -204,11 +261,13 @@ export function LoginPage({
   heading,
   sub,
   footer,
+  candidateExtra,
 }: {
   brand: ReactNode;
   heading: string;
   sub: string;
   footer?: ReactNode;
+  candidateExtra?: ReactNode;
 }) {
   const go = useGoToSection();
   const me = useMe();
@@ -226,7 +285,7 @@ export function LoginPage({
         <p className="mt-1 text-sm text-ink-muted">{sub}</p>
       </div>
       <div className="card p-6">
-        <SignInForm autoFocus />
+        <SignInForm autoFocus candidateExtra={candidateExtra} />
       </div>
     </AuthShell>
   );

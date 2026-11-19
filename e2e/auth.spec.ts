@@ -10,7 +10,12 @@ import {
   DESIGNER_USER,
 } from './env';
 
-async function signIn(page: import('@playwright/test').Page, username: string) {
+async function signIn(
+  page: import('@playwright/test').Page,
+  username: string,
+  audience: 'candidate' | 'admin' = 'candidate',
+) {
+  await page.getByTestId(`audience-${audience}`).click();
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -32,7 +37,7 @@ test.describe('one domain, one sign-in, two sections', () => {
 
   test('staff sign in on the same page and land in the admin section', async ({ page }) => {
     await page.goto(`${CANDIDATE_URL}/login`);
-    await signIn(page, DESIGNER_USER);
+    await signIn(page, DESIGNER_USER, 'admin');
     await expect(page).toHaveURL(`${ADMIN_URL}/`);
     await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
     await page.goto(`${CANDIDATE_URL}/results`);
@@ -44,9 +49,37 @@ test.describe('one domain, one sign-in, two sections', () => {
   }) => {
     await page.goto(`${ADMIN_URL}/tags`);
     await expect(page).toHaveURL(`${CANDIDATE_URL}/login?next=%2Fadmin%2Ftags`);
-    await signIn(page, ADMIN_USER_2);
+    // The admin entrance is already selected because the destination is in the admin section.
+    await expect(page.getByTestId('audience-admin')).toHaveAttribute('aria-selected', 'true');
+    await signIn(page, ADMIN_USER_2, 'admin');
     await expect(page).toHaveURL(`${ADMIN_URL}/tags`);
     await expect(page.getByRole('heading', { name: 'Tags' })).toBeVisible();
+  });
+
+  test('the two entrances are separate: an account of the other kind is turned away with a clear message', async ({
+    page,
+  }) => {
+    await page.goto(`${CANDIDATE_URL}/login`);
+    await expect(page.getByTestId('audience-candidate')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('audience-admin').click();
+    await page.getByLabel('Username').fill('ali.ghasemi');
+    await page.getByLabel('Password').fill(DEMO_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('login-error')).toContainText(
+      'cannot sign in to the admin panel',
+    );
+
+    await page.getByTestId('audience-candidate').click();
+    await expect(page.getByTestId('login-error')).toHaveCount(0);
+    await page.getByLabel('Username').fill(DESIGNER_USER);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('login-error')).toContainText(
+      'Staff accounts cannot sign in here',
+    );
+    // "Create an account" belongs to the candidate entrance only.
+    await expect(page.getByTestId('create-account')).toBeVisible();
+    await page.getByTestId('audience-admin').click();
+    await expect(page.getByTestId('create-account')).toHaveCount(0);
   });
 
   test('wrong password shows a generic error', async ({ page }) => {

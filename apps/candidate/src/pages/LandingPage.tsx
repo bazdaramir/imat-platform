@@ -160,20 +160,23 @@ export function LandingPage() {
                     <p className="text-sm text-ink-muted">{t('landing.card.sub')}</p>
                   </div>
                 </div>
-                <SignInForm />
+                <SignInForm
+                  candidateExtra={
+                    open ? (
+                      <>
+                        {t('landing.card.new')}{' '}
+                        <Link
+                          to="/register"
+                          className="font-medium text-brand-600 hover:text-brand-700"
+                          data-testid="create-account"
+                        >
+                          {t('auth.createAccount')}
+                        </Link>
+                      </>
+                    ) : null
+                  }
+                />
               </div>
-              {open ? (
-                <p className="mt-4 text-center text-sm text-ink-muted">
-                  {t('landing.card.new')}{' '}
-                  <Link
-                    to="/register"
-                    className="font-medium text-brand-600 hover:text-brand-700"
-                    data-testid="create-account"
-                  >
-                    {t('auth.createAccount')}
-                  </Link>
-                </p>
-              ) : null}
               {peer ? (
                 <p
                   className="mt-2 flex items-center justify-center gap-1.5 text-center text-sm text-ink-muted"
