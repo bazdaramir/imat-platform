@@ -15,10 +15,13 @@ import {
   ErrorCodes,
   type ListQuestionsQuery,
   type Paginated,
+  type BulkQuestionsInput,
+  type QuestionCountsDto,
   type QuestionDetailDto,
   type QuestionInput,
   type QuestionListItemDto,
   type QuestionVersionDto,
+  type QuestionStatus,
   type TopicRefDto,
 } from '@imat/shared';
 import { PrismaService, Tx } from '../prisma/prisma.service';
@@ -304,6 +307,57 @@ export class QuestionsService {
     return { ok: true };
   }
 
+  /** Archive, restore or switch draft/ready without a new version (the status is not part of the content). */
+  async setStatus(id: string, status: QuestionStatus, actor: Actor): Promise<QuestionDetailDto> {
+    const r = await this.prisma.question.updateMany({
+      where: { id, deletedAt: null },
+      data: { status },
+    });
+    if (r.count === 0) throw notFound();
+    await this.audit.log({
+      actorId: actor.auth.userId,
+      action: 'question.status',
+      entity: 'question',
+      entityId: id,
+      diff: { status },
+      ip: actor.ip,
+    });
+    return this.get(id);
+  }
+
+  /** Several questions at once (bank selection). Deleting is the same soft delete as one by one. */
+  async bulk(input: BulkQuestionsInput, actor: Actor): Promise<{ updated: number }> {
+    const ids = [...new Set(input.ids)];
+    const where = { id: { in: ids }, deletedAt: null };
+    let updated: number;
+    if (input.action === 'delete') {
+      updated = (await this.prisma.question.updateMany({ where, data: { deletedAt: new Date() } }))
+        .count;
+    } else {
+      const status: QuestionStatus =
+        input.action === 'archive' ? 'ARCHIVED' : input.action === 'draft' ? 'DRAFT' : 'READY';
+      updated = (await this.prisma.question.updateMany({ where, data: { status } })).count;
+    }
+    await this.audit.log({
+      actorId: actor.auth.userId,
+      action: `question.bulk_${input.action}`,
+      entity: 'question',
+      diff: { requested: ids.length, updated, ids },
+      ip: actor.ip,
+    });
+    return { updated };
+  }
+
+  async counts(): Promise<QuestionCountsDto> {
+    const rows = await this.prisma.question.groupBy({
+      by: ['status'],
+      where: { deletedAt: null },
+      _count: { _all: true },
+    });
+    const n = (s: QuestionStatus) => rows.find((r) => r.status === s)?._count._all ?? 0;
+    return { draft: n('DRAFT'), ready: n('READY'), archived: n('ARCHIVED') };
+  }
+
   // ───────────── queries ─────────────
 
   async list(q: ListQuestionsQuery): Promise<Paginated<QuestionListItemDto>> {
@@ -315,7 +369,11 @@ export class QuestionsService {
       );
     }
     if (q.sourceExamId) where.push(Prisma.sql`q."source_exam_id" = ${q.sourceExamId}::uuid`);
-    if (q.status) where.push(Prisma.sql`q."status" = ${q.status}::"QuestionStatus"`);
+    // The archive is kept out of the way: it only shows when asked for (ARCHIVED) or with ALL.
+    if (q.status === 'ALL') {
+      /* everything */
+    } else if (q.status) where.push(Prisma.sql`q."status" = ${q.status}::"QuestionStatus"`);
+    else where.push(Prisma.sql`q."status" <> 'ARCHIVED'`);
     if (q.hasImage !== undefined) where.push(Prisma.sql`v."has_image" = ${q.hasImage}`);
     if (q.hasExplanation !== undefined)
       where.push(Prisma.sql`v."has_explanation" = ${q.hasExplanation}`);

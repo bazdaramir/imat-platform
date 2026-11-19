@@ -1,7 +1,18 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, History, Plus, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Eye,
+  History,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import {
   DEFAULT_OPTIONS,
   formatDateTime,
@@ -276,7 +287,19 @@ export function QuestionEditorPage() {
   const [newSource, setNewSource] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [viewVersion, setViewVersion] = useState<number | null>(null);
+  // "Saved" = what the server has; everything else is unsaved work (backed up locally, see below).
+  const [baseline, setBaseline] = useState('');
+  const [backup, setBackup] = useState<{ draft: Draft; at: number } | null>(null);
+  const [backedUpAt, setBackedUpAt] = useState<number | null>(null);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const after = useRef<'stay' | 'new'>('stay');
+  const backupKey = `imat.question-draft.${id ?? 'new'}`;
+  const dirty = draft !== null && JSON.stringify(draft) !== baseline;
 
+  useEffect(() => {
+    // Moving from an existing question to "new" starts from a blank page.
+    if (isNew) setDraft(null);
+  }, [isNew]);
   useEffect(() => {
     if (isNew && !draft && topics.data) {
       const options = blankOptions();
@@ -296,25 +319,80 @@ export function QuestionEditorPage() {
         correctOptionId: options[0]!.id,
         explanation: emptyDoc(),
       });
+      setEditorKey((k) => k + 1);
     }
   }, [isNew, draft, topics.data]);
+  // Baseline of a brand-new blank draft (so an untouched blank page is not "unsaved").
+  useEffect(() => {
+    if (isNew && draft && baseline === '') setBaseline(JSON.stringify(draft));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, draft === null]);
   useEffect(() => {
     if (detail.data) {
-      setDraft(fromDetail(detail.data));
+      const d = fromDetail(detail.data);
+      setDraft(d);
+      setBaseline(JSON.stringify(d));
       setEditorKey((k) => k + 1);
     }
   }, [detail.data]);
 
+  useEffect(() => {
+    // Offer an unsaved copy from an earlier visit (only once the saved state is known).
+    if (!draft || baseline === '') return;
+    try {
+      const raw = localStorage.getItem(backupKey);
+      if (!raw) return;
+      const b = JSON.parse(raw) as { draft: Draft; at: number };
+      if (JSON.stringify(b.draft) !== baseline) setBackup(b);
+      else localStorage.removeItem(backupKey);
+    } catch {
+      /* storage unavailable */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseline, backupKey]);
+  useEffect(() => {
+    if (!dirty || !draft) return;
+    const h = window.setTimeout(() => {
+      try {
+        const at = Date.now();
+        localStorage.setItem(backupKey, JSON.stringify({ draft, at }));
+        setBackedUpAt(at);
+      } catch {
+        /* storage full or unavailable: the editor still works */
+      }
+    }, 1500);
+    return () => window.clearTimeout(h);
+  }, [draft, dirty, backupKey]);
+  const clearBackup = () => {
+    try {
+      localStorage.removeItem(backupKey);
+    } catch {
+      /* ignore */
+    }
+    setBackup(null);
+    setBackedUpAt(null);
+  };
+  // Closing the tab or reloading with unsaved changes asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   const up = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setDraft((d) => (d ? { ...d, [k]: v } : d));
 
-  const save = useMutation<QuestionDetailDto, ApiError>({
-    mutationFn: () => {
+  const save = useMutation<QuestionDetailDto, ApiError, QuestionStatus | undefined>({
+    mutationFn: (statusOverride) => {
       const d = draft!;
       const body = {
         topicId: d.topicId,
         sourceExamId: d.sourceExamId || null,
-        status: d.status,
+        status: statusOverride ?? d.status,
         difficulty: d.difficulty ? Number(d.difficulty) : null,
         tags: d.tags,
         stem: d.stem,
@@ -331,8 +409,19 @@ export function QuestionEditorPage() {
       void qc.invalidateQueries({ queryKey: ['questions'] });
       void qc.invalidateQueries({ queryKey: ['question-tags'] });
       qc.setQueryData(['question', q.id], q);
+      void qc.invalidateQueries({ queryKey: ['question-counts'] });
+      clearBackup();
       toast.success(isNew ? t('bank.created') : t('bank.saved', { version: q.version }));
-      if (isNew) navigate(`/question-bank/${q.id}`, { replace: true });
+      if (after.current === 'new') {
+        after.current = 'stay';
+        setDraft(null);
+        setBaseline('');
+        setEditorKey((k) => k + 1);
+        navigate('/question-bank/new', { replace: true });
+      } else if (isNew) {
+        setBaseline(JSON.stringify(draft));
+        navigate(`/question-bank/${q.id}`, { replace: true });
+      }
     },
   });
 
@@ -363,7 +452,49 @@ export function QuestionEditorPage() {
   const issue = (path: string) => save.error?.issues.find((i) => i.path === path)?.message;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate();
+    after.current = 'stay';
+    save.mutate(undefined);
+  };
+  // Ctrl+S saves from anywhere in the editor.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (draft && !save.isPending) {
+          after.current = 'stay';
+          save.mutate(undefined);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  const leave = (to: string) => (dirty ? setLeaveTo(to) : navigate(to));
+  const archived = (detail.data?.status ?? draft?.status) === 'ARCHIVED';
+  const setCount = (n: number) => {
+    if (!draft || n === draft.options.length) return;
+    if (n > draft.options.length) {
+      up('options', [
+        ...draft.options,
+        ...Array.from({ length: n - draft.options.length }, () => ({
+          id: newId(),
+          body: emptyDoc(),
+        })),
+      ]);
+      return;
+    }
+    const cut = draft.options.slice(n);
+    const hasText = cut.some((o) => JSON.stringify(o.body) !== JSON.stringify(emptyDoc()));
+    if (hasText && !window.confirm(t('editor.optionCountCut', { n: cut.length }))) return;
+    const next = draft.options.slice(0, n);
+    setDraft({
+      ...draft,
+      options: next,
+      correctOptionId: next.some((o) => o.id === draft.correctOptionId)
+        ? draft.correctOptionId
+        : next[0]!.id,
+    });
+    setEditorKey((k) => k + 1);
   };
 
   if (!isNew && detail.isLoading) return <Spinner />;
@@ -373,18 +504,70 @@ export function QuestionEditorPage() {
 
   return (
     <>
-      <Link
-        to="/question-bank"
+      <button
+        type="button"
+        onClick={() => leave('/question-bank')}
         className="mb-4 inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"
+        data-testid="editor-back"
       >
         <ArrowLeft className="h-4 w-4" /> {t('nav.questionBank')}
-      </Link>
+      </button>
+      {archived ? (
+        <p
+          className="mb-4 rounded-lg border border-line bg-surface-sunken px-4 py-2 text-sm text-ink-muted"
+          data-testid="archived-banner"
+        >
+          {t('editor.archivedBanner')}
+        </p>
+      ) : null}
+      {backup ? (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+          data-testid="restore-banner"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-ink">
+              {t('editor.restoreTitle', {
+                time: formatDateTime(new Date(backup.at), tz, { showTimeZone: false }),
+              })}
+            </p>
+            <p className="text-ink-muted">{t('editor.restoreBody')}</p>
+          </div>
+          <Button
+            size="sm"
+            data-testid="restore-draft"
+            onClick={() => {
+              setDraft(backup.draft);
+              setEditorKey((k) => k + 1);
+              setBackup(null);
+            }}
+          >
+            {t('editor.restore')}
+          </Button>
+          <Button size="sm" variant="ghost" data-testid="discard-draft" onClick={clearBackup}>
+            {t('editor.discard')}
+          </Button>
+        </div>
+      ) : null}
       <PageHeader
         title={isNew ? t('bank.new') : t('bank.edit')}
         description={
           q ? (
             <span className="tabular">
-              v{q.version} · {t('bank.updated')} {formatDateTime(q.updatedAt, tz)}
+              v{q.version} · {t('bank.updated')} {formatDateTime(q.updatedAt, tz)} ·{' '}
+              <span
+                data-testid="save-state"
+                className={dirty ? 'font-medium text-warning' : 'text-ink-muted'}
+              >
+                {dirty
+                  ? backedUpAt
+                    ? t('editor.localSaved', {
+                        time: formatDateTime(new Date(backedUpAt), tz, { showTimeZone: false }),
+                      })
+                    : t('editor.unsaved')
+                  : t('editor.allSaved')}
+              </span>
             </span>
           ) : (
             t('bank.editorHint')
@@ -400,6 +583,26 @@ export function QuestionEditorPage() {
             >
               {showPreview ? t('bank.hidePreview') : t('bank.showPreview')}
             </Button>
+            {q ? (
+              <Button
+                variant="secondary"
+                icon={
+                  archived ? (
+                    <ArchiveRestore className="h-4 w-4" />
+                  ) : (
+                    <Archive className="h-4 w-4" />
+                  )
+                }
+                loading={save.isPending}
+                data-testid="archive-question"
+                onClick={() => {
+                  after.current = 'stay';
+                  save.mutate(archived ? 'READY' : 'ARCHIVED');
+                }}
+              >
+                {archived ? t('editor.restoreQuestion') : t('editor.archive')}
+              </Button>
+            ) : null}
             {q ? (
               <Button
                 variant="danger"
@@ -514,6 +717,36 @@ export function QuestionEditorPage() {
               <p className="text-xs text-ink-muted">
                 {t('editor.labelsAuto')} {t('editor.correctHint')}
               </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="option-count">
+              <span className="text-ink-muted">{t('editor.optionCount')}</span>
+              <div
+                role="group"
+                aria-label={t('editor.optionCount')}
+                className="inline-flex rounded-lg border border-line p-0.5"
+              >
+                {Array.from(
+                  { length: MAX_OPTIONS - MIN_OPTIONS + 1 },
+                  (_, i) => MIN_OPTIONS + i,
+                ).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={draft.options.length === n}
+                    data-testid={`option-count-${n}`}
+                    onClick={() => setCount(n)}
+                    className={cn(
+                      'tabular h-7 min-w-8 rounded-md px-2 text-sm font-medium transition-colors',
+                      draft.options.length === n
+                        ? 'bg-brand-600 text-white'
+                        : 'text-ink-muted hover:bg-surface-sunken',
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs text-ink-faint">{t('editor.optionCountHint')}</span>
             </div>
             {draft.options.map((opt, idx) => {
               const l = optionLabelAt(idx);
@@ -664,10 +897,28 @@ export function QuestionEditorPage() {
           ) : null}
 
           <div className="sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t border-line bg-surface-muted/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <Button variant="secondary" onClick={() => navigate('/question-bank')}>
+            <span className="mr-auto hidden items-center text-xs text-ink-faint sm:flex">
+              {t('editor.saveShortcut')}
+            </span>
+            <Button variant="secondary" onClick={() => leave('/question-bank')}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" loading={save.isPending} data-testid="save-question">
+            <Button
+              variant="secondary"
+              loading={save.isPending && after.current === 'new'}
+              data-testid="save-and-new"
+              onClick={() => {
+                after.current = 'new';
+                save.mutate(undefined);
+              }}
+            >
+              {t('editor.saveAndNew')}
+            </Button>
+            <Button
+              type="submit"
+              loading={save.isPending && after.current === 'stay'}
+              data-testid="save-question"
+            >
               {isNew ? t('common.create') : t('common.save')}
             </Button>
           </div>
@@ -731,6 +982,18 @@ export function QuestionEditorPage() {
       >
         {versionDraft ? <QuestionPreview d={versionDraft} /> : <Spinner />}
       </Modal>
+      <ConfirmModal
+        open={leaveTo !== null}
+        title={t('editor.leaveTitle')}
+        body={t('editor.leaveBody')}
+        confirmLabel={t('editor.leave')}
+        onClose={() => setLeaveTo(null)}
+        onConfirm={() => {
+          const to = leaveTo!;
+          setLeaveTo(null);
+          navigate(to);
+        }}
+      />
       <ConfirmModal
         open={confirmDelete}
         title={t('common.delete')}

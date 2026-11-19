@@ -55,7 +55,8 @@ export const listQuestionsQuerySchema = z.object({
   topicId: z.string().uuid().optional(),
   sourceExamId: z.string().uuid().optional(),
   tag: z.string().trim().max(40).optional(),
-  status: z.enum(QUESTION_STATUSES).optional(),
+  /** Omitted = the working set (drafts and ready questions); ARCHIVED = the archive; ALL = everything. */
+  status: z.enum([...QUESTION_STATUSES, 'ALL']).optional(),
   hasImage: boolParam,
   hasExplanation: boolParam,
   from: z.coerce.date().optional(),
@@ -64,6 +65,24 @@ export const listQuestionsQuerySchema = z.object({
   order: z.enum(['asc', 'desc']).default('desc'),
 });
 export type ListQuestionsQuery = z.infer<typeof listQuestionsQuerySchema>;
+
+/** Quick status change without opening the editor (archive, restore, draft ↔ ready). */
+export const questionStatusSchema = z.object({ status: z.enum(QUESTION_STATUSES) });
+export type QuestionStatusInput = z.infer<typeof questionStatusSchema>;
+
+export const BULK_QUESTION_ACTIONS = ['archive', 'restore', 'ready', 'draft', 'delete'] as const;
+export type BulkQuestionAction = (typeof BULK_QUESTION_ACTIONS)[number];
+export const bulkQuestionsSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(200),
+  action: z.enum(BULK_QUESTION_ACTIONS),
+});
+export type BulkQuestionsInput = z.infer<typeof bulkQuestionsSchema>;
+
+export interface QuestionCountsDto {
+  draft: number;
+  ready: number;
+  archived: number;
+}
 
 export const subjectInputSchema = z.object({
   code: z

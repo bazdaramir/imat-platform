@@ -728,6 +728,21 @@ export class ExamsService {
       throw invalid('The same question appears twice in this exam.', 'sections');
     const versions = await this.prisma.questionVersion.count({ where: { id: { in: all } } });
     if (versions !== all.length) throw invalid('One or more questions do not exist.', 'sections');
+    // Archived questions stay in exams that already use them, but cannot be added to an exam.
+    const already = new Set(
+      e.sections.flatMap((s) => s.questions.map((q) => q.questionVersion.id)),
+    );
+    const archived = await this.prisma.questionVersion.count({
+      where: {
+        id: { in: all.filter((v) => !already.has(v)) },
+        question: { status: 'ARCHIVED' },
+      },
+    });
+    if (archived > 0)
+      throw invalid(
+        'An archived question cannot be added to an exam. Restore it first.',
+        'sections',
+      );
     const topicIds = [...new Set(input.sections.flatMap((s) => (s.topicId ? [s.topicId] : [])))];
     const known = await this.prisma.topic.findMany({
       where: { id: { in: topicIds } },

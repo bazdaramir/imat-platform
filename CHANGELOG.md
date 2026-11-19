@@ -4,6 +4,7 @@ All notable changes. Versions are git tags.
 
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
+- **Stage 2C** Question archive and saving: archive/restore and bulk actions, status tabs with counts, archive hidden by default and not addable to exams, editor with local backup + restore, Ctrl+S, unsaved-changes guard, Save & new, 3–7 option selector. See `docs/STAGE-2C.md`.
 - **Motion** One shared animation layer (`motion.css`, `Reveal`): text and boxes rise in on scroll, staged hero entrance, page-enter on every screen, hover lift and press feedback; fully disabled for reduced motion. See `docs/MOTION.md`.
 - **Security review** Client-IP spoofing fixed, production refuses placeholder secrets, per-address lockout, Redis password, log and audit redaction, dependency upgrades (sharp, mathlive, katex), ffmpeg protocol whitelist. See `docs/SECURITY-AUDIT-2026-11.md`.
 - **Front page** Public landing page at `/` with the single sign-in (candidates and staff), sign-up entry, live plans, FAQ; sign out returns to it. See `docs/LANDING.md`.

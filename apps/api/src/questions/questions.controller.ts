@@ -3,7 +3,9 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
+  Patch,
   ParseIntPipe,
   ParseUUIDPipe,
   Post,
@@ -12,10 +14,14 @@ import {
   Req,
 } from '@nestjs/common';
 import {
+  bulkQuestionsSchema,
   listQuestionsQuerySchema,
   questionInputSchema,
+  questionStatusSchema,
+  type BulkQuestionsInput,
   type ListQuestionsQuery,
   type QuestionInput,
+  type QuestionStatusInput,
 } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
 import { AppRequest, AuthContext, clientIp } from '../common/http';
@@ -31,6 +37,12 @@ export class QuestionsController {
   @Get()
   list(@Query(zod(listQuestionsQuerySchema)) q: ListQuestionsQuery) {
     return this.questions.list(q);
+  }
+
+  /** Numbers for the bank tabs: drafts, ready, archived. */
+  @Get('counts')
+  counts() {
+    return this.questions.counts();
   }
 
   @Get('tags')
@@ -66,6 +78,27 @@ export class QuestionsController {
     @Req() req: AppRequest,
   ) {
     return this.questions.update(id, body, { auth, ip: clientIp(req) });
+  }
+
+  /** Archive / restore / draft ↔ ready for many questions at once. */
+  @Post('bulk')
+  @HttpCode(200)
+  bulk(
+    @Body(zod(bulkQuestionsSchema)) body: BulkQuestionsInput,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.questions.bulk(body, { auth, ip: clientIp(req) });
+  }
+
+  @Patch(':id/status')
+  status(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(zod(questionStatusSchema)) body: QuestionStatusInput,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.questions.setStatus(id, body.status, { auth, ip: clientIp(req) });
   }
 
   @Delete(':id')
