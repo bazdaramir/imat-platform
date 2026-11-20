@@ -59,7 +59,7 @@ export function ExamEditorPage() {
   });
 
   if (exam.isLoading) return <Spinner />;
-  if (exam.error || !exam.data) return <p className="text-danger">{exam.error?.message}</p>;
+  if (exam.error || !exam.data) return <p className="text-danger-ink">{exam.error?.message}</p>;
   const e = exam.data;
   const tabLabel: Record<Tab, MessageKey> = {
     questions: 'exams.tab.questions',
@@ -142,7 +142,7 @@ export function ExamEditorPage() {
           data-testid="publish-issues"
         >
           <p className="mb-1 flex items-center gap-1.5 font-medium text-ink">
-            <AlertTriangle className="h-4 w-4 text-warning" /> {t('exams.publishIssues')}
+            <AlertTriangle className="h-4 w-4 text-warning-ink" /> {t('exams.publishIssues')}
           </p>
           <ul className="list-inside list-disc text-ink-muted">
             {e.publishIssues.map((i) => (

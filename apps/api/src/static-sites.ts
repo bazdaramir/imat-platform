@@ -2,6 +2,9 @@ import * as path from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
+/** Vite puts a content hash in bundle file names (name-HASH.ext): only those may be cached for good. */
+export const HASHED_ASSET = /-[A-Za-z0-9_-]{8,}.(js|css|woff2?|webp|png|jpe?g|svg|gif|mp4)$/;
+
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
@@ -21,7 +24,14 @@ export async function registerStaticSites(app: NestFastifyApplication, dir: stri
       wildcard: true,
       setHeaders(res: { setHeader(n: string, v: string): void }, filePath: string) {
         const html = filePath.endsWith('.html');
-        res.setHeader('Cache-Control', html ? 'no-cache' : 'public, max-age=31536000, immutable');
+        res.setHeader(
+          'Cache-Control',
+          html
+            ? 'no-cache'
+            : HASHED_ASSET.test(filePath)
+              ? 'public, max-age=31536000, immutable'
+              : 'public, max-age=3600, must-revalidate',
+        );
         if (html) {
           res.setHeader('Content-Security-Policy', CSP);
           res.setHeader('X-Frame-Options', 'DENY');

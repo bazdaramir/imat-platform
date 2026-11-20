@@ -144,7 +144,7 @@ export function RegistrationStatusPage() {
 
             {o.status === 'SUBMITTED' ? (
               <Card className="p-6 text-center" data-testid="status-submitted">
-                <Clock className="mx-auto mb-2 h-8 w-8 text-warning" aria-hidden />
+                <Clock className="mx-auto mb-2 h-8 w-8 text-warning-ink" aria-hidden />
                 <p className="font-semibold text-ink">{t('reg.status.checking')}</p>
                 <p className="mt-1 text-sm text-ink-muted">{t('reg.status.checkingBody')}</p>
                 <p className="tabular mt-3 text-sm text-ink-muted">
@@ -155,14 +155,14 @@ export function RegistrationStatusPage() {
 
             {o.status === 'APPROVED' ? (
               <Card className="p-6 text-center">
-                <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-success" aria-hidden />
+                <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-success-ink" aria-hidden />
                 <p className="font-semibold text-ink">{t('reg.status.approved')}</p>
               </Card>
             ) : null}
 
             {o.status === 'REJECTED' ? (
               <Card className="space-y-1 border-danger/40 p-5" data-testid="status-rejected">
-                <p className="flex items-center gap-2 font-semibold text-danger">
+                <p className="flex items-center gap-2 font-semibold text-danger-ink">
                   <XCircle className="h-5 w-5" aria-hidden /> {t('reg.status.rejected')}
                 </p>
                 <p className="text-sm text-ink">{o.rejectReason}</p>
@@ -259,7 +259,7 @@ export function RegistrationStatusPage() {
                 {send.error && send.error.issues.length === 0 ? (
                   <p
                     role="alert"
-                    className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+                    className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
                     data-testid="proof-error"
                   >
                     {send.error.message}
@@ -312,11 +312,11 @@ function PayCard({
           </div>
           {o.expired ? (
             <div className="space-y-2" data-testid="quote-expired">
-              <p className="text-sm text-warning">{t('reg.pay.expired')}</p>
+              <p className="text-sm text-warning-ink">{t('reg.pay.expired')}</p>
               <Button onClick={requote} loading={requoting} data-testid="requote">
                 {t('reg.pay.newPrice')}
               </Button>
-              {requoteError ? <p className="text-sm text-danger">{requoteError}</p> : null}
+              {requoteError ? <p className="text-sm text-danger-ink">{requoteError}</p> : null}
             </div>
           ) : o.status === 'QUOTED' ? (
             <p className="text-sm text-ink-muted">
@@ -355,7 +355,7 @@ function PayCard({
               ) : null}
             </dl>
           ) : (
-            <p className="text-sm text-warning">{t('reg.pay.noCard')}</p>
+            <p className="text-sm text-warning-ink">{t('reg.pay.noCard')}</p>
           )}
         </>
       ) : (

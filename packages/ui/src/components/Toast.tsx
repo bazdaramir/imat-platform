@@ -57,8 +57,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <Icon
                 className={cn(
                   'mt-0.5 h-4 w-4 shrink-0',
-                  it.kind === 'success' && 'text-success',
-                  it.kind === 'error' && 'text-danger',
+                  it.kind === 'success' && 'text-success-ink',
+                  it.kind === 'error' && 'text-danger-ink',
                   it.kind === 'info' && 'text-brand-ink',
                 )}
                 aria-hidden

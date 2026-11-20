@@ -351,7 +351,7 @@ export function NewExamModal({ open, onClose }: { open: boolean; onClose: () => 
         ) : null}
 
         {create.error ? (
-          <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink">
             {create.error.message}
           </p>
         ) : null}

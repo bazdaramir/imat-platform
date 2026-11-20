@@ -207,7 +207,7 @@ export function MathDialog({
             dangerouslySetInnerHTML={{ __html: preview }}
           />
           {error ? (
-            <p className="mt-1 text-xs text-danger" role="alert">
+            <p className="mt-1 text-xs text-danger-ink" role="alert">
               {error}
             </p>
           ) : null}

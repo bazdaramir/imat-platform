@@ -80,7 +80,11 @@ export function TopicPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={rest['aria-label'] ?? t('bank.topic')}
+        aria-label={
+          typeof label === 'string' && label.startsWith(rest['aria-label'] ?? t('bank.topic'))
+            ? label
+            : `${rest['aria-label'] ?? t('bank.topic')}: ${typeof label === 'string' ? label : ''}`
+        }
         data-testid={testId}
         onClick={() => setOpen((o) => !o)}
         className={cn(

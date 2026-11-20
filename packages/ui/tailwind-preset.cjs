@@ -42,9 +42,9 @@ module.exports = {
         surface: { DEFAULT: v('surface'), muted: v('surface-muted'), sunken: v('surface-sunken') },
         ink: { DEFAULT: v('ink'), muted: v('ink-muted'), faint: v('ink-faint') },
         line: v('line'),
-        success: v('success'),
-        warning: v('warning'),
-        danger: v('danger'),
+        success: { DEFAULT: v('success'), ink: v('success-ink') },
+        warning: { DEFAULT: v('warning'), ink: v('warning-ink') },
+        danger: { DEFAULT: v('danger'), ink: v('danger-ink') },
       },
       fontFamily: {
         sans: [

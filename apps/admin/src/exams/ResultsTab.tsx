@@ -112,7 +112,7 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
     onError: (e) => toast.error(e.message),
   });
   if (q.isLoading) return <Spinner />;
-  if (!q.data) return <p className="text-danger">{q.error?.message}</p>;
+  if (!q.data) return <p className="text-danger-ink">{q.error?.message}</p>;
   const d = q.data;
   const released = d.exam.resultsPublishedAt !== null;
   return (

@@ -208,7 +208,7 @@ function PaymentModal({ id, onClose }: { id: string; onClose: () => void }) {
           {d.warnings.map((w, i) => (
             <p
               key={i}
-              className="flex items-start gap-2 rounded-lg bg-warning/15 px-3 py-2 text-warning"
+              className="flex items-start gap-2 rounded-lg bg-warning/15 px-3 py-2 text-warning-ink"
               data-testid="payment-warning"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {w.message}
@@ -249,7 +249,7 @@ function PaymentModal({ id, onClose }: { id: string; onClose: () => void }) {
             <p className="text-ink-muted">{t('reg.admin.noReceipt')}</p>
           )}
           {d.rejectReason ? (
-            <p className="text-danger">
+            <p className="text-danger-ink">
               {t('reg.admin.rejectReason')}: {d.rejectReason}
             </p>
           ) : null}
@@ -697,11 +697,11 @@ function RatesTab() {
             </span>
           </p>
         ) : (
-          <p className="flex items-center gap-2 text-danger">
+          <p className="flex items-center gap-2 text-danger-ink">
             <AlertTriangle className="h-4 w-4" aria-hidden /> {t('reg.admin.noRate')}
           </p>
         )}
-        {d.stale ? <p className="text-sm text-warning">{t('reg.admin.stale')}</p> : null}
+        {d.stale ? <p className="text-sm text-warning-ink">{t('reg.admin.stale')}</p> : null}
         {!d.automaticConfigured ? (
           <p className="text-sm text-ink-muted">{t('reg.admin.noKey')}</p>
         ) : (
@@ -939,7 +939,7 @@ function SettingsTab() {
         </Field>
       </Card>
       {save.error && save.error.issues.length === 0 ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-ink">
           {save.error.message}
         </p>
       ) : null}

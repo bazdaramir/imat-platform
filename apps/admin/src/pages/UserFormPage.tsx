@@ -220,7 +220,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   };
 
   if (!isNew && user.isLoading) return <Spinner />;
-  if (!isNew && user.error) return <p className="text-danger">{user.error.message}</p>;
+  if (!isNew && user.error) return <p className="text-danger-ink">{user.error.message}</p>;
   const u = user.data;
   const self = u?.id === me.data?.user.id;
   const isCandidate = form.role === 'CANDIDATE';
@@ -470,7 +470,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
           {save.error && save.error.issues.length === 0 ? (
             <p
               role="alert"
-              className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger md:col-span-2"
+              className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink md:col-span-2"
             >
               {save.error.message}
             </p>

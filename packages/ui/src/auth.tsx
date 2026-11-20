@@ -240,7 +240,7 @@ export function SignInForm({
       {login.error ? (
         <p
           role="alert"
-          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
           data-testid="login-error"
         >
           {login.error.message}
@@ -371,7 +371,7 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
         )}
       </Field>
       {m.error && !m.error.fieldError('newPassword') ? (
-        <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink">
           {m.error.message}
         </p>
       ) : null}

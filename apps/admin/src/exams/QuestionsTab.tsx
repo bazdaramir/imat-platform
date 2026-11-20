@@ -144,7 +144,7 @@ function QuestionRow({
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
           <span className="tabular">v{q.version}</span>
           {q.latestVersion > q.version ? (
-            <span className="inline-flex items-center gap-1 text-warning">
+            <span className="inline-flex items-center gap-1 text-warning-ink">
               {t('exams.newerVersion', { version: q.latestVersion })}
               {!disabled ? (
                 <button
@@ -186,7 +186,7 @@ function QuestionRow({
             </select>
           ) : null}
           <Button variant="ghost" size="sm" onClick={onRemove} aria-label={t('common.delete')}>
-            <Trash2 className="h-4 w-4 text-danger" />
+            <Trash2 className="h-4 w-4 text-danger-ink" />
           </Button>
         </div>
       ) : null}
@@ -282,7 +282,7 @@ function SectionCard({
                 onClick={onRemove}
                 aria-label={t('exams.removeSection')}
               >
-                <Trash2 className="h-4 w-4 text-danger" />
+                <Trash2 className="h-4 w-4 text-danger-ink" />
               </Button>
             </>
           ) : null}

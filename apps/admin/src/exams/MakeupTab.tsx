@@ -105,7 +105,7 @@ export function MakeupTab({ exam }: { exam: ExamDetailDto }) {
               )}
             </Field>
           </div>
-          {create.error ? <p className="text-sm text-danger">{create.error.message}</p> : null}
+          {create.error ? <p className="text-sm text-danger-ink">{create.error.message}</p> : null}
           <Button
             loading={create.isPending}
             onClick={() => create.mutate()}

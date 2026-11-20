@@ -137,7 +137,7 @@ export function ImportPage() {
             {upload.error ? (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+                className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
               >
                 {upload.error.message}
               </p>
@@ -267,7 +267,7 @@ export function ImportPage() {
                       </td>
                       <td className="px-4 py-2">
                         {bad ? (
-                          <span className="flex items-start gap-1.5 text-danger">
+                          <span className="flex items-start gap-1.5 text-danger-ink">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <span>
                               {r.errors.length
@@ -276,7 +276,7 @@ export function ImportPage() {
                             </span>
                           </span>
                         ) : (
-                          <span className="flex items-center gap-1.5 text-success">
+                          <span className="flex items-center gap-1.5 text-success-ink">
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> {t('import.ok')}
                           </span>
                         )}

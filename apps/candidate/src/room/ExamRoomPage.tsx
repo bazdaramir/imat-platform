@@ -132,7 +132,7 @@ function Countdown({ ctl, snap }: { ctl: RoomController; snap: RoomSnapshot }) {
       data-testid="timer"
       className={cn(
         'tabular flex items-center gap-2 rounded-lg px-3 py-1.5 text-lg font-semibold',
-        low ? 'bg-danger/10 text-danger' : 'bg-surface-sunken text-ink',
+        low ? 'bg-danger/10 text-danger-ink' : 'bg-surface-sunken text-ink',
       )}
       title={low ? t('room.lowTime') : t('room.timeLeft')}
     >
@@ -151,9 +151,9 @@ function SavePill({ snap }: { snap: RoomSnapshot }) {
       role="status"
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        s === 'saved' && 'bg-success/10 text-success',
+        s === 'saved' && 'bg-success/10 text-success-ink',
         s === 'saving' && 'bg-surface-sunken text-ink-muted',
-        s === 'offline' && 'bg-warning/15 text-warning',
+        s === 'offline' && 'bg-warning/15 text-warning-ink',
       )}
     >
       {s === 'saved' ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : null}
@@ -283,7 +283,7 @@ export function ExamRoomPage() {
   if (snap.phase === 'error') {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-        <AlertTriangle className="h-10 w-10 text-warning" aria-hidden />
+        <AlertTriangle className="h-10 w-10 text-warning-ink" aria-hidden />
         <h1 className="text-xl font-semibold text-ink">{t('room.error.title')}</h1>
         <p className="text-ink-muted" data-testid="room-error">
           {snap.error}
@@ -304,7 +304,7 @@ export function ExamRoomPage() {
           : t('room.finished.manual');
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-        <CheckCircle2 className="h-12 w-12 text-success" aria-hidden />
+        <CheckCircle2 className="h-12 w-12 text-success-ink" aria-hidden />
         <h1 className="text-2xl font-semibold text-ink" data-testid="room-finished">
           {t('room.finished.title')}
         </h1>
@@ -356,14 +356,14 @@ export function ExamRoomPage() {
                       'border-line bg-surface text-ink-muted hover:border-brand-300',
                     (st === 'answered' || st === 'flagged-answered') &&
                       'border-brand-600 bg-brand-600 text-on-brand',
-                    st === 'flagged' && 'border-warning bg-warning/10 text-warning',
+                    st === 'flagged' && 'border-warning bg-warning/10 text-warning-ink',
                     active && 'ring-2 ring-brand-300 ring-offset-1',
                   )}
                 >
                   {x.number}
                   {st === 'flagged' || st === 'flagged-answered' ? (
                     <Flag
-                      className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-warning text-warning"
+                      className="absolute -right-1 -top-1 h-3.5 w-3.5 fill-warning text-warning-ink"
                       aria-hidden
                     />
                   ) : null}
@@ -382,7 +382,7 @@ export function ExamRoomPage() {
           {t('room.legend.blank')}
         </li>
         <li className="flex items-center gap-2">
-          <Flag className="h-3 w-3 fill-warning text-warning" aria-hidden />{' '}
+          <Flag className="h-3 w-3 fill-warning text-warning-ink" aria-hidden />{' '}
           {t('room.legend.flagged')}
         </li>
       </ul>
@@ -413,7 +413,7 @@ export function ExamRoomPage() {
         {snap.saveStatus === 'offline' ? (
           <p
             role="alert"
-            className="bg-warning/15 px-4 py-1.5 text-center text-xs text-warning"
+            className="bg-warning/15 px-4 py-1.5 text-center text-xs text-warning-ink"
             data-testid="offline-banner"
           >
             {t('room.reconnecting')}
@@ -457,7 +457,7 @@ export function ExamRoomPage() {
                 <span aria-hidden>·</span>
                 <span>{q.section}</span>
                 {answer?.flagged ? (
-                  <span className="ml-auto inline-flex items-center gap-1 text-warning">
+                  <span className="ml-auto inline-flex items-center gap-1 text-warning-ink">
                     <Flag className="h-4 w-4 fill-warning" aria-hidden /> {t('room.legend.flagged')}
                   </span>
                 ) : null}
@@ -517,7 +517,7 @@ export function ExamRoomPage() {
                   size="sm"
                   icon={
                     <Flag
-                      className={cn('h-4 w-4', answer?.flagged && 'fill-warning text-warning')}
+                      className={cn('h-4 w-4', answer?.flagged && 'fill-warning text-warning-ink')}
                     />
                   }
                   onClick={() => ctl.setAnswer(q.id, { flagged: !answer?.flagged })}
@@ -584,12 +584,12 @@ export function ExamRoomPage() {
             {t('room.submit.summary', counts)}
           </p>
           {counts.blank > 0 ? (
-            <p className="text-warning">{t('room.submit.warnBlank', { n: counts.blank })}</p>
+            <p className="text-warning-ink">{t('room.submit.warnBlank', { n: counts.blank })}</p>
           ) : null}
           {submitError ? (
             <p
               role="alert"
-              className="rounded-lg bg-danger/10 px-3 py-2 text-danger"
+              className="rounded-lg bg-danger/10 px-3 py-2 text-danger-ink"
               data-testid="submit-error"
             >
               {submitError}

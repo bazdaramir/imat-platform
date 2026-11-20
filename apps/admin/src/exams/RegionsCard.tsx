@@ -45,14 +45,14 @@ export function RegionsCard({ exam }: { exam: ExamDetailDto }) {
         <p className="font-medium text-ink">{t('regions.title')}</p>
         {exam.syncedToIntl === null ? null : exam.syncedToIntl ? (
           <span
-            className="inline-flex items-center gap-1 text-sm text-success"
+            className="inline-flex items-center gap-1 text-sm text-success-ink"
             data-testid="synced-yes"
           >
             <CheckCircle2 className="h-4 w-4" aria-hidden /> {t('regions.synced')}
           </span>
         ) : (
           <span
-            className="inline-flex items-center gap-1 text-sm text-warning"
+            className="inline-flex items-center gap-1 text-sm text-warning-ink"
             data-testid="synced-no"
           >
             <Clock className="h-4 w-4" aria-hidden /> {t('regions.pending')}
@@ -107,7 +107,7 @@ export function RegionsCard({ exam }: { exam: ExamDetailDto }) {
         </Field>
       </div>
       {save.error && save.error.issues.length === 0 ? (
-        <p className="text-sm text-danger">{save.error.message}</p>
+        <p className="text-sm text-danger-ink">{save.error.message}</p>
       ) : null}
       <Button
         variant="secondary"

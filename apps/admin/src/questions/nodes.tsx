@@ -164,7 +164,7 @@ function ImageView({ node, updateAttributes, deleteNode, selected }: NodeViewPro
         <button
           type="button"
           onClick={() => deleteNode()}
-          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-danger hover:bg-danger/10"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-danger-ink hover:bg-danger/10"
         >
           <Trash2 className="h-3.5 w-3.5" /> {t('common.delete')}
         </button>

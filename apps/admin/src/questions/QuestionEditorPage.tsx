@@ -498,7 +498,7 @@ export function QuestionEditorPage() {
   };
 
   if (!isNew && detail.isLoading) return <Spinner />;
-  if (!isNew && detail.error) return <p className="text-danger">{detail.error.message}</p>;
+  if (!isNew && detail.error) return <p className="text-danger-ink">{detail.error.message}</p>;
   if (!draft) return <Spinner />;
   const q = detail.data;
 
@@ -558,7 +558,7 @@ export function QuestionEditorPage() {
               v{q.version} · {t('bank.updated')} {formatDateTime(q.updatedAt, tz)} ·{' '}
               <span
                 data-testid="save-state"
-                className={dirty ? 'font-medium text-warning' : 'text-ink-muted'}
+                className={dirty ? 'font-medium text-warning-ink' : 'text-ink-muted'}
               >
                 {dirty
                   ? backedUpAt
@@ -708,7 +708,7 @@ export function QuestionEditorPage() {
               invalid={!!issue('stem')}
               testId="stem-editor"
             />
-            {issue('stem') ? <p className="text-xs text-danger">{issue('stem')}</p> : null}
+            {issue('stem') ? <p className="text-xs text-danger-ink">{issue('stem')}</p> : null}
           </Card>
 
           <Card className="space-y-4 p-5">
@@ -771,7 +771,7 @@ export function QuestionEditorPage() {
                       'mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition-colors',
                       correct
                         ? 'border-success bg-success text-white'
-                        : 'border-line text-ink-muted hover:border-success hover:text-success',
+                        : 'border-line text-ink-muted hover:border-success hover:text-success-ink',
                     )}
                   >
                     {correct ? <Check className="h-4 w-4" /> : l}
@@ -798,7 +798,7 @@ export function QuestionEditorPage() {
                       testId={`option-${l}-editor`}
                     />
                     {issue(`options.${idx}`) ? (
-                      <p className="mt-1 text-xs text-danger">{issue(`options.${idx}`)}</p>
+                      <p className="mt-1 text-xs text-danger-ink">{issue(`options.${idx}`)}</p>
                     ) : null}
                     {stripped ? (
                       <button
@@ -856,7 +856,7 @@ export function QuestionEditorPage() {
                           correctOptionId: correct ? next[0]!.id : draft.correctOptionId,
                         });
                       }}
-                      className="rounded p-1 text-ink-faint hover:bg-danger/10 hover:text-danger disabled:opacity-30"
+                      className="rounded p-1 text-ink-faint hover:bg-danger/10 hover:text-danger-ink disabled:opacity-30"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -891,7 +891,7 @@ export function QuestionEditorPage() {
           </Card>
 
           {save.error && save.error.issues.length === 0 ? (
-            <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+            <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink">
               {save.error.message}
             </p>
           ) : null}

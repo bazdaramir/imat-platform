@@ -107,7 +107,7 @@ export function Pricing({
                 ) : (
                   <div className="mt-3 flex items-end gap-2">
                     <span className="text-6xl font-medium tracking-[-0.05em] text-fg">€ —</span>
-                    <span className="pb-2 text-sm text-fg/50">price set by the team</span>
+                    <span className="pb-2 text-sm text-fg/65">price set by the team</span>
                   </div>
                 )}
                 {!open && otherRegionUrl ? (
@@ -180,6 +180,10 @@ const FAQ = [
   [
     'How do I pay?',
     "Card-to-card in Toman at the day's EUR rate, shown to you before you pay. Upload the receipt and we activate your account. Candidates abroad get separate instructions.",
+  ],
+  [
+    'I forgot my password.',
+    'Ask the exam team: they can issue a temporary password, and you will be asked to choose your own the first time you sign in.',
   ],
 ];
 
@@ -302,24 +306,24 @@ export function Footer({ links }: { links: { label: string; href: string }[] }) 
           <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
             {links.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="text-sm text-fg/60 no-underline hover:text-fg">
+                <a href={l.href} className="text-sm text-fg/70 no-underline hover:text-fg">
                   {l.label}
                 </a>
               </li>
             ))}
             <li>
-              <a href="/terms" className="text-sm text-fg/60 no-underline hover:text-fg">
+              <a href="/terms" className="text-sm text-fg/70 no-underline hover:text-fg">
                 Terms
               </a>
             </li>
             <li>
-              <a href="/privacy" className="text-sm text-fg/60 no-underline hover:text-fg">
+              <a href="/privacy" className="text-sm text-fg/70 no-underline hover:text-fg">
                 Privacy
               </a>
             </li>
           </ul>
         </nav>
-        <div className="text-sm text-fg/40">© {new Date().getFullYear()} Exam Abad</div>
+        <div className="text-sm text-fg/65">© {new Date().getFullYear()} Exam Abad</div>
       </div>
     </footer>
   );

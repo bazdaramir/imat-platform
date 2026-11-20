@@ -316,7 +316,7 @@ export function Features() {
                   <f.icon className="h-4 w-4 text-accent-strong" aria-hidden />
                   <h3 className="m-0 text-lg font-medium tracking-[-0.02em] text-fg">{f.title}</h3>
                 </div>
-                <p className="mb-0 mt-2 text-sm leading-relaxed text-fg/60">{f.text}</p>
+                <p className="mb-0 mt-2 text-sm leading-relaxed text-fg/70">{f.text}</p>
               </SpotlightCard>
             </Reveal>
           ))}

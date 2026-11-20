@@ -26,7 +26,7 @@
   /* "Potato" accent (kept for the mascot art) */
   --accent-100: 254 243 199;
   --accent-500: 217 119 6;
-  --accent-700: 161 98 7;
+  --accent-700: 133 77 14;
 
   --surface: 255 255 255;
   --surface-muted: 255 251 239;
@@ -39,6 +39,10 @@
   --success: 22 163 74;
   --warning: 202 138 4;
   --danger: 220 38 38;
+  /* the same three as TEXT on a page or on their own 10% tint (AA) */
+  --success-ink: 21 101 52;
+  --warning-ink: 133 77 14;
+  --danger-ink: 185 28 28;
 
   /* CR-02 contract */
   --ea-bg: #fffbef;
@@ -123,6 +127,9 @@
   --success: 22 163 74;
   --warning: 251 191 36;
   --danger: 239 68 68;
+  --success-ink: 74 222 128;
+  --warning-ink: 251 191 36;
+  --danger-ink: 252 165 165;
 
   --ea-bg: #0d0b07;
   --ea-bg-2: #15120a;

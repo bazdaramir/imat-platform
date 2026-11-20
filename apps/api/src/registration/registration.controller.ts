@@ -79,6 +79,18 @@ export class PublicRegistrationController {
     @Query(zod(availabilityQuerySchema)) q: z.infer<typeof availabilityQuerySchema>,
   ) {
     await this.limit(req, 'regAvail', 60);
+    if (q.field !== 'username') {
+      // Phone and national-ID checks reveal who is registered: much tighter, and capped per day, so they cannot be used to enumerate.
+      await this.limit(req, 'regAvailSensitive', 20);
+      const day = await this.limiter.hit(`regAvailDay:${clientIp(req)}`, 200, 86400);
+      if (!day.allowed)
+        throw apiError(
+          HttpStatus.TOO_MANY_REQUESTS,
+          ErrorCodes.RATE_LIMITED,
+          'Too many checks today. Please try again tomorrow or just submit the form.',
+          { retryAfterSec: day.retryAfterSec },
+        );
+    }
     return this.reg.availability(q.field, q.value, q.nationalIdType);
   }
 

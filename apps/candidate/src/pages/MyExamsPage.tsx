@@ -207,7 +207,7 @@ export function MyExamsPage() {
                   >
                     {t('candidate.exams.openExam')} <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <span className="inline-flex rounded-full bg-white px-1.5 py-1">
+                  <span className="inline-flex rounded-full bg-surface px-1.5 py-1">
                     <StatusLine e={next} now={now} />
                   </span>
                 </div>
@@ -291,7 +291,7 @@ export function ExamInfoPage() {
   });
   useDocumentTitle(q.data?.title ?? t('nav.myExams'), t('app.candidateDocTitle'));
   if (q.isLoading) return <Spinner />;
-  if (!q.data) return <p className="text-danger">{q.error?.message}</p>;
+  if (!q.data) return <p className="text-danger-ink">{q.error?.message}</p>;
   const e = q.data;
   return (
     <>

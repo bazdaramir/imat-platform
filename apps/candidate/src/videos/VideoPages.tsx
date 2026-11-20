@@ -82,7 +82,7 @@ export function VideoWatchPage() {
       {q.isLoading ? (
         <Spinner />
       ) : !v ? (
-        <p className="text-danger">{t('video.notAvailable')}</p>
+        <p className="text-danger-ink">{t('video.notAvailable')}</p>
       ) : (
         <div className="space-y-4">
           <PageHeader title={v.title} description={v.description ?? undefined} />

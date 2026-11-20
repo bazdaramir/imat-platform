@@ -40,6 +40,17 @@ describe.each([
       expect(ratio(t['brand-ink']!, bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it('status text colours are readable on the page, on cards and on their own 10% tint', () => {
+    for (const k of ['success', 'warning', 'danger'] as const) {
+      const ink = t[k + '-ink']!;
+      const base = t[k]!;
+      for (const bg of [t['surface']!, t['surface-muted']!]) {
+        expect(ratio(ink, bg), k).toBeGreaterThanOrEqual(4.5);
+        const tint = bg.map((c, i) => Math.round(c * 0.9 + base[i]! * 0.1));
+        expect(ratio(ink, tint), k + ' on tint').toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
   it('text on a gold button and white text on the hero banner are readable', () => {
     expect(ratio(t['on-brand']!, t['brand-600']!)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(WHITE, t['hero-from']!)).toBeGreaterThanOrEqual(4.5);

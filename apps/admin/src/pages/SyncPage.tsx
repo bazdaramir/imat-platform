@@ -93,7 +93,7 @@ export function SyncPage() {
           <Card className="flex items-center gap-3 p-5" data-testid="sync-health">
             {s.linkHealthy ? (
               <>
-                <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
+                <CheckCircle2 className="h-6 w-6 text-success-ink" aria-hidden />
                 <div>
                   <p className="font-semibold text-ink">{t('sync.healthy')}</p>
                   <p className="text-sm text-ink-muted">{t('sync.healthyHint')}</p>
@@ -101,9 +101,9 @@ export function SyncPage() {
               </>
             ) : (
               <>
-                <AlertTriangle className="h-6 w-6 text-danger" aria-hidden />
+                <AlertTriangle className="h-6 w-6 text-danger-ink" aria-hidden />
                 <div>
-                  <p className="font-semibold text-danger">{t('sync.down')}</p>
+                  <p className="font-semibold text-danger-ink">{t('sync.down')}</p>
                   <p className="text-sm text-ink-muted">{t('sync.downHint')}</p>
                 </div>
               </>
@@ -132,7 +132,7 @@ export function SyncPage() {
               ) : null}
               {s.lastError ? (
                 <Row k={t('sync.lastError')}>
-                  <span className="break-all text-danger" data-testid="sync-error">
+                  <span className="break-all text-danger-ink" data-testid="sync-error">
                     {s.lastError}
                   </span>
                 </Row>

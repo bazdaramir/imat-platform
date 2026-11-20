@@ -93,7 +93,7 @@ export function CatalogPage() {
                       aria-label={`${t('common.delete')} ${s.name}`}
                       onClick={() => delSource.mutate(s.id)}
                     >
-                      <Trash2 className="h-4 w-4 text-danger" />
+                      <Trash2 className="h-4 w-4 text-danger-ink" />
                     </Button>
                   ) : null}
                 </li>

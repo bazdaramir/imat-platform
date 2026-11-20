@@ -121,7 +121,7 @@ export function VideosPage() {
                       </Badge>
                     ))}
                   </p>
-                  {v.error ? <p className="mt-1 text-xs text-danger">{v.error}</p> : null}
+                  {v.error ? <p className="mt-1 text-xs text-danger-ink">{v.error}</p> : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
@@ -186,7 +186,7 @@ export function VideosPage() {
                     data-testid="video-delete"
                     onClick={() => setDel(v)}
                   >
-                    <Trash2 className="h-4 w-4 text-danger" />
+                    <Trash2 className="h-4 w-4 text-danger-ink" />
                   </Button>
                 </div>
               </li>

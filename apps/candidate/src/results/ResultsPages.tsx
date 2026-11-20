@@ -239,7 +239,7 @@ export function ReportCardPage() {
         <NotReleased error={q.error} />
       </>
     );
-  if (!q.data) return <p className="text-danger">{q.error?.message}</p>;
+  if (!q.data) return <p className="text-danger-ink">{q.error?.message}</p>;
   const c = q.data;
   // Two views of the same result (CR-01 §4): per exam section, or grouped by top-level topic.
   const byTopic = view === 'topics' && c.topics.length > 0;
@@ -459,8 +459,8 @@ export function ReportCardPage() {
                   {table.map((s) => (
                     <tr key={s.key} className="border-b border-line last:border-0">
                       <td className="px-5 py-2 font-medium text-ink">{s.label}</td>
-                      <td className="px-3 py-2 text-right text-success">{s.correct}</td>
-                      <td className="px-3 py-2 text-right text-danger">{s.wrong}</td>
+                      <td className="px-3 py-2 text-right text-success-ink">{s.correct}</td>
+                      <td className="px-3 py-2 text-right text-danger-ink">{s.wrong}</td>
                       <td className="px-3 py-2 text-right text-ink-muted">{s.blank}</td>
                       <td className="px-3 py-2 text-right">{formatScore(s.score)}</td>
                       <td className="px-5 py-2 text-right font-semibold">
@@ -685,7 +685,7 @@ export function ReviewPage() {
                         <span className="text-xs text-ink-muted">{t('results.yourAnswer')}</span>
                       ) : null}
                       {correct ? (
-                        <span className="text-xs font-medium text-success">
+                        <span className="text-xs font-medium text-success-ink">
                           {t('results.correctAnswer')}
                         </span>
                       ) : null}

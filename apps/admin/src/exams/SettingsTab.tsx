@@ -413,12 +413,12 @@ export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
           />
         </div>
         {validateModeSettings(f) ? (
-          <p role="alert" className="text-sm text-danger md:col-span-2">
+          <p role="alert" className="text-sm text-danger-ink md:col-span-2">
             {validateModeSettings(f)}
           </p>
         ) : null}
         {err('rankingEnabled') ? (
-          <p className="text-sm text-danger md:col-span-2">{err('rankingEnabled')}</p>
+          <p className="text-sm text-danger-ink md:col-span-2">{err('rankingEnabled')}</p>
         ) : null}
       </Card>
 
@@ -504,7 +504,7 @@ export function SettingsTab({ exam }: { exam: ExamDetailDto }) {
       {isSuper ? <RegionsCard exam={exam} /> : null}
 
       {save.error && save.error.issues.length === 0 ? (
-        <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink">
           {save.error.message}
         </p>
       ) : null}

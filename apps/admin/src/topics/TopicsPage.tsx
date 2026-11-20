@@ -335,7 +335,7 @@ function TopicRow({
               disabled={!canDelete}
               title={canDelete ? undefined : t('topics.deleteBlocked')}
             >
-              <Trash2 className={cn('h-4 w-4', canDelete && 'text-danger')} />
+              <Trash2 className={cn('h-4 w-4', canDelete && 'text-danger-ink')} />
             </IconBtn>
           </div>
         ) : null}

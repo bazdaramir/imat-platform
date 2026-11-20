@@ -57,7 +57,7 @@ function AvailBadge({ state }: { state: Avail }) {
   if (state === 'free')
     return (
       <span
-        className="inline-flex items-center gap-1 text-xs text-success"
+        className="inline-flex items-center gap-1 text-xs text-success-ink"
         data-testid="avail-free"
       >
         <CheckCircle2 className="h-4 w-4" aria-hidden /> {t('reg.available')}
@@ -66,7 +66,7 @@ function AvailBadge({ state }: { state: Avail }) {
   if (state === 'taken')
     return (
       <span
-        className="inline-flex items-center gap-1 text-xs text-danger"
+        className="inline-flex items-center gap-1 text-xs text-danger-ink"
         data-testid="avail-taken"
       >
         <XCircle className="h-4 w-4" aria-hidden /> {t('reg.taken')}
@@ -388,7 +388,7 @@ export function RegisterPage() {
               <span>
                 {t('reg.method.card')}
                 {!d.cardAvailable ? (
-                  <span className="block text-xs text-warning">{t('reg.method.cardDown')}</span>
+                  <span className="block text-xs text-warning-ink">{t('reg.method.cardDown')}</span>
                 ) : null}
               </span>
             </label>
@@ -423,19 +423,21 @@ export function RegisterPage() {
             onChange={(e) => set('acceptTerms', e.target.checked)}
             data-testid="accept-terms"
           />
-          {err('acceptTerms') ? <p className="text-xs text-danger">{err('acceptTerms')}</p> : null}
+          {err('acceptTerms') ? (
+            <p className="text-xs text-danger-ink">{err('acceptTerms')}</p>
+          ) : null}
         </div>
 
         {submit.error && submit.error.issues.length === 0 ? (
           <p
             role="alert"
-            className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger"
+            className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
             data-testid="reg-error"
           >
             {submit.error.message}
           </p>
         ) : null}
-        {err('captcha') ? <p className="text-sm text-danger">{err('captcha')}</p> : null}
+        {err('captcha') ? <p className="text-sm text-danger-ink">{err('captcha')}</p> : null}
 
         <Button
           type="submit"

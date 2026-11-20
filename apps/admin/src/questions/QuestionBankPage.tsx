@@ -385,7 +385,7 @@ export function QuestionBankPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    icon={<Trash2 className="h-4 w-4 text-danger" />}
+                    icon={<Trash2 className="h-4 w-4 text-danger-ink" />}
                     data-testid="bulk-delete"
                     onClick={() => setConfirmDelete(true)}
                   >

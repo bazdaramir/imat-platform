@@ -116,7 +116,7 @@ export function DashboardPage() {
             data-testid="payments-waiting"
             className="lift mb-4 flex items-center gap-4 rounded-xl border border-warning/40 bg-warning/10 px-5 py-4"
           >
-            <CreditCard className="h-6 w-6 text-warning" aria-hidden />
+            <CreditCard className="h-6 w-6 text-warning-ink" aria-hidden />
             <div className="flex-1">
               <p className="font-semibold text-ink">
                 {t('dashboard.payments')}: <span className="tabular">{formatNumber(waiting)}</span>
@@ -209,7 +209,7 @@ export function DashboardPage() {
               →
             </Link>
           </div>
-          <dl className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-3 gap-3 text-center">
             {(
               [
                 ['dashboard.bank.ready', bank.data?.ready, 'READY'],
@@ -222,13 +222,13 @@ export function DashboardPage() {
                 to={`/question-bank?status=${s}`}
                 className="lift rounded-xl bg-surface-muted px-2 py-3"
               >
-                <dd className="tabular text-2xl font-semibold text-ink">
+                <span className="tabular block text-2xl font-semibold text-ink">
                   {v === undefined ? '–' : formatNumber(v)}
-                </dd>
-                <dt className="text-xs text-ink-muted">{t(k)}</dt>
+                </span>
+                <span className="block text-xs text-ink-muted">{t(k)}</span>
               </Link>
             ))}
-          </dl>
+          </div>
         </Card>
       </div>
 

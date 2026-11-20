@@ -123,4 +123,20 @@ describe('bot protection (CR1)', () => {
         limited++;
     expect(limited).toBeGreaterThan(0);
   });
+
+  it('phone and national-ID lookups (which reveal who is registered) are limited much harder', async () => {
+    let limited = 0;
+    for (let i = 0; i < 30; i++)
+      if (
+        (
+          await call(
+            ctx,
+            'GET',
+            `/api/v1/public/availability?field=phone&value=%2B98912000${String(1000 + i)}`,
+          )
+        ).status === 429
+      )
+        limited++;
+    expect(limited).toBeGreaterThanOrEqual(8);
+  });
 });

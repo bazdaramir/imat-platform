@@ -166,7 +166,7 @@ export function Field({
       </label>
       {children(id)}
       {error ? (
-        <p className="text-xs text-danger" role="alert">
+        <p className="text-xs text-danger-ink" role="alert">
           {error}
         </p>
       ) : hint ? (
@@ -188,9 +188,9 @@ type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'accent';
 const TONES: Record<Tone, string> = {
   neutral: 'bg-surface-sunken text-ink-muted',
   brand: 'bg-brand-50 text-brand-ink',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
+  success: 'bg-success/10 text-success-ink',
+  warning: 'bg-warning/10 text-warning-ink',
+  danger: 'bg-danger/10 text-danger-ink',
   accent: 'bg-accent-100 text-accent-700',
 };
 
@@ -210,10 +210,10 @@ export function Badge({
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-        !color && TONES[tone],
+        color ? 'text-ink' : TONES[tone],
         className,
       )}
-      style={color ? { backgroundColor: `${color}1a`, color } : undefined}
+      style={color ? { backgroundColor: `${color}1f` } : undefined}
     >
       {color ? (
         <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />

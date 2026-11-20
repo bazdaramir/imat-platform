@@ -55,7 +55,7 @@ function Gauge() {
           decimals={1}
           className="text-5xl font-medium tracking-[-0.05em] text-fg"
         />
-        <span className="text-sm text-fg/50">out of 90</span>
+        <span className="text-sm text-fg/65">out of 90</span>
       </div>
     </div>
   );
@@ -150,7 +150,7 @@ export function ReportCardDemo() {
         <div className="mt-14 grid gap-5 lg:grid-cols-[320px_1fr]">
           <Reveal className="flex flex-col gap-5">
             <div className="rounded-3xl border border-fg/10 bg-surface p-6">
-              <div className="mb-4 flex items-center justify-between text-xs uppercase tracking-[0.14em] text-fg/50">
+              <div className="mb-4 flex items-center justify-between text-xs uppercase tracking-[0.14em] text-fg/65">
                 <span>Total score</span>
                 <span className="rounded-full bg-fg/10 px-2 py-0.5 normal-case tracking-normal">
                   Sample
@@ -189,7 +189,7 @@ export function ReportCardDemo() {
               <div>
                 <div className="text-2xl font-semibold text-fg">
                   #<CountUp to={14} />{' '}
-                  <span className="text-base font-normal text-fg/50">of 236</span>
+                  <span className="text-base font-normal text-fg/65">of 236</span>
                 </div>
                 <div className="text-sm text-fg/55">Rank in this mock (sample)</div>
               </div>
@@ -197,7 +197,7 @@ export function ReportCardDemo() {
           </Reveal>
 
           <Reveal delay={0.1} className="rounded-3xl border border-fg/10 bg-surface p-6 md:p-8">
-            <div className="mb-6 text-xs uppercase tracking-[0.14em] text-fg/50">By subject</div>
+            <div className="mb-6 text-xs uppercase tracking-[0.14em] text-fg/65">By subject</div>
             <div className="flex flex-col gap-5">
               {SECTIONS.map((s, i) => {
                 const pct = (s.c / s.total) * 100;
@@ -206,7 +206,7 @@ export function ReportCardDemo() {
                   <div key={s.name}>
                     <div className="mb-1.5 flex justify-between text-sm">
                       <span className="text-fg/85">{s.name}</span>
-                      <span className="text-fg/50" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <span className="text-fg/65" style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {s.c}/{s.total} · {Math.round(pct)}%
                       </span>
                     </div>
@@ -231,7 +231,7 @@ export function ReportCardDemo() {
               })}
             </div>
             <div className="mt-8 border-t border-fg/10 pt-6">
-              <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-fg/50">
+              <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-fg/65">
                 <TrendingUp className="h-4 w-4" />
                 Your trend across mocks
               </div>

@@ -124,7 +124,7 @@ export function TagsPage() {
                   onClick={() => setDeleting(tg)}
                   aria-label={`${t('common.delete')} ${tg.name}`}
                 >
-                  <Trash2 className="h-4 w-4 text-danger" />
+                  <Trash2 className="h-4 w-4 text-danger-ink" />
                 </Button>
               </li>
             ))}

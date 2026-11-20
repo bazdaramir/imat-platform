@@ -70,7 +70,7 @@
     @apply mx-0 max-h-24 w-auto;
   }
   .math-error {
-    @apply rounded bg-danger/10 px-1 font-mono text-danger;
+    @apply rounded bg-danger/10 px-1 font-mono text-danger-ink;
   }
 
   /* ── Tiptap editor ── */
