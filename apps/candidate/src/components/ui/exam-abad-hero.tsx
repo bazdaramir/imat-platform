@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useRef, type CSSProperties } from 'react';
 import { HeroBackground } from './hero-background';
 import { HeroScene } from './hero-scene';
+import { HeroIsland, type IslandLayers } from './hero-island';
 import { ExamAbadLogo } from '@imat/ui';
 import { ThemeToggle, useTheme } from '@imat/ui';
 
@@ -52,15 +53,7 @@ const NOISE =
   "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
 /* ---------------- Cinematic still (Ken Burns + scroll parallax + cross-fade between themes) ---------------- */
-function HeroPhoto({
-  src,
-  alt = '',
-  theme,
-}: {
-  src: string;
-  alt?: string;
-  theme: 'light' | 'dark';
-}) {
+function HeroPhoto({ src, alt = '' }: { src: string; alt?: string }) {
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 800], [0, 220]);
   return (
@@ -81,83 +74,13 @@ function HeroPhoto({
           }}
         />
       </AnimatePresence>
-      <HeroClouds theme={theme} />
       <Motes />
     </motion.div>
   );
 }
 
-/* Drifting clouds cut from the client's cloud sheet (public/assets/hero/clouds/{light,dark}-N.webp).
- * Each strip slides slowly sideways and back (different speed, height and depth), the two theme sets cross-fade
- * with the theme. Reduced motion: <MotionConfig reducedMotion="user"> freezes them in place. */
-interface CloudSpec {
-  n: number;
-  top: string; // vertical position inside the hero
-  width: string;
-  from: string; // horizontal drift, in % of the strip's own width
-  to: string;
-  dur: number;
-  delay: number;
-  opacity: number;
-  front?: boolean; // in front of the island (soft, partly transparent) vs. behind the sky line
-}
-const CLOUDS: CloudSpec[] = [
-  { n: 2, top: '9%', width: '40%', from: '-25%', to: '45%', dur: 200, delay: 0, opacity: 0.7 },
-  { n: 3, top: '24%', width: '34%', from: '30%', to: '-30%', dur: 260, delay: 0, opacity: 0.55 },
-  {
-    n: 6,
-    top: '84%',
-    width: '90%',
-    from: '8%',
-    to: '-16%',
-    dur: 140,
-    delay: 0,
-    opacity: 0.8,
-    front: true,
-  },
-];
-
-function HeroClouds({ theme }: { theme: 'light' | 'dark' }) {
-  const { scrollY } = useScroll();
-  const shift = useTransform(scrollY, [0, 800], [0, -60]);
-  return (
-    <motion.div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={{ y: shift }}
-    >
-      {(['light', 'dark'] as const).map((set) =>
-        CLOUDS.map((c) => (
-          <motion.img
-            key={`${set}-${c.n}`}
-            src={`/assets/hero/clouds/${set}-${c.n}.webp`}
-            alt=""
-            draggable={false}
-            loading="lazy"
-            data-testid={theme === set ? 'hero-cloud' : undefined}
-            className="absolute select-none"
-            style={{ top: c.top, width: c.width, left: c.front ? '-6%' : '2%', maxWidth: 'none' }}
-            initial={false}
-            animate={{ opacity: theme === set ? c.opacity : 0, x: [c.from, c.to] }}
-            transition={{
-              opacity: { duration: 0.9 },
-              x: {
-                duration: c.dur,
-                delay: c.delay,
-                repeat: Infinity,
-                repeatType: 'reverse',
-                ease: 'linear',
-              },
-            }}
-          />
-        )),
-      )}
-    </motion.div>
-  );
-}
-
 /** Floating light motes over the still (fireflies at dusk, sun dust by day). */
-const MOTES = Array.from({ length: 9 }, (_, i) => ({
+const MOTES = Array.from({ length: 22 }, (_, i) => ({
   left: (i * 37) % 100,
   top: 25 + ((i * 53) % 55),
   size: 3 + (i % 4),
@@ -206,6 +129,8 @@ export interface ExamAbadHeroProps {
   background?: 'scene' | 'glyphs';
   /** optional self-hosted cinematic stills per theme (e.g. AI-generated, see CR-02 §4.1). Shown with a slow Ken Burns move + parallax. */
   photo?: { light: string; dark: string; alt?: string };
+  /** 2.5D depth hero (island cut-out + clouds behind and in front) — highest priority after video */
+  island?: { light: IslandLayers; dark: IslandLayers; alt?: string };
   /** optional self-hosted video (e.g. /assets/hero/hero.mp4). If omitted, the canvas background is used. */
   videoSrc?: string;
   videoPoster?: string;
@@ -227,6 +152,7 @@ export function ExamAbadHero({
   navItems = DEFAULT_NAV,
   background = 'scene',
   photo,
+  island,
   videoSrc,
   videoPoster,
 }: ExamAbadHeroProps) {
@@ -242,12 +168,10 @@ export function ExamAbadHero({
       style={{ background: 'var(--ea-bg)' }}
     >
       <div className="relative h-full w-full overflow-hidden rounded-2xl md:rounded-[2rem]">
-        {photo && !videoSrc ? (
-          <HeroPhoto
-            src={theme === 'dark' ? photo.dark : photo.light}
-            alt={photo.alt}
-            theme={theme}
-          />
+        {island && !videoSrc ? (
+          <HeroIsland layers={theme === 'dark' ? island.dark : island.light} alt={island.alt} />
+        ) : photo && !videoSrc ? (
+          <HeroPhoto src={theme === 'dark' ? photo.dark : photo.light} alt={photo.alt} />
         ) : !videoSrc && background === 'scene' ? (
           <HeroScene />
         ) : (

@@ -1,0 +1,76 @@
+{
+  "light": [
+    {
+      "file": "light-0.webp",
+      "w": 453,
+      "h": 100
+    },
+    {
+      "file": "light-1.webp",
+      "w": 321,
+      "h": 60
+    },
+    {
+      "file": "light-2.webp",
+      "w": 836,
+      "h": 103
+    },
+    {
+      "file": "light-3.webp",
+      "w": 836,
+      "h": 132
+    },
+    {
+      "file": "light-4.webp",
+      "w": 836,
+      "h": 144
+    },
+    {
+      "file": "light-5.webp",
+      "w": 836,
+      "h": 169
+    },
+    {
+      "file": "light-6.webp",
+      "w": 836,
+      "h": 218
+    }
+  ],
+  "dark": [
+    {
+      "file": "dark-0.webp",
+      "w": 295,
+      "h": 55
+    },
+    {
+      "file": "dark-1.webp",
+      "w": 494,
+      "h": 104
+    },
+    {
+      "file": "dark-2.webp",
+      "w": 836,
+      "h": 105
+    },
+    {
+      "file": "dark-3.webp",
+      "w": 825,
+      "h": 135
+    },
+    {
+      "file": "dark-4.webp",
+      "w": 836,
+      "h": 143
+    },
+    {
+      "file": "dark-5.webp",
+      "w": 836,
+      "h": 170
+    },
+    {
+      "file": "dark-6.webp",
+      "w": 836,
+      "h": 221
+    }
+  ]
+}

@@ -2,7 +2,9 @@ import { MotionConfig } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { api, useDocumentTitle } from '@imat/ui';
 import type { PublicRegistrationDto } from '@imat/shared';
+import { LIGHT_ISLAND, DARK_ISLAND } from '../assets/hero/island/layers';
 import { ExamAbadHero } from '../components/ui/exam-abad-hero';
+import type { IslandLayers } from '../components/ui/hero-island';
 import { ScrollProgress, StickyNav } from '../components/landing/chrome';
 import { Marquee } from '../components/landing/marquee';
 import { HowItWorks } from '../components/landing/how-it-works';
@@ -19,23 +21,25 @@ export const LANDING_LINKS = [
   { label: 'FAQ', href: '#faq' },
 ];
 
-const HERO_PHOTO = {
-  light: '/assets/hero/hero-light.webp',
-  dark: '/assets/hero/hero-dark.webp',
-  alt: 'A potato in a graduation cap studies on a floating island above the clouds at sunrise',
+/** Public landing page for the candidate app ("/"). */
+const HERO_ISLAND = {
+  light: LIGHT_ISLAND,
+  dark: DARK_ISLAND,
+  alt: 'A potato in a graduation cap studies on a floating island above the clouds',
 };
 
-/** Public landing page for the candidate app ("/"). */
 export function LandingPage({
   logoHref = '/',
   ctaHref = '/register',
   loginHref = '/login',
-  heroPhoto = HERO_PHOTO,
+  heroPhoto,
+  heroIsland = HERO_ISLAND,
 }: {
   logoHref?: string;
   ctaHref?: string;
   loginHref?: string;
   heroPhoto?: { light: string; dark: string; alt?: string };
+  heroIsland?: { light: IslandLayers; dark: IslandLayers; alt?: string };
 }) {
   useDocumentTitle('', 'Exam Abad — IMAT mock exams online');
   const reg = useQuery({
@@ -58,6 +62,7 @@ export function LandingPage({
             ctaHref={ctaHref}
             loginHref={loginHref}
             photo={heroPhoto}
+            island={heroIsland}
           />
           <Marquee />
           <HowItWorks />

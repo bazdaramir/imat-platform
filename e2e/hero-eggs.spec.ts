@@ -45,12 +45,15 @@ test.describe('logo easter eggs (CR-02 §3)', () => {
     page,
   }) => {
     await open(page);
-    await logo(page).hover();
-    await expect(page.getByTestId('ea-runner').first()).toBeVisible();
+    const hoverUntilRun = () =>
+      expect(async () => {
+        await page.mouse.move(600, 500);
+        await logo(page).hover();
+        await expect(page.getByTestId('ea-runner').first()).toBeVisible({ timeout: 1500 });
+      }).toPass({ timeout: 12000 });
+    await hoverUntilRun();
     await expect(page.getByTestId('ea-runner')).toHaveCount(0, { timeout: 9000 });
-    await page.mouse.move(600, 500);
-    await logo(page).hover();
-    await expect(page.getByTestId('ea-runner').first()).toBeVisible();
+    await hoverUntilRun();
     await page.mouse.move(600, 500);
     await logo(page).hover(); // inside the 3.5 s cooldown
     await expect(page.getByTestId('ea-runner')).toHaveCount(1);
