@@ -113,7 +113,7 @@ export function ImportPage() {
               className={cn(
                 'mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center text-sm transition-colors',
                 file
-                  ? 'border-brand-500 bg-brand-50 text-brand-700'
+                  ? 'border-brand-500 bg-brand-50 text-brand-ink'
                   : 'border-line text-ink-muted hover:border-brand-200',
               )}
             >
@@ -210,7 +210,7 @@ export function ImportPage() {
                     setCredDownloaded(true);
                     setTimeout(() => void job.refetch(), 1500);
                   }}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-on-brand hover:bg-brand-700"
                   download
                 >
                   <Download className="h-4 w-4" /> {t('import.downloadCredentials')}

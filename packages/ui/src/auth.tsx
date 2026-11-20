@@ -12,6 +12,7 @@ import {
 import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
+import { ThemeToggle } from './components/ThemeToggle';
 import { MascotSlot } from './components/MascotSlot';
 import { useToast } from './components/Toast';
 
@@ -86,7 +87,10 @@ export function RequireSession({ children, roles }: { children: ReactNode; roles
 
 export function AuthShell({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-brand-50 via-surface-muted to-surface-muted">
+    <div className="relative flex min-h-screen flex-col bg-gradient-to-b from-brand-50 via-surface-muted to-surface-muted">
+      <div className="absolute right-3 top-3">
+        <ThemeToggle />
+      </div>
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">{children}</div>
       </main>

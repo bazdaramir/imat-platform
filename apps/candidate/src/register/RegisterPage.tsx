@@ -173,7 +173,7 @@ export function RegisterPage() {
             {d?.reason === 'OTHER_REGION' && d.peerUrl ? (
               <>
                 {t('reg.useMainSite')}{' '}
-                <a className="text-brand-600" href={`${d.peerUrl}/register`} rel="noopener">
+                <a className="text-brand-ink" href={`${d.peerUrl}/register`} rel="noopener">
                   {d.peerUrl.replace(/^https?:\/\//, '')}
                 </a>
               </>
@@ -181,7 +181,7 @@ export function RegisterPage() {
               t('reg.closedBody')
             )}
           </p>
-          <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-600">
+          <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-ink">
             {t('reg.haveAccount')}
           </Link>
         </div>
@@ -410,11 +410,11 @@ export function RegisterPage() {
             label={
               <>
                 {t('reg.accept')}{' '}
-                <Link to="/terms" target="_blank" className="text-brand-600 underline">
+                <Link to="/terms" target="_blank" className="text-brand-ink underline">
                   {t('reg.terms')}
                 </Link>{' '}
                 {t('reg.and')}{' '}
-                <Link to="/privacy" target="_blank" className="text-brand-600 underline">
+                <Link to="/privacy" target="_blank" className="text-brand-ink underline">
                   {t('reg.privacy')}
                 </Link>
               </>
@@ -448,7 +448,7 @@ export function RegisterPage() {
             : t('reg.submit')}
         </Button>
         <p className="text-center text-sm text-ink-muted">
-          <Link to="/login" className="font-medium text-brand-600 hover:text-brand-700">
+          <Link to="/login" className="font-medium text-brand-ink hover:text-brand-ink">
             {t('reg.haveAccount')}
           </Link>
         </p>

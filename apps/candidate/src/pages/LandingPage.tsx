@@ -26,6 +26,7 @@ import {
   useDocumentTitle,
   usePublicConfig,
   type MessageKey,
+  ThemeToggle,
 } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
 import { LandingCta, LandingPreview } from './LandingPreview';
@@ -100,6 +101,7 @@ export function LandingPage() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <>
               <Link to="/login" className="hidden sm:block" data-testid="landing-login-link">
                 <Button size="sm" variant="ghost">
@@ -129,7 +131,7 @@ export function LandingPage() {
           />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:py-20">
             <div>
-              <span className="hero-in inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-700">
+              <span className="hero-in inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-ink">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> {t('landing.eyebrow')}
               </span>
               <h1 className="hero-in mt-4 text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
@@ -165,7 +167,7 @@ export function LandingPage() {
                     className="hero-in flex items-start gap-3 text-sm text-ink-muted"
                     style={{ ['--d' as string]: `${360 + i * 90}ms` }}
                   >
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600/10 text-brand-600">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600/10 text-brand-ink">
                       <b.icon className="h-4 w-4" aria-hidden />
                     </span>
                     <span className="pt-0.5">{t(b.key)}</span>
@@ -193,7 +195,7 @@ export function LandingPage() {
                         {t('landing.card.new')}{' '}
                         <Link
                           to="/register"
-                          className="font-medium text-brand-600 hover:text-brand-700"
+                          className="font-medium text-brand-ink hover:text-brand-ink"
                           data-testid="create-account"
                         >
                           {t('auth.createAccount')}
@@ -212,7 +214,7 @@ export function LandingPage() {
                   {cfg.data?.region === 'IR' ? t('auth.abroad') : t('auth.inIran')}{' '}
                   <a
                     href={peer}
-                    className="font-medium text-brand-600 hover:text-brand-700"
+                    className="font-medium text-brand-ink hover:text-brand-ink"
                     dir="ltr"
                     rel="noopener"
                   >
@@ -240,10 +242,10 @@ export function LandingPage() {
                   delay={(s.n - 1) * 130}
                   className="lift relative rounded-xl border border-line bg-surface-muted p-5"
                 >
-                  <span className="absolute -top-3 left-5 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+                  <span className="absolute -top-3 left-5 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-on-brand">
                     {s.n}
                   </span>
-                  <s.icon className="mb-3 mt-1 h-6 w-6 text-brand-600" aria-hidden />
+                  <s.icon className="mb-3 mt-1 h-6 w-6 text-brand-ink" aria-hidden />
                   <h3 className="font-semibold">{t(s.title)}</h3>
                   <p className="mt-1 text-sm text-ink-muted">{t(s.body)}</p>
                 </Reveal>
@@ -265,7 +267,7 @@ export function LandingPage() {
                   delay={(i % 3) * 110 + Math.floor(i / 3) * 60}
                   className="lift card p-5"
                 >
-                  <span className="icon-pop mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600/10 text-brand-600">
+                  <span className="icon-pop mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600/10 text-brand-ink">
                     <f.icon className="h-5 w-5" aria-hidden />
                   </span>
                   <h3 className="font-semibold">{t(f.title)}</h3>
@@ -320,7 +322,7 @@ export function LandingPage() {
                 {reg.data.peerUrl ? (
                   <a
                     href={reg.data.peerUrl}
-                    className="font-medium text-brand-600 hover:text-brand-700"
+                    className="font-medium text-brand-ink hover:text-brand-ink"
                     rel="noopener"
                   >
                     {t('landing.plans.abroad')}
@@ -364,7 +366,7 @@ export function LandingPage() {
                         {' '}
                         <Link
                           to="/privacy"
-                          className="font-medium text-brand-600 hover:text-brand-700"
+                          className="font-medium text-brand-ink hover:text-brand-ink"
                         >
                           {t('landing.footer.privacy')}
                         </Link>

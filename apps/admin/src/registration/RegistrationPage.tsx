@@ -64,7 +64,7 @@ export function RegistrationPage() {
             className={cn(
               'whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium',
               tab === k
-                ? 'border-brand-600 text-brand-700'
+                ? 'border-brand-600 text-brand-ink'
                 : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
@@ -111,7 +111,7 @@ function PaymentsTab() {
             className={cn(
               'rounded-lg px-3 py-1.5 text-sm font-medium',
               status === s
-                ? 'bg-brand-50 text-brand-700'
+                ? 'bg-brand-50 text-brand-ink'
                 : 'text-ink-muted hover:bg-surface-sunken',
             )}
           >
@@ -524,7 +524,7 @@ function PlansTab() {
                         className={cn(
                           'rounded-full border px-3 py-1 text-xs',
                           on
-                            ? 'border-brand-600 bg-brand-50 text-brand-700'
+                            ? 'border-brand-600 bg-brand-50 text-brand-ink'
                             : 'border-line text-ink-muted',
                         )}
                       >

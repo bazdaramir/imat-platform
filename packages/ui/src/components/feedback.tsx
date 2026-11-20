@@ -45,10 +45,10 @@ export function StatusPage({
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
       <MascotSlot slot={mascot} className="mb-6 h-40 w-auto" />
-      {code ? <p className="tabular text-sm font-semibold text-brand-600">{code}</p> : null}
+      {code ? <p className="tabular text-sm font-semibold text-brand-ink">{code}</p> : null}
       <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{title}</h1>
       <p className="mt-2 max-w-md text-sm text-ink-muted">{body}</p>
-      <Link to={homeHref} className="mt-6 text-sm font-medium text-brand-600 hover:text-brand-700">
+      <Link to={homeHref} className="mt-6 text-sm font-medium text-brand-ink hover:text-brand-ink">
         {t('error.goHome')}
       </Link>
     </div>

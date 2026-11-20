@@ -40,7 +40,7 @@ export function MakeupTab({ exam }: { exam: ExamDetailDto }) {
             {t('exams.makeup.of')}{' '}
             <Link
               to={`/exams/${exam.parent.id}`}
-              className="font-medium text-brand-600 hover:text-brand-700"
+              className="font-medium text-brand-ink hover:text-brand-ink"
             >
               {exam.parent.title}
             </Link>

@@ -17,3 +17,7 @@ moving the palette into `packages/ui/src/theme.css`.
   highlight cards, footer. Responsive from 375 px up.
 - **Tests:** `e2e/theme-preview.spec.ts` (mode following/toggling/persisting, the exam card, the code box, no horizontal
   scroll in both modes at three widths, nothing loaded from other sites) and `palette.test.ts`.
+
+## Applied to the whole app
+
+The approved direction is now the real theme: edit `packages/ui/src/theme.css` (one file, light and `[data-theme='dark']` blocks). Gold as text uses `text-brand-ink`, text on a gold fill uses `text-on-brand`, hero banners use `from-hero-from to-hero-to`. A Light / Dark toggle (`ThemeToggle`) is in every header; `/theme-init.js` applies the saved or system mode before paint.

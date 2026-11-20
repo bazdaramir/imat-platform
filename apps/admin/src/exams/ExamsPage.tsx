@@ -92,7 +92,7 @@ export function ExamsPage() {
                 className={cn(
                   'rounded-lg px-3 py-1.5 text-sm font-medium',
                   status === f
-                    ? 'bg-brand-50 text-brand-700'
+                    ? 'bg-brand-50 text-brand-ink'
                     : 'text-ink-muted hover:bg-surface-sunken',
                 )}
               >

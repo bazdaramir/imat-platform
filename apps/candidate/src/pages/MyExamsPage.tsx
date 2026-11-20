@@ -107,7 +107,7 @@ function ExamCard({ e, now }: { e: CandidateExamDto; now: number }) {
         <StatusLine e={e} now={now} />
         <Link
           to={`/exams/${e.id}`}
-          className="text-sm font-medium text-brand-600 hover:text-brand-700"
+          className="text-sm font-medium text-brand-ink hover:text-brand-ink"
         >
           {t('candidate.exam.details')} →
         </Link>
@@ -188,7 +188,7 @@ export function MyExamsPage() {
           {next && !needle ? (
             <Reveal variant="scale">
               <div
-                className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 p-6 text-white shadow-pop"
+                className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-br from-hero-from to-hero-to p-6 text-white shadow-pop"
                 data-testid="next-exam"
               >
                 <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
@@ -203,7 +203,7 @@ export function MyExamsPage() {
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <Link
                     to={`/exams/${next.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-deep hover:bg-brand-50"
                   >
                     {t('candidate.exams.openExam')} <ArrowRight className="h-4 w-4" />
                   </Link>

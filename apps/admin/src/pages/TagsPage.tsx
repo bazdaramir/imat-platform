@@ -106,7 +106,7 @@ export function TagsPage() {
                 </span>
                 <Link
                   to={`/users?tagId=${tg.id}`}
-                  className="tabular ml-auto text-sm text-brand-600 hover:text-brand-700 sm:ml-0"
+                  className="tabular ml-auto text-sm text-brand-ink hover:text-brand-ink sm:ml-0"
                 >
                   {formatNumber(tg.userCount ?? 0)} {t('tags.users').toLowerCase()}
                 </Link>

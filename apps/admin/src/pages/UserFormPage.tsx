@@ -444,7 +444,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
                         }
                         className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                           on
-                            ? 'border-brand-500 bg-brand-50 text-brand-700'
+                            ? 'border-brand-500 bg-brand-50 text-brand-ink'
                             : 'border-line text-ink-muted hover:border-brand-200'
                         }`}
                       >
@@ -453,7 +453,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
                     );
                   })
                 ) : (
-                  <Link to="/tags" className="text-sm text-brand-600">
+                  <Link to="/tags" className="text-sm text-brand-ink">
                     {t('tags.new')}
                   </Link>
                 )}

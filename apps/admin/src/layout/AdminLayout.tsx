@@ -30,6 +30,7 @@ import {
   UserName,
   type MessageKey,
   BrandMark,
+  ThemeToggle,
 } from '@imat/ui';
 
 interface NavItem {
@@ -107,7 +108,7 @@ export function AdminLayout() {
             cn(
               'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
               isActive
-                ? 'bg-brand-50 text-brand-700'
+                ? 'bg-brand-50 text-brand-ink'
                 : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
             )
           }
@@ -178,6 +179,7 @@ export function AdminLayout() {
                 {t(`role.${me.data.user.role}` as MessageKey)}
               </span>
             </div>
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"

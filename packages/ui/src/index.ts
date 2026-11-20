@@ -16,3 +16,4 @@ export * from './components/VideoPlayer';
 export * from './components/Reveal';
 export * from './components/WalkingPotato';
 export * from './components/BrandMark';
+export * from './components/ThemeToggle';

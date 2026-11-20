@@ -149,7 +149,7 @@ export function TopicPicker({
                     )}
                   >
                     <span className="w-4 shrink-0">
-                      {n.id === value ? <Check className="h-4 w-4 text-brand-600" /> : null}
+                      {n.id === value ? <Check className="h-4 w-4 text-brand-ink" /> : null}
                     </span>
                     <span className="truncate">{n.name}</span>
                     {n.archived ? (

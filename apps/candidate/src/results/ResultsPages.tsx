@@ -49,7 +49,7 @@ function BackLink({ to, label }: { to: string; label: string }) {
   return (
     <Link
       to={to}
-      className="mb-4 inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
+      className="mb-4 inline-flex items-center gap-1 text-sm text-brand-ink hover:text-brand-ink"
     >
       <ChevronLeft className="h-4 w-4" /> {label}
     </Link>
@@ -69,7 +69,7 @@ function MiniStat({
 }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-surface-muted px-4 py-3">
-      <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
+      <Icon className="h-5 w-5 shrink-0 text-brand-ink" aria-hidden />
       <div className="min-w-0">
         <p className="text-xs text-ink-muted">{label}</p>
         <p className="tabular truncate text-lg font-semibold text-ink" data-testid={testId}>
@@ -208,7 +208,7 @@ function NotReleased({ error }: { error: ApiError }) {
   const at = typeof error.body.releaseAt === 'string' ? error.body.releaseAt : null;
   return (
     <Card className="p-10 text-center" data-testid="not-released">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-ink">
         <Lock className="h-7 w-7" aria-hidden />
       </span>
       <p className="text-lg font-semibold text-ink">{t('results.notReleased')}</p>
@@ -273,7 +273,7 @@ export function ReportCardPage() {
       <div className="space-y-6" data-testid="report-card">
         {/* Hero: score, rank, release state */}
         <Reveal variant="scale">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 p-6 text-white shadow-pop sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-hero-from to-hero-to p-6 text-white shadow-pop sm:p-8">
             <div
               aria-hidden
               className="blob-a pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
@@ -308,7 +308,7 @@ export function ReportCardPage() {
                     </span>
                   ) : null}
                   {c.rank?.status === 'PROVISIONAL' ? (
-                    <span className="rounded-full bg-warning/90 px-3 py-1 text-xs font-semibold text-white">
+                    <span className="rounded-full bg-warning/90 px-3 py-1 text-xs font-semibold text-on-brand">
                       {t('results.provisional')}
                     </span>
                   ) : null}
@@ -322,7 +322,7 @@ export function ReportCardPage() {
               {c.answerKeyAvailable ? (
                 <Link
                   to={`/results/${c.examId}/review`}
-                  className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:self-center"
+                  className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-deep hover:bg-brand-50 sm:self-center"
                   data-testid="open-review"
                 >
                   <FileText className="h-4 w-4" /> {t('results.review')}
@@ -418,7 +418,7 @@ export function ReportCardPage() {
                       onClick={() => setView(v)}
                       className={
                         view === v
-                          ? 'rounded-md bg-brand-600 px-3 py-1 text-white'
+                          ? 'rounded-md bg-brand-600 px-3 py-1 text-on-brand'
                           : 'rounded-md px-3 py-1 text-ink-muted hover:text-ink'
                       }
                     >
@@ -538,7 +538,7 @@ export function ArchivePage() {
                   {a.released ? (
                     <Link
                       to={`/results/${a.examId}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-100"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-100"
                     >
                       {t('archive.openReport')} →
                     </Link>
@@ -552,7 +552,7 @@ export function ArchivePage() {
                   ) : (
                     <Link
                       to={`/exams/${a.examId}/room`}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-brand-600"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink"
                     >
                       <PlayCircle className="h-4 w-4" aria-hidden /> {t('archive.resume')} →
                     </Link>
@@ -595,7 +595,7 @@ export function ReviewPage() {
       <>
         <BackLink to={`/results/${id}`} label={t('results.backToCard')} />
         <Card className="p-10 text-center" data-testid="key-locked">
-          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-ink">
             <Lock className="h-7 w-7" aria-hidden />
           </span>
           <p className="text-ink-muted">{q.error.message}</p>
@@ -726,7 +726,7 @@ export function ReviewPage() {
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                     filter === f
-                      ? 'bg-brand-600 text-white'
+                      ? 'bg-brand-600 text-on-brand'
                       : 'bg-surface-sunken text-ink-muted hover:text-ink',
                   )}
                 >

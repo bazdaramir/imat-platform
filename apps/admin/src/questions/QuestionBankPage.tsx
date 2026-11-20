@@ -191,7 +191,7 @@ export function QuestionBankPage() {
               className={cn(
                 '-mb-px whitespace-nowrap rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition-colors',
                 tab === id
-                  ? 'border-brand-600 text-brand-700'
+                  ? 'border-brand-600 text-brand-ink'
                   : 'border-transparent text-ink-muted hover:text-ink',
               )}
             >

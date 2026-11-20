@@ -76,7 +76,7 @@ function ToolButton({
       className={cn(
         'inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink disabled:opacity-40',
         text ? 'px-2 text-xs font-medium' : 'w-8',
-        active && 'bg-brand-50 text-brand-700',
+        active && 'bg-brand-50 text-brand-ink',
       )}
     >
       <Icon className={cn('h-4 w-4', Icon === Loader2 && 'animate-spin')} />

@@ -164,7 +164,7 @@ export function NewExamModal({ open, onClose }: { open: boolean; onClose: () => 
               <m.icon
                 className={cn(
                   'mt-0.5 h-5 w-5 shrink-0',
-                  mode === m.mode ? 'text-brand-600' : 'text-ink-faint',
+                  mode === m.mode ? 'text-brand-ink' : 'text-ink-faint',
                 )}
               />
               <span>

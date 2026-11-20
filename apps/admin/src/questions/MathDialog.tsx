@@ -135,7 +135,7 @@ export function MathDialog({
                 onClick={() => setTab(k)}
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium',
-                  tab === k ? 'bg-brand-600 text-white' : 'text-ink-muted hover:text-ink',
+                  tab === k ? 'bg-brand-600 text-on-brand' : 'text-ink-muted hover:text-ink',
                 )}
               >
                 {k === 'visual' ? t('editor.visual') : t('editor.rawLatex')}

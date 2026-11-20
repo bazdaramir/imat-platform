@@ -288,7 +288,7 @@ export function ExamRoomPage() {
         <p className="text-ink-muted" data-testid="room-error">
           {snap.error}
         </p>
-        <Link to="/" className="font-medium text-brand-600 hover:text-brand-700">
+        <Link to="/" className="font-medium text-brand-ink hover:text-brand-ink">
           {t('room.back')}
         </Link>
       </div>
@@ -355,7 +355,7 @@ export function ExamRoomPage() {
                     st === 'blank' &&
                       'border-line bg-surface text-ink-muted hover:border-brand-300',
                     (st === 'answered' || st === 'flagged-answered') &&
-                      'border-brand-600 bg-brand-600 text-white',
+                      'border-brand-600 bg-brand-600 text-on-brand',
                     st === 'flagged' && 'border-warning bg-warning/10 text-warning',
                     active && 'ring-2 ring-brand-300 ring-offset-1',
                   )}
@@ -484,7 +484,9 @@ export function ExamRoomPage() {
                       <span
                         className={cn(
                           'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                          selected ? 'bg-brand-600 text-white' : 'bg-surface-sunken text-ink-muted',
+                          selected
+                            ? 'bg-brand-600 text-on-brand'
+                            : 'bg-surface-sunken text-ink-muted',
                         )}
                       >
                         {optionLabelAt(i)}

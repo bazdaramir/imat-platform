@@ -39,7 +39,7 @@ function Stat({
 }) {
   const body = (
     <Card className="lift flex items-center gap-4 p-5">
-      <span className="icon-pop flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+      <span className="icon-pop flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-ink">
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <div>
@@ -59,7 +59,7 @@ function Action({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label
       to={to}
       className="lift flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink"
     >
-      <span className="icon-pop flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600/10 text-brand-600">
+      <span className="icon-pop flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600/10 text-brand-ink">
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       {label}
@@ -171,7 +171,7 @@ export function DashboardPage() {
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold text-ink">{t('dashboard.examsNow')}</h2>
-            <Link to="/exams" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Link to="/exams" className="text-sm font-medium text-brand-ink hover:text-brand-ink">
               {t('dashboard.allExams')} →
             </Link>
           </div>
@@ -183,7 +183,7 @@ export function DashboardPage() {
                 <li key={e.id}>
                   <Link
                     to={`/exams/${e.id}`}
-                    className="flex items-center gap-3 py-2.5 text-sm hover:text-brand-700"
+                    className="flex items-center gap-3 py-2.5 text-sm hover:text-brand-ink"
                   >
                     <Badge tone={e.status === 'OPEN' ? 'success' : 'brand'}>
                       {e.status === 'OPEN' ? t('exams.status.OPEN') : t('exams.status.SCHEDULED')}
@@ -204,7 +204,7 @@ export function DashboardPage() {
             <h2 className="font-semibold text-ink">{t('dashboard.bank')}</h2>
             <Link
               to="/question-bank"
-              className="text-sm font-medium text-brand-600 hover:text-brand-700"
+              className="text-sm font-medium text-brand-ink hover:text-brand-ink"
             >
               →
             </Link>
@@ -238,7 +238,7 @@ export function DashboardPage() {
             <h2 className="flex items-center gap-2 font-semibold text-ink">
               <Activity className="h-4 w-4 text-ink-faint" aria-hidden /> {t('dashboard.activity')}
             </h2>
-            <Link to="/audit" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Link to="/audit" className="text-sm font-medium text-brand-ink hover:text-brand-ink">
               {t('dashboard.activityAll')} →
             </Link>
           </div>

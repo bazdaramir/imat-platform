@@ -50,7 +50,7 @@ export function LandingPreview() {
                 <span className="h-2.5 w-2.5 rounded-full bg-warning/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
               </div>
-              <span className="tabular flex items-center gap-1.5 rounded-full bg-brand-600/10 px-3 py-1 text-sm font-semibold text-brand-700">
+              <span className="tabular flex items-center gap-1.5 rounded-full bg-brand-600/10 px-3 py-1 text-sm font-semibold text-brand-ink">
                 <Timer className="h-4 w-4" /> {t('landing.preview.timeLeft')} {left}
               </span>
             </div>
@@ -78,7 +78,7 @@ export function LandingPreview() {
                     <span
                       className={
                         i === 1
-                          ? 'flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white'
+                          ? 'flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-on-brand'
                           : 'flex h-7 w-7 items-center justify-center rounded-full border border-line text-xs font-semibold'
                       }
                     >
@@ -163,7 +163,7 @@ export function LandingCta({ open }: { open: boolean }) {
     <section className="px-4 pb-16">
       <Reveal
         variant="scale"
-        className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-brand-900 px-8 py-12 text-center text-white shadow-pop"
+        className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-gradient-to-br from-hero-from to-hero-to px-8 py-12 text-center text-white shadow-pop"
       >
         <div
           aria-hidden
@@ -180,7 +180,7 @@ export function LandingCta({ open }: { open: boolean }) {
             <Link to="/register" data-testid="landing-cta-register">
               <Button
                 size="lg"
-                className="!bg-white !text-brand-700 hover:!bg-brand-50"
+                className="!bg-white !text-brand-deep hover:!bg-brand-50"
                 icon={<ArrowRight className="h-4 w-4" />}
               >
                 {t('landing.cta.register')}

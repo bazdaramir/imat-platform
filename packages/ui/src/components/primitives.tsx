@@ -15,7 +15,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm disabled:bg-brand-200',
+  primary: 'bg-brand-600 text-on-brand hover:bg-brand-700 shadow-sm disabled:bg-brand-200 disabled:text-on-brand/60',
   secondary:
     'bg-surface text-ink border border-line hover:bg-surface-sunken disabled:text-ink-faint',
   ghost: 'text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:text-ink-faint',
@@ -132,7 +132,7 @@ export function Checkbox({
       <input
         id={rest.id ?? id}
         type="checkbox"
-        className="h-4 w-4 rounded border-line text-brand-600 accent-brand-600 focus:ring-brand-500"
+        className="h-4 w-4 rounded border-line text-brand-ink accent-brand-600 focus:ring-brand-500"
         {...rest}
       />
       <span>{label}</span>
@@ -186,7 +186,7 @@ export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
 type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'accent';
 const TONES: Record<Tone, string> = {
   neutral: 'bg-surface-sunken text-ink-muted',
-  brand: 'bg-brand-50 text-brand-700',
+  brand: 'bg-brand-50 text-brand-ink',
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   danger: 'bg-danger/10 text-danger',

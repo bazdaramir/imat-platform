@@ -11,7 +11,7 @@ export function CandidateLoginPage() {
   const signUp = (
     <Link
       to="/register"
-      className="font-medium text-brand-600 hover:text-brand-700"
+      className="font-medium text-brand-ink hover:text-brand-ink"
       data-testid="create-account"
     >
       {t('auth.createAccount')}
@@ -23,7 +23,7 @@ export function CandidateLoginPage() {
       {cfg.data?.region === 'IR' ? t('auth.abroad') : t('auth.inIran')}{' '}
       <a
         href={peer}
-        className="font-medium text-brand-600 hover:text-brand-700"
+        className="font-medium text-brand-ink hover:text-brand-ink"
         dir="ltr"
         rel="noopener"
       >

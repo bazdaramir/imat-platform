@@ -165,7 +165,7 @@ function TagInput({ value, onChange }: { value: string[]; onChange: (v: string[]
       {value.map((tg) => (
         <span
           key={tg}
-          className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700"
+          className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-ink"
         >
           <Bdi>{tg}</Bdi>
           <button
@@ -738,7 +738,7 @@ export function QuestionEditorPage() {
                     className={cn(
                       'tabular h-7 min-w-8 rounded-md px-2 text-sm font-medium transition-colors',
                       draft.options.length === n
-                        ? 'bg-brand-600 text-white'
+                        ? 'bg-brand-600 text-on-brand'
                         : 'text-ink-muted hover:bg-surface-sunken',
                     )}
                   >
@@ -803,7 +803,7 @@ export function QuestionEditorPage() {
                     {stripped ? (
                       <button
                         type="button"
-                        className="mt-1 text-xs font-medium text-brand-600 hover:text-brand-700"
+                        className="mt-1 text-xs font-medium text-brand-ink hover:text-brand-ink"
                         data-testid={`strip-label-${l}`}
                         onClick={() => {
                           setOptions(
@@ -942,7 +942,7 @@ export function QuestionEditorPage() {
                     <li key={v.id} className="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        className="font-medium text-brand-600 hover:text-brand-700"
+                        className="font-medium text-brand-ink hover:text-brand-ink"
                         onClick={() => setViewVersion(v.version)}
                       >
                         v{v.version}

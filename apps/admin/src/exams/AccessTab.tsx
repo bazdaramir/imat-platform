@@ -136,7 +136,7 @@ export function AccessTab({ exam }: { exam: ExamDetailDto }) {
               <Icon
                 className={cn(
                   'mt-0.5 h-5 w-5',
-                  state.mode === m ? 'text-brand-600' : 'text-ink-faint',
+                  state.mode === m ? 'text-brand-ink' : 'text-ink-faint',
                 )}
               />
               <span>
@@ -168,7 +168,7 @@ export function AccessTab({ exam }: { exam: ExamDetailDto }) {
                   className={cn(
                     'rounded-full border px-3 py-1 text-sm transition-colors disabled:cursor-not-allowed',
                     on
-                      ? 'border-brand-500 bg-brand-50 text-brand-700'
+                      ? 'border-brand-500 bg-brand-50 text-brand-ink'
                       : 'border-line text-ink-muted hover:border-brand-200',
                   )}
                 >
@@ -262,7 +262,7 @@ export function AccessTab({ exam }: { exam: ExamDetailDto }) {
       {isSuper ? (
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <Card className="p-5" data-testid="access-preview">
-            <div className="flex items-center gap-2 text-brand-700">
+            <div className="flex items-center gap-2 text-brand-ink">
               <Users className="h-5 w-5" />
               <p className="tabular text-lg font-semibold">
                 {t('exams.access.preview', { n: formatNumber(preview.data?.eligible ?? 0) })}

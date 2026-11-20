@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   'mt-0.5 h-4 w-4 shrink-0',
                   it.kind === 'success' && 'text-success',
                   it.kind === 'error' && 'text-danger',
-                  it.kind === 'info' && 'text-brand-600',
+                  it.kind === 'info' && 'text-brand-ink',
                 )}
                 aria-hidden
               />

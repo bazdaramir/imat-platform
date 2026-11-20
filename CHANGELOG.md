@@ -2,6 +2,12 @@
 
 All notable changes. Versions are git tags.
 
+## Theme: white + amber-gold, Light / Dark
+
+- The approved palette now drives both apps: tokens in `packages/ui/src/theme.css` (gold fills, dark-amber text on light, gold text on dark, dark text on gold buttons, hero banners in deep amber), a Light / Dark toggle in the candidate and admin headers, the landing page and the sign-in pages.
+- Dark mode follows `prefers-color-scheme` until the visitor chooses; the choice is saved in the browser. `/theme-init.js` sets it before first paint (no flash, CSP-safe).
+- Tests: token contrast (WCAG AA) in `packages/ui/src/theme.test.ts`, toggle e2e in `e2e/theme-toggle.spec.ts`.
+
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
 - **Presentation** Showcase data (`SHOWCASE=true`: 48 questions, three exams with results for 20 candidates, plans, universities, sample video), Render blueprint and single-service image (`docs/DEPLOY-RENDER.md`), theme preview page at `/theme-preview` (`docs/THEME-PREVIEW.md`), watermark larger and fainter; walking potato removed for now.

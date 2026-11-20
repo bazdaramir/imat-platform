@@ -1,16 +1,25 @@
 /*
- * THEME TOKENS — the client's visual identity lives here.
+ * THEME TOKENS — the visual identity lives here (approved direction: white + amber-gold, with a dark mode).
  * Values are space-separated RGB channels (used as rgb(var(--x) / alpha)).
- * Replace these with the brand palette when the client supplies it.
+ *  brand-600/500 = solid gold fill, brand-700 = its hover, brand-ink = gold used AS TEXT (dark amber on light, gold on dark),
+ *  on-brand = text on a gold fill, brand-deep = constant dark amber (text on white buttons inside hero banners).
+ * Dark mode: `data-theme="dark"` on <html> (set by /theme-init.js from the saved choice or prefers-color-scheme).
  */
 :root {
-  --brand-50: 238 242 255;
-  --brand-100: 224 231 255;
-  --brand-200: 199 210 254;
-  --brand-500: 99 102 241;
-  --brand-600: 79 70 229;
-  --brand-700: 67 56 202;
-  --brand-900: 30 27 75;
+  --brand-50: 255 251 235;
+  --brand-100: 254 243 199;
+  --brand-200: 253 230 138;
+  --brand-300: 252 211 77;
+  --brand-400: 251 191 36;
+  --brand-500: 245 158 11;
+  --brand-600: 245 158 11;
+  --brand-700: 217 119 6;
+  --brand-900: 120 53 15;
+  --brand-ink: 180 83 9;
+  --on-brand: 17 24 39;
+  --brand-deep: 180 83 9;
+  --hero-from: 180 83 9;
+  --hero-to: 120 53 15;
 
   /* "Potato" accent */
   --accent-100: 254 243 199;
@@ -18,14 +27,48 @@
   --accent-700: 161 98 7;
 
   --surface: 255 255 255;
-  --surface-muted: 248 250 252;
-  --surface-sunken: 241 245 249;
-  --ink: 15 23 42;
-  --ink-muted: 71 85 105;
-  --ink-faint: 148 163 184;
-  --line: 226 232 240;
+  --surface-muted: 249 250 251;
+  --surface-sunken: 243 244 246;
+  --ink: 17 24 39;
+  --ink-muted: 75 85 99;
+  --ink-faint: 107 114 128;
+  --line: 229 231 235;
 
   --success: 22 163 74;
   --warning: 202 138 4;
   --danger: 220 38 38;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --brand-50: 54 44 29;
+  --brand-100: 71 56 24;
+  --brand-200: 113 79 12;
+  --brand-300: 146 100 15;
+  --brand-400: 200 140 20;
+  --brand-500: 251 191 36;
+  --brand-600: 251 191 36;
+  --brand-700: 245 158 11;
+  --brand-900: 69 26 3;
+  --brand-ink: 251 191 36;
+  --on-brand: 11 13 17;
+  --brand-deep: 180 83 9;
+  --hero-from: 146 64 14;
+  --accent-100: 92 58 12;
+  --accent-500: 245 158 11;
+  --accent-700: 251 191 36;
+  --hero-to: 69 26 3;
+
+  --surface: 20 24 32;
+  --surface-muted: 11 13 17;
+  --surface-sunken: 28 33 42;
+  --ink: 249 250 251;
+  --ink-muted: 156 163 175;
+  --ink-faint: 128 136 150;
+  --line: 38 44 54;
+
+  --success: 22 163 74;
+  --warning: 251 191 36;
+  --danger: 239 68 68;
+  color-scheme: dark;
 }

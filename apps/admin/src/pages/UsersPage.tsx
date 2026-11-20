@@ -259,7 +259,7 @@ export function UsersPage({ scope }: { scope: Scope }) {
 
         {selected.size > 0 && !isAdmins ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-50 px-4 py-2.5 text-sm">
-            <span className="tabular font-medium text-brand-700">
+            <span className="tabular font-medium text-brand-ink">
               {t('users.selected', { count: selected.size })}
             </span>
             <div className="flex-1" />
@@ -366,7 +366,7 @@ export function UsersPage({ scope }: { scope: Scope }) {
                   <td className="px-4 py-3">
                     <Link
                       to={`${base}/${u.id}`}
-                      className="whitespace-nowrap font-medium text-ink hover:text-brand-700"
+                      className="whitespace-nowrap font-medium text-ink hover:text-brand-ink"
                     >
                       <Bdi>
                         {u.firstName} {u.lastName}

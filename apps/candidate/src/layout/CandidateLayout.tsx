@@ -18,6 +18,7 @@ import {
   UserName,
   type MessageKey,
   BrandMark,
+  ThemeToggle,
 } from '@imat/ui';
 
 const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
@@ -62,7 +63,7 @@ export function CandidateLayout() {
                   cn(
                     'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-brand-50 text-brand-700'
+                      ? 'bg-brand-50 text-brand-ink'
                       : 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
                   )
                 }
@@ -86,6 +87,7 @@ export function CandidateLayout() {
                 className="hidden text-sm font-medium text-ink md:inline"
               />
             ) : null}
+            <ThemeToggle />
             <Button
               variant="ghost"
               size="sm"
@@ -118,7 +120,7 @@ export function CandidateLayout() {
             className={({ isActive }) =>
               cn(
                 'flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium',
-                isActive ? 'text-brand-600' : 'text-ink-muted',
+                isActive ? 'text-brand-ink' : 'text-ink-muted',
               )
             }
           >

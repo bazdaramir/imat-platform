@@ -32,7 +32,7 @@ function Legal({ which }: { which: 'terms' | 'privacy' }) {
           )}
         </article>
         <p className="text-center text-sm">
-          <Link to="/register" className="text-brand-600">
+          <Link to="/register" className="text-brand-ink">
             {t('reg.backToForm')}
           </Link>
         </p>

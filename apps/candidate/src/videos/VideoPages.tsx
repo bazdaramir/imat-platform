@@ -37,7 +37,7 @@ export function VideosPage() {
                 data-testid="video-card"
                 className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card hover:border-brand-300"
               >
-                <PlayCircle className="mt-0.5 h-8 w-8 shrink-0 text-brand-600" aria-hidden />
+                <PlayCircle className="mt-0.5 h-8 w-8 shrink-0 text-brand-ink" aria-hidden />
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{v.title}</p>
                   {v.examTitle ? (
@@ -75,7 +75,7 @@ export function VideoWatchPage() {
     <>
       <Link
         to="/videos"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-700"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-brand-ink hover:text-brand-ink"
       >
         <ChevronLeft className="h-4 w-4" /> {t('video.title')}
       </Link>
