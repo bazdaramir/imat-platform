@@ -25,7 +25,7 @@ import { NewExamModal } from './NewExamModal';
 const FILTERS: (ExamStatus | '')[] = ['', 'DRAFT', 'SCHEDULED', 'OPEN', 'CLOSED', 'ARCHIVED'];
 
 export function ExamsPage() {
-  useDocumentTitle(t('exams.title'), t('app.adminTitle'));
+  useDocumentTitle(t('exams.title'), t('app.adminDocTitle'));
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const dq = useDebounced(q, 300);

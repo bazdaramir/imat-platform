@@ -71,7 +71,7 @@ const actionLabel = (a: string) => a.replace(/[._]/g, ' ');
 
 export function DashboardPage() {
   const me = useMe();
-  useDocumentTitle(t('nav.dashboard'), t('app.adminTitle'));
+  useDocumentTitle(t('nav.dashboard'), t('app.adminDocTitle'));
   const isSuper = me.data?.user.role === 'SUPER_ADMIN';
   const stats = useQuery({
     queryKey: ['dashboard'],

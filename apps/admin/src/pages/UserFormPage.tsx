@@ -118,7 +118,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   const tags = useTags();
   useDocumentTitle(
     isNew ? (scope === 'admins' ? t('users.newAdmin') : t('users.new')) : t('users.edit'),
-    t('app.adminTitle'),
+    t('app.adminDocTitle'),
   );
 
   const user = useQuery({

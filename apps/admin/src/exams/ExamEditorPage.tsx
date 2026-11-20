@@ -38,7 +38,7 @@ export function ExamEditorPage() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'questions') as Tab;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  useDocumentTitle(exam.data?.title ?? t('exams.title'), t('app.adminTitle'));
+  useDocumentTitle(exam.data?.title ?? t('exams.title'), t('app.adminDocTitle'));
 
   const action = useMutation<
     ExamDetailDto | { ok: true },

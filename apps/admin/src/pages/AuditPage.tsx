@@ -23,7 +23,7 @@ const dayStart = (d: string) => (d ? new Date(`${d}T00:00:00`).toISOString() : u
 const dayEnd = (d: string) => (d ? new Date(`${d}T23:59:59.999`).toISOString() : undefined);
 
 export function AuditPage() {
-  useDocumentTitle(t('audit.title'), t('app.adminTitle'));
+  useDocumentTitle(t('audit.title'), t('app.adminDocTitle'));
   const cfg = usePublicConfig();
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
   const [page, setPage] = useState(1);

@@ -42,7 +42,7 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 
 /** Operators' view of the link between the two servers (IR side drives the sync). */
 export function SyncPage() {
-  useDocumentTitle(t('sync.title'), t('app.adminTitle'));
+  useDocumentTitle(t('sync.title'), t('app.adminDocTitle'));
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({

@@ -76,7 +76,7 @@ function AvailBadge({ state }: { state: Avail }) {
 }
 
 export function RegisterPage() {
-  useDocumentTitle(t('reg.title'), t('app.candidateTitle'));
+  useDocumentTitle(t('reg.title'), t('app.candidateDocTitle'));
   const navigate = useNavigate();
   const qc = useQueryClient();
   const info = useQuery({

@@ -73,7 +73,7 @@ const NAV: { href: string; key: MessageKey }[] = [
  * staff use the same form — and the way to create an account. Signed-in candidates never see it.
  */
 export function LandingPage() {
-  useDocumentTitle('', t('app.candidateTitle'));
+  useDocumentTitle('', t('app.candidateDocTitle'));
   const cfg = usePublicConfig();
   const reg = useQuery({
     queryKey: ['public-registration'],

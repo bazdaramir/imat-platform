@@ -274,7 +274,7 @@ export function QuestionEditorPage() {
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
   const topics = useTopics();
   const sources = useSources();
-  useDocumentTitle(isNew ? t('bank.new') : t('bank.edit'), t('app.adminTitle'));
+  useDocumentTitle(isNew ? t('bank.new') : t('bank.edit'), t('app.adminDocTitle'));
 
   const detail = useQuery({
     queryKey: ['question', id],

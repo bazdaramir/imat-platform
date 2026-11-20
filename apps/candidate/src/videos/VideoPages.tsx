@@ -14,7 +14,7 @@ import {
 } from '@imat/ui';
 
 export function VideosPage() {
-  useDocumentTitle(t('video.title'), t('app.candidateTitle'));
+  useDocumentTitle(t('video.title'), t('app.candidateDocTitle'));
   const q = useQuery({
     queryKey: ['candidate', 'videos'],
     queryFn: () => api<VideoListItemDto[]>('/me/videos'),
@@ -70,7 +70,7 @@ export function VideoWatchPage() {
     queryFn: () => api<VideoListItemDto[]>('/me/videos'),
   });
   const v = q.data?.find((x) => x.id === id);
-  useDocumentTitle(v?.title ?? t('video.title'), t('app.candidateTitle'));
+  useDocumentTitle(v?.title ?? t('video.title'), t('app.candidateDocTitle'));
   return (
     <>
       <Link

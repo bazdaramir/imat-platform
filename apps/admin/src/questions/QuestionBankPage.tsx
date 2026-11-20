@@ -52,7 +52,7 @@ import { mediaUrl, sourceLabel, useQuestionTags, useSources } from './hooks';
 const TABS = ['', 'DRAFT', 'READY', 'ARCHIVED', 'ALL'] as const;
 
 export function QuestionBankPage() {
-  useDocumentTitle(t('nav.questionBank'), t('app.adminTitle'));
+  useDocumentTitle(t('nav.questionBank'), t('app.adminDocTitle'));
   const qc = useQueryClient();
   const toast = useToast();
   const [picked, setPicked] = useState<Set<string>>(new Set());

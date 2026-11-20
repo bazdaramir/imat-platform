@@ -145,7 +145,7 @@ function Group({
 }
 
 export function MyExamsPage() {
-  useDocumentTitle(t('nav.myExams'), t('app.candidateTitle'));
+  useDocumentTitle(t('nav.myExams'), t('app.candidateDocTitle'));
   const now = useNow();
   const [filter, setFilter] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -289,7 +289,7 @@ export function ExamInfoPage() {
     queryKey: ['candidate', 'exam', id],
     queryFn: () => api<CandidateExamDto>(`/me/exams/${id}`),
   });
-  useDocumentTitle(q.data?.title ?? t('nav.myExams'), t('app.candidateTitle'));
+  useDocumentTitle(q.data?.title ?? t('nav.myExams'), t('app.candidateDocTitle'));
   if (q.isLoading) return <Spinner />;
   if (!q.data) return <p className="text-danger">{q.error?.message}</p>;
   const e = q.data;

@@ -1,6 +1,8 @@
 {
   "app.adminTitle": "Admin Panel",
   "app.candidateTitle": "Exam Portal",
+  "app.adminDocTitle": "Exam Abad · Admin",
+  "app.candidateDocTitle": "Exam Abad",
   "common.save": "Save",
   "common.saving": "Saving…",
   "common.cancel": "Cancel",

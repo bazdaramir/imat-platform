@@ -23,7 +23,7 @@ type SourceForm = Partial<SourceExamDto>;
 
 /** Source exams ("origin exam" labels). Topics have their own page. */
 export function CatalogPage() {
-  useDocumentTitle(t('bank.catalog'), t('app.adminTitle'));
+  useDocumentTitle(t('bank.catalog'), t('app.adminDocTitle'));
   const me = useMe();
   const isSuper = me.data?.user.role === 'SUPER_ADMIN';
   const qc = useQueryClient();

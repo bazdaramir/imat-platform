@@ -28,7 +28,7 @@ import {
 } from '@imat/ui';
 
 export function ImportPage() {
-  useDocumentTitle(t('import.title'), t('app.adminTitle'));
+  useDocumentTitle(t('import.title'), t('app.adminDocTitle'));
   const qc = useQueryClient();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);

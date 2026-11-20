@@ -37,7 +37,7 @@ const mmss = (s: number | null) =>
   s === null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function VideosPage() {
-  useDocumentTitle(t('video.title'), t('app.adminTitle'));
+  useDocumentTitle(t('video.title'), t('app.adminDocTitle'));
   const qc = useQueryClient();
   const toast = useToast();
   const [upload, setUpload] = useState(false);

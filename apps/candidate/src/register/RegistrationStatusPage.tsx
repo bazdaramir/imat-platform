@@ -53,7 +53,7 @@ function Countdown({ order }: { order: OrderDto }) {
 
 /** What a payer sees while the account waits for the payment to be confirmed. */
 export function RegistrationStatusPage() {
-  useDocumentTitle(t('reg.status.title'), t('app.candidateTitle'));
+  useDocumentTitle(t('reg.status.title'), t('app.candidateDocTitle'));
   const qc = useQueryClient();
   const navigate = useNavigate();
   const logout = useLogout();

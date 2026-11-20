@@ -47,7 +47,7 @@ const STATUS_TONE = {
 } as const;
 
 export function RegistrationPage() {
-  useDocumentTitle(t('reg.admin.title'), t('app.adminTitle'));
+  useDocumentTitle(t('reg.admin.title'), t('app.adminDocTitle'));
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : 'payments') as Tab;
   return (

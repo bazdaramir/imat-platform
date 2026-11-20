@@ -21,7 +21,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function SettingsPage() {
-  useDocumentTitle(t('nav.settings'), t('app.adminTitle'));
+  useDocumentTitle(t('nav.settings'), t('app.adminDocTitle'));
   const cfg = usePublicConfig();
   const me = useMe();
   return (

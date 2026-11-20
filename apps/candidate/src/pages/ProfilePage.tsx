@@ -22,7 +22,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function ProfilePage() {
-  useDocumentTitle(t('nav.profile'), t('app.candidateTitle'));
+  useDocumentTitle(t('nav.profile'), t('app.candidateDocTitle'));
   const me = useMe();
   const u = me.data?.user;
   return (

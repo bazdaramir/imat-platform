@@ -178,7 +178,7 @@ export function ExamRoomPage() {
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  useDocumentTitle(data?.exam?.title ?? t('nav.myExams'), t('app.candidateTitle'));
+  useDocumentTitle(data?.exam?.title ?? t('nav.myExams'), t('app.candidateDocTitle'));
 
   const mediaUrl = useCallback(
     (mediaId: string) =>

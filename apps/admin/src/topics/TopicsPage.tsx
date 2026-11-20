@@ -57,7 +57,7 @@ const DEFAULT_COLOR = '#4f46e5';
 
 /** Topic tree management (CR-01 §4): create, rename, move (drag & drop), reorder, archive, delete. */
 export function TopicsPage() {
-  useDocumentTitle(t('topics.title'), t('app.adminTitle'));
+  useDocumentTitle(t('topics.title'), t('app.adminDocTitle'));
   const me = useMe();
   const isSuper = me.data?.user.role === 'SUPER_ADMIN';
   const qc = useQueryClient();

@@ -6,7 +6,7 @@ import { Brand } from '../layout/CandidateLayout';
 
 /** Terms and privacy notice (texts are edited by the Super Admin; public, no sign-in). */
 function Legal({ which }: { which: 'terms' | 'privacy' }) {
-  useDocumentTitle(t(which === 'terms' ? 'reg.terms' : 'reg.privacy'), t('app.candidateTitle'));
+  useDocumentTitle(t(which === 'terms' ? 'reg.terms' : 'reg.privacy'), t('app.candidateDocTitle'));
   const q = useQuery({
     queryKey: ['public-registration'],
     queryFn: () => api<PublicRegistrationDto>('/public/registration'),

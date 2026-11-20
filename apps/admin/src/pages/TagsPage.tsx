@@ -36,7 +36,7 @@ const PALETTE = [
 ];
 
 export function TagsPage() {
-  useDocumentTitle(t('tags.title'), t('app.adminTitle'));
+  useDocumentTitle(t('tags.title'), t('app.adminDocTitle'));
   const tags = useTags();
   const qc = useQueryClient();
   const toast = useToast();

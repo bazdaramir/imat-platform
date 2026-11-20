@@ -83,7 +83,7 @@ function MiniStat({
 // ───────────── Results list + trend ─────────────
 
 export function ResultsPage() {
-  useDocumentTitle(t('nav.results'), t('app.candidateTitle'));
+  useDocumentTitle(t('nav.results'), t('app.candidateDocTitle'));
   const q = useQuery({
     queryKey: ['candidate', 'results'],
     queryFn: () => api<{ items: ResultListItemDto[] }>('/me/results'),
@@ -228,7 +228,7 @@ export function ReportCardPage() {
     queryFn: () => api<ReportCardDto>(`/me/results/${id}`),
     retry: false,
   });
-  useDocumentTitle(q.data?.title ?? t('nav.results'), t('app.candidateTitle'));
+  useDocumentTitle(q.data?.title ?? t('nav.results'), t('app.candidateDocTitle'));
   const [view, setView] = useState<'sections' | 'topics'>('sections');
   const back = <BackLink to="/results" label={t('nav.results')} />;
   if (q.isLoading) return <Spinner />;
@@ -489,7 +489,7 @@ export function ReportCardPage() {
 // ───────────── Archive ─────────────
 
 export function ArchivePage() {
-  useDocumentTitle(t('nav.archive'), t('app.candidateTitle'));
+  useDocumentTitle(t('nav.archive'), t('app.candidateDocTitle'));
   const q = useQuery({
     queryKey: ['candidate', 'archive'],
     queryFn: () => api<{ items: ArchiveItemDto[] }>('/me/archive'),
@@ -579,7 +579,7 @@ export function ReviewPage() {
     queryFn: () => api<ReviewDto>(`/me/results/${id}/review`),
     retry: false,
   });
-  useDocumentTitle(q.data?.title ?? t('results.review'), t('app.candidateTitle'));
+  useDocumentTitle(q.data?.title ?? t('results.review'), t('app.candidateDocTitle'));
   const counts = useMemo(() => {
     const qs = q.data?.questions ?? [];
     return {

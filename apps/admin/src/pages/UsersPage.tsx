@@ -74,7 +74,7 @@ function SortHeader({
 export function UsersPage({ scope }: { scope: Scope }) {
   const isAdmins = scope === 'admins';
   const base = isAdmins ? '/admins' : '/users';
-  useDocumentTitle(isAdmins ? t('users.adminsTitle') : t('users.title'), t('app.adminTitle'));
+  useDocumentTitle(isAdmins ? t('users.adminsTitle') : t('users.title'), t('app.adminDocTitle'));
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
