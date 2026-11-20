@@ -29,7 +29,7 @@ import {
   usePublicConfig,
   UserName,
   type MessageKey,
-  BrandMark,
+  ExamAbadLogo,
   ThemeToggle,
 } from '@imat/ui';
 
@@ -63,15 +63,8 @@ export function Brand({ compact }: { compact?: boolean }) {
   const cfg = usePublicConfig();
   return (
     <div className="flex items-center gap-2.5">
-      <BrandMark size={40} />
-      {!compact ? (
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold text-ink">
-            {cfg.data?.brandName ?? 'Exam Abad'}
-          </span>
-          <span className="block text-xs text-ink-muted">{t('app.adminTitle')}</span>
-        </span>
-      ) : null}
+      <ExamAbadLogo href="/" name={compact ? '' : (cfg.data?.brandName ?? 'Exam Abad')} />
+      {!compact ? <span className="text-xs text-ink-muted">{t('app.adminTitle')}</span> : null}
     </div>
   );
 }

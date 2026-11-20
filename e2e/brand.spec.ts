@@ -9,16 +9,9 @@ test.describe('Exam Abad: logo and name', () => {
     const page = await anon.newPage();
     await page.goto(`${CANDIDATE_URL}/`);
     await expect(page.getByTestId('landing').getByText('Exam Abad').first()).toBeVisible();
-    const logo = page.locator('header img[src="/assets/logo.png"]').first();
-    await expect(logo).toBeVisible();
-    expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByTestId('ea-logo').first()).toBeVisible();
     await page.goto(`${CANDIDATE_URL}/login`);
-    expect(
-      await page
-        .locator('img[src="/assets/logo.png"]')
-        .first()
-        .evaluate((i: HTMLImageElement) => i.naturalWidth),
-    ).toBeGreaterThan(0);
+    await expect(page.getByTestId('ea-logo').first()).toBeVisible();
     await anon.close();
 
     for (const [state, url] of [
@@ -29,7 +22,7 @@ test.describe('Exam Abad: logo and name', () => {
       const p = await ctx.newPage();
       await p.goto(url);
       await expect(p.getByText('Exam Abad').first()).toBeVisible();
-      await expect(p.locator('img[src="/assets/logo.png"]').first()).toBeVisible();
+      await expect(p.getByTestId('ea-logo').first()).toBeVisible();
       await ctx.close();
     }
   });

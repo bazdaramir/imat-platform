@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  api,
   Card,
   ChangePasswordForm,
   PageHeader,
@@ -17,6 +19,44 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
       <dt className="w-48 shrink-0 text-sm text-ink-muted">{label}</dt>
       <dd className="text-sm text-ink">{value}</dd>
     </div>
+  );
+}
+
+function EasterEggsCard() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['ui-settings'],
+    queryFn: () => api<{ easterEggsEnabled: boolean }>('/admin/settings/ui'),
+  });
+  const save = useMutation({
+    mutationFn: (v: boolean) =>
+      api('/admin/settings/ui', { method: 'PUT', body: { easterEggsEnabled: v } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['ui-settings'] });
+      void qc.invalidateQueries({ queryKey: ['public-config'] });
+    },
+  });
+  return (
+    <Card className="p-6">
+      <h2 className="mb-2 font-semibold text-ink">Candidate site extras</h2>
+      <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
+        <input
+          type="checkbox"
+          data-testid="easter-eggs-switch"
+          className="mt-1 h-4 w-4 accent-[rgb(var(--brand-600))]"
+          checked={q.data?.easterEggsEnabled ?? true}
+          disabled={!q.data || save.isPending}
+          onChange={(e) => save.mutate(e.target.checked)}
+        />
+        <span>
+          Potato easter eggs on the logo (hover, five clicks, typing “potato”)
+          <span className="block text-xs text-ink-muted">
+            Never active in the exam room or the sign-up forms. Takes effect when the page is
+            reloaded.
+          </span>
+        </span>
+      </label>
+    </Card>
   );
 }
 
@@ -44,6 +84,7 @@ export function SettingsPage() {
             <Row label="Default time zone" value={cfg.data?.defaultTimeZone} />
           </dl>
         </Card>
+        <EasterEggsCard />
         <Card className="p-6">
           <h2 className="mb-2 font-semibold text-ink">{t('settings.account')}</h2>
           {me.data ? (

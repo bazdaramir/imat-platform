@@ -44,3 +44,8 @@ CR-11. Exam-day capacity target is now 1,000 concurrent candidates. Please confi
 CR-12. Once the Bonbast API key exists: confirm the endpoint URL, the request fields and whether the rates are in Toman or Rial (see `BONBAST_API_URL`, `BONBAST_UNIT`).
 CR-13. Should payments get their own "Finance" role (so accountants can approve payments without full Super Admin rights)?
 CR-14. Refund and cancellation policy text for the terms of use (the default text says fees are not refundable once an exam has started).
+CR2-1. Final logo concept and the spelling of the name ("Exam Abad" vs "ExamAbad").
+CR2-2. Final hero copy and call-to-action text. Should the landing also exist in Persian (the build prompt says English only)?
+CR2-3. Does the client want a real cinematic background video (`videoSrc`, see CR-02 §4.1)? Until then the "Study island" scene is used.
+CR2-4. Keep or drop the console greeting (easter egg 5) in production?
+CR2-5. Exact brand colours (hex) for the yellow / gold. Until then the tokens in `theme.css` are used.

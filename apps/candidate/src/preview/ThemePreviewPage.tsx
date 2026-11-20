@@ -26,7 +26,7 @@ import { useDocumentTitle } from '@imat/ui';
 import { cssVars, PALETTES, type Mode } from './palette';
 import './preview.css';
 
-const STORE = 'theme'; // same key as the app's own Light / Dark toggle
+const STORE = 'ea-theme'; // same key as the app's own Light / Dark toggle
 const BRAND = 'Exam Abad';
 
 const readMode = (): Mode => {

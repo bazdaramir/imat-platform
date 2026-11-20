@@ -1,6 +1,6 @@
 # Render Blueprint: a TESTABLE / PRESENTATION deployment of Exam Abad (docs/DEPLOY-RENDER.md).
 # One web service (API + both web apps + background jobs), a PostgreSQL database and a Redis (Key Value) instance.
-# New → Blueprint → pick this repository. Fill in the three values marked "sync: false" when asked.
+# New → Blueprint → pick this repository. The demo passwords are set below (demo only).
 services:
   - type: web
     name: exam-abad
@@ -45,13 +45,13 @@ services:
       - key: SEED_ADMIN_USERNAME
         value: admin
       - key: SEED_ADMIN_PASSWORD
-        sync: false # your admin password (12+ characters); you change it at first sign-in
+        value: ExamAbad-Admin-2026! # DEMO ONLY (private repo). Change it in the dashboard if you share the repo.
       - key: SEED_DEMO
         value: 'true'
       - key: SHOWCASE
         value: 'true' # demo accounts + sample questions, exams, results, plans and a sample video
       - key: SEED_DEMO_PASSWORD
-        sync: false # one shared password for all demo accounts (12+ characters, not "Demo12345")
+        value: ExamAbad-Demo-2026! # DEMO ONLY: the shared password of every demo account
 
   - type: keyvalue
     name: exam-abad-redis

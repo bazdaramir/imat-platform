@@ -13,9 +13,7 @@ every part.
 1. **Push** the repository to GitHub (already done: `bazdaramir/imat-platform`, branch `main`).
 2. In Render: **New → Blueprint** → choose the repository. Render reads `render.yaml` and proposes: the web service
    `exam-abad`, the database `exam-abad-db` and the Key Value store `exam-abad-redis`.
-3. When asked, fill the two values marked "sync: false":
-   - `SEED_ADMIN_PASSWORD` — the password of the Super Admin `admin` (12+ characters; you must change it at the first sign-in).
-   - `SEED_DEMO_PASSWORD` — one shared password for all demo accounts (12+ characters, not `Demo12345`).
+3. Nothing to fill in: the demo passwords are already in `render.yaml` (see the table below). Change them in the service Environment tab if you want others.
 4. **Apply.** The first start takes a few minutes: it builds the image, applies the migrations, creates the demo data and
    converts the sample video. Watch the service's **Logs** until you see `Showcase data created.` and the API is listening.
 5. Open the service URL (`https://exam-abad.onrender.com` or the name Render gives it).
@@ -26,14 +24,15 @@ every part.
 
 ## What the client finds
 
-| Account                             | Password              | What it is                                            |
-| ----------------------------------- | --------------------- | ----------------------------------------------------- |
-| `admin`                             | `SEED_ADMIN_PASSWORD` | Super Admin (change the password at first sign-in)    |
-| `leila.moradi`, `kaveh.rostami` …   | `SEED_DEMO_PASSWORD`  | Super Admins (demo)                                   |
-| `nima.jafari` …                     | `SEED_DEMO_PASSWORD`  | Question designers                                    |
-| `sara.ahmadi`, `ali.ghasemi` … (25) | `SEED_DEMO_PASSWORD`  | Candidates; `Abroad` accounts are on the other region |
+| Role                                                                | Username                                              | Password               |
+| ------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------- |
+| **Admin** (Super Admin, no forced password change)                  | `leila.moradi`                                        | `ExamAbad-Demo-2026!`  |
+| **Candidate** (took Mock 1 and has results; Mock 2 is open to take) | `sara.ahmadi`                                         | `ExamAbad-Demo-2026!`  |
+| Question designer                                                   | `nima.jafari`                                         | `ExamAbad-Demo-2026!`  |
+| Other candidates (25 in all), other staff                           | `ali.ghasemi`, `maryam.zamani`, `hossein.mohammadi` … | `ExamAbad-Demo-2026!`  |
+| Platform owner (asks for a new password at first sign-in)           | `admin`                                               | `ExamAbad-Admin-2026!` |
 
-Choose **Candidate** or **Admin** on the sign-in box. Data created for the demo:
+Sign in at **/login** (the landing page has the _Log in_ button); choose **Candidate** or **Admin** on the sign-in box. Data created for the demo:
 
 - **Question bank:** 48 IMAT-style questions with explanations, in sub-topics under Biology, Chemistry, Physics, Mathematics,
   Logical reasoning and Reading skills & general knowledge.

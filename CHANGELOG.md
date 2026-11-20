@@ -2,6 +2,13 @@
 
 All notable changes. Versions are git tags.
 
+## CR-02: animated landing page, potato easter eggs, new theme tokens
+
+- Public landing at `/`: full-screen hero ("Study island" scene, day and dusk), marquee, how-it-works timeline, self-playing exam-room demo, IMAT format count-ups, sample report card, features, live pricing from the active plans, FAQ, final call to action.
+- Logo easter eggs (hover sprint, five-click cap toss, typing "potato", Konami stampede, console greeting): off in the exam room, sign-up, forced password change and the admin app; Super Admin switch in Settings.
+- Theme tokens from CR-02 (warm paper + gold / warm dark) across both apps; toggle with circular reveal; choice saved as `ea-theme`.
+- Demo deployment: fixed demo accounts in `render.yaml`, fake national IDs on the showcase candidates so the video watermark is complete.
+
 ## Theme: white + amber-gold, Light / Dark
 
 - The approved palette now drives both apps: tokens in `packages/ui/src/theme.css` (gold fills, dark-amber text on light, gold text on dark, dark text on gold buttons, hero banners in deep amber), a Light / Dark toggle in the candidate and admin headers, the landing page and the sign-in pages.

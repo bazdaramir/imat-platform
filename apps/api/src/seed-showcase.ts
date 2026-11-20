@@ -211,6 +211,25 @@ export async function seedShowcase(prisma: PrismaClient): Promise<void> {
       orderBy: { username: 'asc' },
       take: 20,
     });
+    // Demo national IDs (obviously fake) so the video watermark shows a full identity for the showcase candidates.
+    const { CryptoService } = await import('./common/crypto.service');
+    const crypto = app.get(CryptoService);
+    const FAKE_IDS: Record<string, string> = {
+      'sara.ahmadi': '0012345678',
+      'ali.ghasemi': '0023456789',
+      'maryam.zamani': '0034567891',
+      'hossein.mohammadi': '0045678912',
+    };
+    for (const [username, nid] of Object.entries(FAKE_IDS)) {
+      await prisma.user.updateMany({
+        where: { username, nationalIdEnc: null },
+        data: {
+          nationalIdEnc: crypto.encrypt(nid),
+          nationalIdHmac: crypto.hmac(nid),
+          nationalIdType: 'IR_NATIONAL',
+        },
+      });
+    }
     const allEq = mock1.sections.flatMap((s) => s.examQuestionIds);
     const eqs = await prisma.examQuestion.findMany({
       where: { id: { in: allEq } },

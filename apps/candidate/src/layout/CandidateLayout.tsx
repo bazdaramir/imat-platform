@@ -17,7 +17,7 @@ import {
   usePublicConfig,
   UserName,
   type MessageKey,
-  BrandMark,
+  ExamAbadLogo,
   ThemeToggle,
 } from '@imat/ui';
 
@@ -31,17 +31,7 @@ const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
 
 export function Brand() {
   const cfg = usePublicConfig();
-  return (
-    <div className="flex items-center gap-2.5">
-      <BrandMark size={40} />
-      <span className="leading-tight">
-        <span className="block text-sm font-semibold text-ink">
-          {cfg.data?.brandName ?? 'Exam Abad'}
-        </span>
-        <span className="block text-xs text-ink-muted">{t('app.candidateTitle')}</span>
-      </span>
-    </div>
-  );
+  return <ExamAbadLogo href="/" name={cfg.data?.brandName ?? 'Exam Abad'} />;
 }
 
 export function CandidateLayout() {
@@ -84,7 +74,7 @@ export function CandidateLayout() {
             {me.data ? (
               <UserName
                 user={me.data.user}
-                className="hidden text-sm font-medium text-ink md:inline"
+                className="hidden text-sm font-medium text-ink lg:inline"
               />
             ) : null}
             <ThemeToggle />
@@ -95,7 +85,7 @@ export function CandidateLayout() {
               aria-label={t('common.signOut')}
               icon={<LogOut className="h-4 w-4" />}
             >
-              <span className="hidden sm:inline">{t('common.signOut')}</span>
+              <span className="hidden lg:inline">{t('common.signOut')}</span>
             </Button>
           </div>
         </div>

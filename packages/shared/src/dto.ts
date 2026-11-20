@@ -108,4 +108,6 @@ export interface PublicConfigDto {
   adminUrl: string;
   peerCandidateUrl: string | null;
   defaultTimeZone: string;
+  /** Logo easter eggs on the candidate site (admin switch `ui.easter_eggs_enabled`, default on). */
+  easterEggsEnabled: boolean;
 }

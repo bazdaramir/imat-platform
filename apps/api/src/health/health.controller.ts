@@ -64,11 +64,15 @@ export class HealthController {
 @Controller('public')
 @Public()
 export class PublicController {
-  constructor(@Inject(ENV) private readonly cfg: Env) {}
+  constructor(
+    @Inject(ENV) private readonly cfg: Env,
+    private readonly prisma: PrismaService,
+  ) {}
 
   /** Public, non-sensitive runtime config for the SPAs (region badge, cross-region link). */
   @Get('config')
-  config(): PublicConfigDto {
+  async config(): Promise<PublicConfigDto> {
+    const ui = await this.prisma.setting.findUnique({ where: { key: 'ui.easter_eggs_enabled' } });
     return {
       region: this.cfg.REGION,
       brandName: this.cfg.BRAND_NAME,
@@ -76,6 +80,7 @@ export class PublicController {
       adminUrl: this.cfg.ADMIN_BASE_URL,
       peerCandidateUrl: this.cfg.PEER_PUBLIC_URL || null,
       defaultTimeZone: this.cfg.TZ_DEFAULT,
+      easterEggsEnabled: (ui?.value as { enabled?: boolean } | undefined)?.enabled !== false,
     };
   }
 }

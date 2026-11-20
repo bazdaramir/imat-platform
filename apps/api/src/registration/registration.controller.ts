@@ -13,6 +13,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   availabilityQuerySchema,
   ErrorCodes,
@@ -130,6 +131,8 @@ export class MyRegistrationController {
   }
 }
 
+const uiSettingsSchema = z.object({ easterEggsEnabled: z.boolean() });
+
 /** Payments queue, plans, universities, rates and legal texts — Super Admin only. */
 @Controller('admin')
 @Roles('SUPER_ADMIN')
@@ -139,6 +142,7 @@ export class RegistrationAdminController {
     private readonly catalog: RegistrationCatalogService,
     private readonly rates: RatesService,
     private readonly settings: RegistrationSettingsService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // payments
@@ -271,6 +275,24 @@ export class RegistrationAdminController {
     @Body(zod(registrationSettingsSchema)) b: z.infer<typeof registrationSettingsSchema>,
   ) {
     return this.settings.put(b);
+  }
+
+  // UI switches (shown to everyone through /public/config)
+  @Get('settings/ui')
+  async getUi() {
+    const row = await this.prisma.setting.findUnique({ where: { key: 'ui.easter_eggs_enabled' } });
+    return {
+      easterEggsEnabled: (row?.value as { enabled?: boolean } | undefined)?.enabled !== false,
+    };
+  }
+  @Put('settings/ui')
+  async putUi(@Body(zod(uiSettingsSchema)) b: z.infer<typeof uiSettingsSchema>) {
+    await this.prisma.setting.upsert({
+      where: { key: 'ui.easter_eggs_enabled' },
+      create: { key: 'ui.easter_eggs_enabled', value: { enabled: b.easterEggsEnabled } },
+      update: { value: { enabled: b.easterEggsEnabled } },
+    });
+    return b;
   }
 
   // national id

@@ -1,74 +1,175 @@
 /*
- * THEME TOKENS — the visual identity lives here (approved direction: white + amber-gold, with a dark mode).
- * Values are space-separated RGB channels (used as rgb(var(--x) / alpha)).
- *  brand-600/500 = solid gold fill, brand-700 = its hover, brand-ink = gold used AS TEXT (dark amber on light, gold on dark),
- *  on-brand = text on a gold fill, brand-deep = constant dark amber (text on white buttons inside hero banners).
- * Dark mode: `data-theme="dark"` on <html> (set by /theme-init.js from the saved choice or prefers-color-scheme).
+ * THEME TOKENS (CR-02 §5) — light = bright warm paper + yellow→gold, dark = warm near-black + gold.
+ * Switched by <html data-theme="light|dark"> (set before first paint by /theme-init.js; toggled by ThemeToggle).
+ * Channel tokens are space-separated RGB (used as rgb(var(--x) / alpha)); the --ea-* names are the CR-02 contract
+ * used by the landing page. Only this file changes when the client sends the exact brand colours.
+ *  brand-600 = gold fill, brand-700 = its hover, brand-ink = gold used AS TEXT (AA on the page), on-brand = text on a gold fill.
  */
-:root {
-  --brand-50: 255 251 235;
-  --brand-100: 254 243 199;
-  --brand-200: 253 230 138;
-  --brand-300: 252 211 77;
-  --brand-400: 251 191 36;
-  --brand-500: 245 158 11;
-  --brand-600: 245 158 11;
-  --brand-700: 217 119 6;
-  --brand-900: 120 53 15;
-  --brand-ink: 180 83 9;
-  --on-brand: 17 24 39;
-  --brand-deep: 180 83 9;
-  --hero-from: 180 83 9;
-  --hero-to: 120 53 15;
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --brand-50: 255 247 224;
+  --brand-100: 255 243 204;
+  --brand-200: 252 226 140;
+  --brand-300: 249 210 96;
+  --brand-400: 246 199 58;
+  --brand-500: 244 190 42;
+  --brand-600: 244 190 42;
+  --brand-700: 217 146 26;
+  --brand-900: 120 78 0;
+  --brand-ink: 138 90 0;
+  --on-brand: 36 28 11;
+  --brand-deep: 138 90 0;
+  --hero-from: 138 90 0;
+  --hero-to: 84 52 0;
 
-  /* "Potato" accent */
+  /* "Potato" accent (kept for the mascot art) */
   --accent-100: 254 243 199;
   --accent-500: 217 119 6;
   --accent-700: 161 98 7;
 
   --surface: 255 255 255;
-  --surface-muted: 249 250 251;
-  --surface-sunken: 243 244 246;
-  --ink: 17 24 39;
-  --ink-muted: 75 85 99;
-  --ink-faint: 107 114 128;
-  --line: 229 231 235;
+  --surface-muted: 255 251 239;
+  --surface-sunken: 255 243 204;
+  --ink: 36 28 11;
+  --ink-muted: 98 82 48;
+  --ink-faint: 128 110 72;
+  --line: 234 223 192;
 
   --success: 22 163 74;
   --warning: 202 138 4;
   --danger: 220 38 38;
-  color-scheme: light;
+
+  /* CR-02 contract */
+  --ea-bg: #fffbef;
+  --ea-bg-2: #fff3cc;
+  --ea-surface: #ffffff;
+  --ea-fg: #241c0b;
+  --ea-accent: #f4be2a;
+  --ea-accent-strong: #8a5a00;
+  --ea-accent-fg: #241c0b;
+  --ea-ok: #1f8a55;
+  --ea-bad: #c2462f;
+  --ea-chart-3: #e0a21c;
+  --ea-gold-grad: linear-gradient(135deg, #ffe066 0%, #f4be2a 45%, #d9921a 100%);
+  --ea-card-shadow: 0 30px 80px -40px rgba(138, 90, 0, 0.35);
+  --c-bg: 255 251 239;
+  --c-bg-2: 255 243 204;
+  --c-surface: 255 255 255;
+  --c-fg: 36 28 11;
+  --c-accent: 244 190 42;
+  --c-accent-strong: 138 90 0;
+  --c-accent-fg: 36 28 11;
+  --c-ok: 31 138 85;
+  --c-bad: 194 70 47;
+  /* hero scene: golden daylight */
+  --sky-0: #9fd0ee;
+  --sky-1: #cfe8f3;
+  --sky-2: #fff1c9;
+  --sky-3: #ffe08a;
+  --sky-4: #ffc94d;
+  --sun-0: #fff8da;
+  --sun-1: #ffd45e;
+  --cl-0: #ffffff;
+  --cl-1: #fff3d2;
+  --cl-2: #f1d49b;
+  --cl-base: #e5c487;
+  --clf-0: #ffffff;
+  --clf-1: #f7ead0;
+  --clf-2: #e4d2b2;
+  --clf-base: #d8c3a0;
+  --cln-0: #ffffff;
+  --cln-1: #fff4d8;
+  --cln-2: #f2daa8;
+  --cln-base: #e8c98e;
+  --star-op: 0;
+  --ff-op: 0.35;
+  --bird: #6b5a3a;
+  --ray-op: 0.9;
+  --hero-top: rgba(255, 251, 239, 0.15);
+  --hero-bottom: rgba(255, 247, 225, 0.92);
+  --noise-op: 0.12;
 }
 
 :root[data-theme='dark'] {
-  --brand-50: 54 44 29;
-  --brand-100: 71 56 24;
-  --brand-200: 113 79 12;
-  --brand-300: 146 100 15;
-  --brand-400: 200 140 20;
-  --brand-500: 251 191 36;
-  --brand-600: 251 191 36;
-  --brand-700: 245 158 11;
-  --brand-900: 69 26 3;
-  --brand-ink: 251 191 36;
-  --on-brand: 11 13 17;
-  --brand-deep: 180 83 9;
-  --hero-from: 146 64 14;
+  color-scheme: dark;
+  --brand-50: 44 36 18;
+  --brand-100: 62 49 20;
+  --brand-200: 110 79 14;
+  --brand-300: 146 104 18;
+  --brand-400: 190 144 40;
+  --brand-500: 233 185 73;
+  --brand-600: 233 185 73;
+  --brand-700: 242 199 92;
+  --brand-900: 50 32 0;
+  --brand-ink: 242 199 92;
+  --on-brand: 26 19 0;
+  --brand-deep: 138 90 0;
+  --hero-from: 120 78 10;
+  --hero-to: 50 32 0;
+
   --accent-100: 92 58 12;
   --accent-500: 245 158 11;
   --accent-700: 251 191 36;
-  --hero-to: 69 26 3;
 
-  --surface: 20 24 32;
-  --surface-muted: 11 13 17;
-  --surface-sunken: 28 33 42;
-  --ink: 249 250 251;
-  --ink-muted: 156 163 175;
-  --ink-faint: 128 136 150;
-  --line: 38 44 54;
+  --surface: 27 23 14;
+  --surface-muted: 13 11 7;
+  --surface-sunken: 36 31 19;
+  --ink: 245 237 216;
+  --ink-muted: 196 184 156;
+  --ink-faint: 150 138 112;
+  --line: 52 45 30;
 
   --success: 22 163 74;
   --warning: 251 191 36;
   --danger: 239 68 68;
-  color-scheme: dark;
+
+  --ea-bg: #0d0b07;
+  --ea-bg-2: #15120a;
+  --ea-surface: #1b170e;
+  --ea-fg: #f5edd8;
+  --ea-accent: #e9b949;
+  --ea-accent-strong: #f2c75c;
+  --ea-accent-fg: #1a1300;
+  --ea-ok: #5cc98f;
+  --ea-bad: #eb7a62;
+  --ea-chart-3: #c98a1e;
+  --ea-gold-grad: linear-gradient(135deg, #f7d774 0%, #e9b949 45%, #b97b12 100%);
+  --ea-card-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.8);
+  --c-bg: 13 11 7;
+  --c-bg-2: 21 18 10;
+  --c-surface: 27 23 14;
+  --c-fg: 245 237 216;
+  --c-accent: 233 185 73;
+  --c-accent-strong: 242 199 92;
+  --c-accent-fg: 26 19 0;
+  --c-ok: 92 201 143;
+  --c-bad: 235 122 98;
+  /* hero scene: dusk */
+  --sky-0: #0f1630;
+  --sky-1: #2e2d4a;
+  --sky-2: #7e5a5e;
+  --sky-3: #d8955e;
+  --sky-4: #f2b56e;
+  --sun-0: #ffe3b0;
+  --sun-1: #f6b46a;
+  --cl-0: #ffddb0;
+  --cl-1: #e8a774;
+  --cl-2: #c98a66;
+  --cl-base: #7a4e4e;
+  --clf-0: #e9b58a;
+  --clf-1: #a9767a;
+  --clf-2: #7d5b6e;
+  --clf-base: #4e3850;
+  --cln-0: #ffe6c2;
+  --cln-1: #f0b582;
+  --cln-2: #d49870;
+  --cln-base: #9a6457;
+  --star-op: 1;
+  --ff-op: 1;
+  --bird: #2a2230;
+  --ray-op: 0.6;
+  --hero-top: rgba(0, 0, 0, 0.3);
+  --hero-bottom: rgba(0, 0, 0, 0.6);
+  --noise-op: 0.35;
 }

@@ -12,7 +12,7 @@ import {
 import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
-import { ThemeToggle } from './components/ThemeToggle';
+import { ThemeToggle } from './theme/theme';
 import { MascotSlot } from './components/MascotSlot';
 import { useToast } from './components/Toast';
 

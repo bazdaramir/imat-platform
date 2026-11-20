@@ -16,4 +16,7 @@ export * from './components/VideoPlayer';
 export * from './components/Reveal';
 export * from './components/WalkingPotato';
 export * from './components/BrandMark';
-export * from './components/ThemeToggle';
+export * from './theme/theme';
+export * from './brand/potato-mascot';
+export * from './brand/exam-abad-logo';
+export * from './easter-eggs/easter-eggs';

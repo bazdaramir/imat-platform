@@ -24,7 +24,7 @@ const ratio = (a: number[], b: number[]) => {
 const WHITE = [255, 255, 255];
 
 describe.each([
-  ['light', ':root {'],
+  ['light', ':root,'],
   ['dark', ":root[data-theme='dark']"],
 ] as const)('theme tokens (%s)', (_name, selector) => {
   const t = tokens(selector);

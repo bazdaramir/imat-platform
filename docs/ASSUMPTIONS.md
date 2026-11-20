@@ -132,3 +132,9 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 102.  **Watermark:** default text `{full_name} · {national_id} · {username}` with the full national ID (client request); masking and template are Super Admin settings; a user without a stored national ID shows "–" instead.
 103.  **Upload limit** is 2 GB (`VIDEO_MAX_MB`); nginx accepts 2.2 GB on the one upload route only.
 104.  **iPhone:** no custom full screen (the container cannot go full screen on iOS); inline playback keeps the watermark.
+105.  **CR-02 landing:** the animated landing lives in the candidate app at `/` (public); a signed-in candidate sees My Exams on the same address. Hero copy is placeholder English that the client may replace.
+106.  **Mascot art:** the hero scene, logo and easter eggs use the client's potato photo (`/assets/mascot/potato.webp`, transparent); the vector drawing is only the fallback when the image is missing.
+107.  **Easter eggs** are on by default, off in the exam room, the sign-up and payment pages, the forced password change and the whole admin app. Super Admin → Settings has a switch (`ui.easter_eggs_enabled`, shown to the site through `/public/config`).
+108.  **Theme:** light = warm paper + yellow→gold, dark = warm near-black + gold (CR-02 §5, supersedes the earlier cool-grey prototype). The choice is saved as `ea-theme` and follows the OS until the user picks one. All colours live in `packages/ui/src/theme.css`.
+109.  **Pricing section** shows the live active plans (title and euro price, never a Toman amount); `€ —` until the admin creates plans. No invented statistics, testimonials or user counts anywhere.
+110.  **Demo deployment (Render):** the showcase accounts share one demo password set in `render.yaml` (demo only, private repository); the four showcase candidates carry obviously fake national IDs so the video watermark shows a full identity.

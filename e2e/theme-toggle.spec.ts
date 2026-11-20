@@ -12,7 +12,7 @@ test.describe('Light / Dark theme', () => {
     const page = await ctx.newPage();
     await page.goto(`${CANDIDATE_URL}/`);
     expect(await theme(page)).toBe('dark');
-    await page.getByTestId('theme-toggle').click();
+    await page.getByTestId('theme-toggle').first().click();
     expect(await theme(page)).toBe('light');
     await page.reload();
     expect(await theme(page)).toBe('light'); // saved choice beats the system preference
@@ -30,10 +30,10 @@ test.describe('Light / Dark theme', () => {
       const page = await ctx.newPage();
       await page.goto(url);
       expect(await theme(page)).toBe('light');
-      await page.getByTestId('theme-toggle').click();
+      await page.getByTestId('theme-toggle').first().click();
       expect(await theme(page)).toBe('dark');
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg).toBe('rgb(11, 13, 17)');
+      expect(bg).toBe('rgb(13, 11, 7)');
       await ctx.close();
     });
   }

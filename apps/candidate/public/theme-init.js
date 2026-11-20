@@ -3,7 +3,7 @@
 (function () {
   var mode = null;
   try {
-    var v = localStorage.getItem('theme');
+    var v = localStorage.getItem('ea-theme');
     if (v === 'light' || v === 'dark') mode = v;
   } catch (e) {}
   if (!mode) {
