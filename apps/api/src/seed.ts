@@ -7,6 +7,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { normalizeUsername } from '@imat/shared';
 import { env } from './config/env';
+import { seedShowcase } from './seed-showcase';
 import { DEMO_CANDIDATES, DEMO_STAFF, DEMO_TAGS, LEGACY_DEMO_USERNAMES } from './seed-demo';
 
 /**
@@ -145,6 +146,7 @@ export async function seed(prisma: PrismaClient): Promise<void> {
   console.log(
     `Seeded fake demo data: ${DEMO_STAFF.length} staff, ${DEMO_CANDIDATES.length} candidates, ${DEMO_TAGS.length} tags (password: SEED_DEMO_PASSWORD).`,
   );
+  if (cfg.SHOWCASE) await seedShowcase(prisma);
 }
 
 if (require.main === module) {

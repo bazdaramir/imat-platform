@@ -1,0 +1,46 @@
+import * as path from 'node:path';
+import fastifyStatic from '@fastify/static';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+
+const CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+/**
+ * Single-service deployments (Render, a small VPS without nginx): the API also serves the two web apps.
+ * `dir` holds the candidate app at its root and the admin app in `dir/admin`, exactly like the nginx image.
+ * Same security headers as nginx; files with a hash in their name are cached for a year, pages never.
+ */
+export async function registerStaticSites(app: NestFastifyApplication, dir: string): Promise<void> {
+  const fastify = app.getHttpAdapter().getInstance();
+  await fastify.register(
+    fastifyStatic as never,
+    {
+      root: path.resolve(dir),
+      prefix: '/',
+      index: ['index.html'],
+      wildcard: true,
+      setHeaders(res: { setHeader(n: string, v: string): void }, filePath: string) {
+        const html = filePath.endsWith('.html');
+        res.setHeader('Cache-Control', html ? 'no-cache' : 'public, max-age=31536000, immutable');
+        if (html) {
+          res.setHeader('Content-Security-Policy', CSP);
+          res.setHeader('X-Frame-Options', 'DENY');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('Referrer-Policy', 'no-referrer');
+          res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+      },
+    } as never,
+  );
+}
+
+/**
+ * Single-page apps: a GET for something that is not an API route and has no file extension is a screen of an
+ * app, so it gets that app's index.html. Used as Fastify's rewriteUrl (it runs before routing; a hook would be too late).
+ */
+export function spaRewrite(method: string | undefined, url: string): string {
+  if (method !== 'GET' && method !== 'HEAD') return url;
+  const p = url.split('?')[0]!;
+  if (/^\/(api|healthz|readyz|metrics)(\/|$)/.test(p) || /\.[A-Za-z0-9]+$/.test(p)) return url;
+  return p === '/admin' || p.startsWith('/admin/') ? '/admin/index.html' : '/index.html';
+}

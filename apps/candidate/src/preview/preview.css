@@ -1,0 +1,263 @@
+/* Theme preview (prototype for client approval). Scoped to .xp; every colour comes from palette.ts via --xp-* variables. */
+.xp {
+  background: var(--xp-bg);
+  color: var(--xp-text);
+  font-family:
+    'Inter Variable',
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+  color-scheme: light;
+}
+.xp[data-mode='dark'] {
+  color-scheme: dark;
+}
+.xp *,
+.xp *::before,
+.xp *::after {
+  border-color: var(--xp-border);
+}
+.xp .xp-alt {
+  background: var(--xp-bg-alt);
+}
+.xp .xp-card {
+  background: var(--xp-card);
+  border: 1px solid var(--xp-border);
+  border-radius: 1rem;
+  box-shadow: var(--xp-shadow);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.2s ease;
+}
+.xp .xp-muted {
+  color: var(--xp-text-2);
+}
+.xp .xp-header {
+  background: color-mix(in srgb, var(--xp-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--xp-border);
+  transition: background-color 0.3s ease;
+}
+.xp .xp-tab {
+  position: relative;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--xp-text-2);
+  transition: color 0.2s ease;
+}
+.xp .xp-tab:hover {
+  color: var(--xp-text);
+}
+.xp .xp-tab[aria-current='true'] {
+  color: var(--xp-text);
+  font-weight: 600;
+}
+.xp .xp-tab[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--xp-gold-strong);
+}
+.xp .xp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+.xp .xp-btn:active {
+  transform: scale(0.98);
+}
+.xp .xp-btn-primary {
+  background: var(--xp-gold);
+  color: var(--xp-on-gold);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+.xp .xp-btn-primary:hover {
+  background: var(--xp-gold-strong);
+}
+.xp .xp-btn-ghost {
+  background: transparent;
+  color: var(--xp-text);
+  border: 1px solid transparent;
+}
+.xp .xp-btn-ghost:hover {
+  background: var(--xp-tint);
+  color: var(--xp-tint-text);
+}
+.xp .xp-btn-outline {
+  background: var(--xp-card);
+  color: var(--xp-text);
+  border: 1px solid var(--xp-border);
+}
+.xp .xp-btn-outline:hover {
+  border-color: var(--xp-tint-border);
+  color: var(--xp-tint-text);
+}
+.xp .xp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.xp :focus-visible {
+  outline: 2px solid var(--xp-gold);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+.xp .xp-input {
+  width: 100%;
+  background: var(--xp-card);
+  color: var(--xp-text);
+  border: 1px solid var(--xp-border);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.xp .xp-input::placeholder {
+  color: var(--xp-text-2);
+  opacity: 0.8;
+}
+.xp .xp-input:focus {
+  outline: none;
+  border-color: var(--xp-gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xp-gold) 30%, transparent);
+}
+.xp .xp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--xp-tint);
+  color: var(--xp-tint-text);
+  border: 1px solid color-mix(in srgb, var(--xp-tint-border) 45%, transparent);
+}
+.xp .xp-progress {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--xp-text-2) 22%, transparent);
+  overflow: hidden;
+}
+.xp .xp-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--xp-gold-strong), var(--xp-gold));
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.xp .xp-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid var(--xp-border);
+  background: var(--xp-card);
+  padding: 0.8rem 1rem;
+  text-align: left;
+  font-size: 0.95rem;
+  color: var(--xp-text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+.xp .xp-option:hover {
+  border-color: var(--xp-tint-border);
+  transform: translateX(2px);
+}
+.xp .xp-option .xp-key {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--xp-border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--xp-text-2);
+  transition: all 0.2s ease;
+}
+.xp .xp-option[aria-checked='true'] {
+  border-color: var(--xp-tint-border);
+  background: var(--xp-tint);
+  color: var(--xp-text);
+  font-weight: 600;
+}
+.xp .xp-option[aria-checked='true'] .xp-key {
+  background: var(--xp-gold);
+  border-color: var(--xp-gold);
+  color: var(--xp-on-gold);
+}
+.xp .xp-icon {
+  display: flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.85rem;
+  background: var(--xp-tint);
+  color: var(--xp-tint-text);
+  transition: transform 0.25s ease;
+}
+.xp .xp-card:hover .xp-icon {
+  transform: scale(1.08) rotate(-4deg);
+}
+.xp .xp-card.xp-lift:hover {
+  transform: translateY(-3px);
+}
+.xp .xp-link {
+  color: var(--xp-tint-text);
+  font-weight: 600;
+}
+.xp .xp-gold-text {
+  background: linear-gradient(90deg, var(--xp-tint-text), var(--xp-gold-strong));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.xp .xp-sun-moon {
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp,
+  .xp * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -46,6 +46,7 @@ x-api-env: &api-env
   SEED_DEMO: ${SEED_DEMO:-false}
   SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
   ALLOW_WEAK_SECRETS: ${ALLOW_WEAK_SECRETS:-false}
+  SHOWCASE: ${SHOWCASE:-false}
 
 services:
   postgres:

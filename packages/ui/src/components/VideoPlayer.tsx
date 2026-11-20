@@ -38,17 +38,29 @@ export function VideoPlayer({ videoId, className }: { videoId: string; className
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    const size = Math.max(12, Math.min(22, w / 40));
-    g.font = `600 ${size}px system-ui, sans-serif`;
+    // Big and faint: large letters are hard to crop or paint over without leaving a trace, and a faint
+    // fill stays out of the way of the lesson. A second copy sits in the opposite corner, so removing
+    // one of them is not enough.
+    const size = Math.max(20, Math.min(40, w / 22));
+    g.font = `700 ${size}px system-ui, sans-serif`;
     g.textBaseline = 'top';
-    const tw = g.measureText(s.watermark.text).width;
-    const x = Math.max(4, Math.min(w - tw - 4, pos.current.x * (w - tw)));
-    const y = Math.max(4, Math.min(h - size - 40, pos.current.y * (h - size - 48)));
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(0,0,0,0.35)';
-    g.strokeText(s.watermark.text, x, y);
-    g.fillStyle = 'rgba(255,255,255,0.5)';
-    g.fillText(s.watermark.text, x, y);
+    const text = s.watermark.text;
+    const tw = Math.min(g.measureText(text).width, w - 8);
+    const place = (px: number, py: number) => ({
+      x: Math.max(4, Math.min(w - tw - 4, px * (w - tw))),
+      y: Math.max(4, Math.min(h - size - 40, py * (h - size - 48))),
+    });
+    g.lineWidth = Math.max(2, size / 12);
+    g.lineJoin = 'round';
+    for (const at of [
+      place(pos.current.x, pos.current.y),
+      place(1 - pos.current.x, 1 - pos.current.y),
+    ]) {
+      g.strokeStyle = 'rgba(0,0,0,0.14)';
+      g.strokeText(text, at.x, at.y, w - 8);
+      g.fillStyle = 'rgba(255,255,255,0.24)';
+      g.fillText(text, at.x, at.y, w - 8);
+    }
   }, []);
 
   useEffect(() => {

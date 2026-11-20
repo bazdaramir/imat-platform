@@ -4,6 +4,7 @@ All notable changes. Versions are git tags.
 
 ## Unreleased (stages 1–7 complete; first production release is v1.0.0)
 
+- **Presentation** Showcase data (`SHOWCASE=true`: 48 questions, three exams with results for 20 candidates, plans, universities, sample video), Render blueprint and single-service image (`docs/DEPLOY-RENDER.md`), theme preview page at `/theme-preview` (`docs/THEME-PREVIEW.md`), watermark larger and fainter; walking potato removed for now.
 - **Brand** Exam Abad name and potato logo in every header and as favicon; a walking potato (legs, arms, hop and tips) on every page, switchable in the profile; demo seed reduced to 25 candidates; SQL scripts to trim load-test and test data. See `docs/BRAND.md`.
 - **Results redesign** Results overview (summary, trend with values, score cards), report card (score gauge, rank and percentile, answer split, you vs average vs best, by section/topic with table), review with filters and a question navigator, archive as a timeline.
 - **Hardening** The application uses a limited database role (`imat_app`, data only); an admin password reset always forces a new password.

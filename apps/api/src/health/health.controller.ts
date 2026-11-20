@@ -55,6 +55,8 @@ export class HealthController {
   /** Prometheus metrics — internal only (blocked by Nginx). */
   @Get('metrics')
   async metrics(@Res() reply: FastifyReply) {
+    // Without nginx in front (single-service deployments) there is nothing that hides this page.
+    if (this.cfg.STATIC_DIR) return reply.code(404).send({ statusCode: 404, message: 'Not found' });
     reply.header('Content-Type', register.contentType).send(await register.metrics());
   }
 }

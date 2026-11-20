@@ -30,7 +30,6 @@ import {
   UserName,
   type MessageKey,
   BrandMark,
-  WalkingPotato,
 } from '@imat/ui';
 
 interface NavItem {
@@ -196,7 +195,6 @@ export function AdminLayout() {
           <Outlet />
         </div>
       </main>
-      <WalkingPotato size={76} />
     </div>
   );
 }

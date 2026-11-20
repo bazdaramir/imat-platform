@@ -18,7 +18,6 @@ import {
   UserName,
   type MessageKey,
   BrandMark,
-  WalkingPotato,
 } from '@imat/ui';
 
 const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
@@ -105,8 +104,6 @@ export function CandidateLayout() {
           <Outlet />
         </div>
       </main>
-
-      <WalkingPotato size={80} bottomClass="bottom-14 sm:bottom-0" />
 
       {/* Mobile bottom navigation */}
       <nav

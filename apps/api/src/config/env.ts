@@ -43,6 +43,8 @@ const envSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
   REDIS_KEY_PREFIX: z.string().default('imat:'),
   STORAGE_DIR: z.string().default('./storage'),
+  /** When set, the API also serves the two web apps from this folder (single-service deployments, e.g. Render). */
+  STATIC_DIR: z.string().default(''),
   /** Video pipeline (Stage 7). */
   FFMPEG_PATH: z.string().default('ffmpeg'),
   FFPROBE_PATH: z.string().default('ffprobe'),
@@ -62,6 +64,8 @@ const envSchema = z.object({
   SEED_ADMIN_USERNAME: z.string().default('admin'),
   SEED_ADMIN_PASSWORD: z.string().default(''),
   SEED_DEMO: bool(false),
+  /** Presentation deployment: demo accounts AND the showcase data (questions, exams, results, plans, video). */
+  SHOWCASE: bool(false),
   SEED_DEMO_PASSWORD: z.string().default('Demo12345'),
   /** CI / throw-away stacks only: skips the production secret checks. Never set it on a real server. */
   ALLOW_WEAK_SECRETS: bool(false),
@@ -105,7 +109,14 @@ export function productionProblems(c: Env): string[] {
     );
   if (c.PEER_URL || c.REGION === 'INTL') strong('SYNC_SHARED_SECRET', c.SYNC_SHARED_SECRET);
   if (!c.COOKIE_SECURE) out.push('COOKIE_SECURE must be true (serve the site over HTTPS)');
-  if (c.SEED_DEMO) out.push('SEED_DEMO must be false (demo accounts have a published password)');
+  if (c.SEED_DEMO && !c.SHOWCASE)
+    out.push(
+      'SEED_DEMO must be false (demo accounts have a published password); set SHOWCASE=true only for a presentation deployment',
+    );
+  if (c.SHOWCASE && (c.SEED_DEMO_PASSWORD.length < 12 || c.SEED_DEMO_PASSWORD === 'Demo12345'))
+    out.push(
+      'A showcase deployment needs its own SEED_DEMO_PASSWORD (12+ characters, not the default)',
+    );
   if (
     c.SEED_ADMIN_PASSWORD &&
     (c.SEED_ADMIN_PASSWORD.length < 12 || PLACEHOLDER.test(c.SEED_ADMIN_PASSWORD))

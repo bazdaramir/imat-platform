@@ -11,6 +11,7 @@ import {
 import { Brand, CandidateLayout } from './layout/CandidateLayout';
 import { CandidateLoginPage } from './pages/LoginPage';
 import { LandingPage } from './pages/LandingPage';
+import { ThemePreviewPage } from './preview/ThemePreviewPage';
 import { ArchivePage, ReportCardPage, ResultsPage, ReviewPage } from './results/ResultsPages';
 import { ExamInfoPage, MyExamsPage } from './pages/MyExamsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -48,6 +49,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<CandidateLoginPage />} />
       <Route path="/typography" element={<TypographyCheck />} />
+      <Route path="/theme-preview" element={<ThemePreviewPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />

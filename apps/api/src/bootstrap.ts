@@ -6,6 +6,7 @@ import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import { AppModule } from './app.module';
 import { env } from './config/env';
+import { registerStaticSites, spaRewrite } from './static-sites';
 
 /** Removes secrets that travel in URLs before they reach a log line. */
 export function redactUrl(url: string): string {
@@ -20,6 +21,13 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   const adapter = new FastifyAdapter({
     // nginx (a private-network hop) overwrites X-Forwarded-For with the real client address; nobody else is trusted,
     // so a client cannot invent its IP to dodge the per-IP limits or to forge the audit log.
+    // Single-service mode: screens of the two web apps are answered with their index.html.
+    ...(cfg.STATIC_DIR
+      ? {
+          rewriteUrl: (req: { method?: string; url?: string }) =>
+            spaRewrite(req.method, req.url ?? '/'),
+        }
+      : {}),
     trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
     bodyLimit: 1024 * 1024,
     logger:
@@ -80,6 +88,7 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
         done();
       },
     );
+  if (cfg.STATIC_DIR) await registerStaticSites(app, cfg.STATIC_DIR);
   app.setGlobalPrefix('api/v1', { exclude: ['healthz', 'readyz', 'metrics'] });
   app.enableShutdownHooks();
   return app;

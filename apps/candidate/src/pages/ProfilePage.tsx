@@ -4,13 +4,11 @@ import {
   Bdi,
   Card,
   ChangePasswordForm,
-  Checkbox,
   PageHeader,
   t,
   useDocumentTitle,
   useMe,
   UserName,
-  usePotatoEnabled,
   type MessageKey,
 } from '@imat/ui';
 
@@ -24,7 +22,6 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function ProfilePage() {
-  const [potato, setPotato] = usePotatoEnabled();
   useDocumentTitle(t('nav.profile'), t('app.candidateTitle'));
   const me = useMe();
   const u = me.data?.user;
@@ -66,16 +63,6 @@ export function ProfilePage() {
         <Card className="p-6">
           <h2 className="mb-4 font-semibold text-ink">{t('auth.changePassword')}</h2>
           <ChangePasswordForm />
-        </Card>
-        <Card className="p-6">
-          <h2 className="mb-3 font-semibold text-ink">{t('candidate.potato.title')}</h2>
-          <Checkbox
-            label={t('candidate.potato.show')}
-            checked={potato}
-            data-testid="potato-toggle"
-            onChange={(e) => setPotato(e.target.checked)}
-          />
-          <p className="mt-2 text-sm text-ink-muted">{t('candidate.potato.hint')}</p>
         </Card>
       </div>
     </>

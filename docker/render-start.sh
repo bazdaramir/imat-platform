@@ -1,0 +1,13 @@
+#!/bin/sh
+# Start script of the single-service image: derive the public URLs, migrate, seed, run.
+set -e
+# Render sets RENDER_EXTERNAL_URL (https://<name>.onrender.com); an own domain can override PUBLIC_BASE_URL.
+if [ -n "$RENDER_EXTERNAL_URL" ]; then
+  : "${PUBLIC_BASE_URL:=$RENDER_EXTERNAL_URL}"
+  : "${ADMIN_BASE_URL:=$RENDER_EXTERNAL_URL/admin}"
+  export PUBLIC_BASE_URL ADMIN_BASE_URL
+fi
+echo "Applying migrations…"
+npx prisma migrate deploy
+node dist/seed.js
+exec node --enable-source-maps dist/main.js

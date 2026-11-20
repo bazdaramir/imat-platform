@@ -13,7 +13,6 @@ import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
 import { MascotSlot } from './components/MascotSlot';
-import { WalkingPotato } from './components/WalkingPotato';
 import { useToast } from './components/Toast';
 
 export const ME_KEY = ['me'] as const;
@@ -283,7 +282,6 @@ export function LoginPage({
   }, [me.data]);
   return (
     <AuthShell aside={footer}>
-      <WalkingPotato size={84} />
       <div className="hero-in mb-6 flex flex-col items-center text-center">
         <MascotSlot slot="login" className="mb-4 h-28 w-auto" />
         <div className="mb-4">{brand}</div>
