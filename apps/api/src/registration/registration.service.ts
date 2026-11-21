@@ -102,6 +102,7 @@ export class RegistrationService {
         title: p.title,
         description: p.description,
         priceEur: Number(p.priceEur),
+        priceIrr: rate ? quoteAmountIrr(Number(p.priceEur), rate.rate, s.roundingIrr) : null,
       })),
       universities: universities.map((u) => ({
         id: u.id,

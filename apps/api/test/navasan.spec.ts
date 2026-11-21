@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { latinNumber, NavasanProvider } from '../src/rates/rates.service';
 import { loadEnv } from '../src/config/env';
 
-const RAW = readFileSync(new URL('./fixtures/navasan-response.txt', import.meta.url), 'utf8');
+const RAW = readFileSync(join(process.cwd(), 'test/fixtures/navasan-response.txt'), 'utf8');
 const cfg = loadEnv({
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://x',

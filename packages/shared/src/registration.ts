@@ -239,6 +239,8 @@ export interface PublicPlanDto {
   title: string;
   description: string | null;
   priceEur: number;
+  /** The price in Rial at the current rate, rounded like a real quote; null when no rate is available. */
+  priceIrr: number | null;
 }
 export interface PublicUniversityDto {
   id: string;

@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { useRef, useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Eyebrow, Magnetic, Reveal, SplitHeading } from './motion-kit';
+import { formatToman } from '@imat/shared';
 import { PotatoMascot } from '@imat/ui';
 import { ExamAbadLogo } from '@imat/ui';
 
@@ -18,6 +19,7 @@ export interface PricingPlan {
   title: string;
   description?: string | null;
   priceEur: number;
+  priceIrr?: number | null;
 }
 
 export function Pricing({
@@ -98,8 +100,18 @@ export function Pricing({
                         className="flex items-end justify-between gap-4 border-b border-fg/10 pb-3 last:border-0"
                       >
                         <span className="text-lg font-medium text-fg">{p.title}</span>
-                        <span className="tabular-nums text-3xl font-medium tracking-[-0.04em] text-fg">
-                          € {p.priceEur}
+                        <span className="text-right">
+                          <span className="block tabular-nums text-3xl font-medium tracking-[-0.04em] text-fg">
+                            € {p.priceEur}
+                          </span>
+                          {p.priceIrr ? (
+                            <span
+                              data-testid="plan-toman"
+                              className="block tabular-nums text-sm text-fg/70"
+                            >
+                              ≈ {formatToman(p.priceIrr)}
+                            </span>
+                          ) : null}
                         </span>
                       </li>
                     ))}
