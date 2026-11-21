@@ -26,18 +26,18 @@ check in this repository proves it; the commands are in the last section.
 
 These need a decision, an account or a real server; none is a code defect.
 
-| #   | Item                                                                                                                                                                        | Who              |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 1   | **Currency API** (Bonbast key, endpoint, unit) — until then the Super Admin pins a manual euro rate                                                                         | owner (promised) |
-| 2   | Production servers (IR and INTL), DNS, **TLS certificates** (nginx listens on 80; add 443 and keep HSTS), real `.env` from `.env.example` (the server refuses placeholders) | operations       |
-| 3   | **Load test on the real hardware** (target 1,000 concurrent; `loadtest/`) and the two-VM failover rehearsal                                                                 | operations       |
-| 4   | Backups: set `BACKUP_SECOND_DEST`, keep `BACKUP_PASSPHRASE` off the server, run `ops/restore-drill.sh` on the production host, alert when a daily dump is missing           | operations       |
-| 5   | Monitoring: add a notification channel (Telegram or e-mail) in Uptime Kuma for the API, worker and sync checks                                                              | operations       |
-| 6   | **Penetration test** by a third party                                                                                                                                       | client           |
-| 7   | Real content: payment card and holder, plans and prices, universities, terms, privacy and **refund policy** text (CR-14), hero copy, brand colours                          | client           |
-| 8   | Decide on **self-service password reset**: there is none (needs SMS or e-mail); today the exam team issues a temporary password, the FAQ says so                            | client           |
-| 9   | No SMS or e-mail notifications exist (results, payment approval); candidates look in the app                                                                                | client           |
-| 10  | eazm.ir mode mapping, Telegram quiz bot (separate project)                                                                                                                  | client / later   |
+| #   | Item                                                                                                                                                                        | Who            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1   | **Currency API**: done with the Navasan public feed (no key); decide whether to get an official key for production (see OPEN_QUESTIONS CR2-6)                               | owner          |
+| 2   | Production servers (IR and INTL), DNS, **TLS certificates** (nginx listens on 80; add 443 and keep HSTS), real `.env` from `.env.example` (the server refuses placeholders) | operations     |
+| 3   | **Load test on the real hardware** (target 1,000 concurrent; `loadtest/`) and the two-VM failover rehearsal                                                                 | operations     |
+| 4   | Backups: set `BACKUP_SECOND_DEST`, keep `BACKUP_PASSPHRASE` off the server, run `ops/restore-drill.sh` on the production host, alert when a daily dump is missing           | operations     |
+| 5   | Monitoring: add a notification channel (Telegram or e-mail) in Uptime Kuma for the API, worker and sync checks                                                              | operations     |
+| 6   | **Penetration test** by a third party                                                                                                                                       | client         |
+| 7   | Real content: payment card and holder, plans and prices, universities, terms, privacy and **refund policy** text (CR-14), hero copy, brand colours                          | client         |
+| 8   | Decide on **self-service password reset**: there is none (needs SMS or e-mail); today the exam team issues a temporary password, the FAQ says so                            | client         |
+| 9   | No SMS or e-mail notifications exist (results, payment approval); candidates look in the app                                                                                | client         |
+| 10  | eazm.ir mode mapping, Telegram quiz bot (separate project)                                                                                                                  | client / later |
 
 ## 3. Known and accepted
 

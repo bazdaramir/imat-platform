@@ -71,7 +71,7 @@ export const formatEur = (eur: number): string =>
 /** Where a quote's rate came from (§2.2): stale automatic rates fall back to the admin's manual one. */
 export interface RateSnapshot {
   rate: number;
-  source: 'BONBAST' | 'MANUAL';
+  source: 'BONBAST' | 'NAVASAN' | 'MANUAL';
   kind: 'SELL' | 'BUY' | 'AVG';
   fetchedAt: Date;
 }
@@ -334,7 +334,7 @@ export interface AdminPaymentDetailDto extends AdminPaymentRowDto {
 export interface RateStatusDto {
   current: {
     rateIrr: number;
-    source: 'BONBAST' | 'MANUAL';
+    source: 'BONBAST' | 'NAVASAN' | 'MANUAL';
     kind: string;
     fetchedAt: string;
   } | null;
@@ -344,7 +344,7 @@ export interface RateStatusDto {
   history: {
     id: string;
     rateIrr: number;
-    source: 'BONBAST' | 'MANUAL';
+    source: 'BONBAST' | 'NAVASAN' | 'MANUAL';
     kind: string;
     fetchedAt: string;
   }[];

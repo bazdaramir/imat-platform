@@ -40,13 +40,15 @@ export function StickyNav({
       {show && (
         <motion.nav
           aria-label="Sticky"
-          className="fixed left-1/2 top-3 z-50 -translate-x-1/2"
+          // Centred with a full-width flex row, not translateX: framer-motion owns the transform (it animates y), so a
+          // translateX class would be overwritten and the bar would sit half off the right edge, hiding Register.
+          className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3"
           initial={{ y: -80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -80, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 26 }}
         >
-          <div className="flex items-center gap-3 rounded-full border border-fg/10 bg-bg/75 py-1.5 pl-4 pr-1.5 shadow-2xl backdrop-blur-xl md:gap-7">
+          <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full border border-fg/10 bg-bg/75 py-1.5 pl-4 pr-1.5 shadow-2xl backdrop-blur-xl md:gap-7">
             <ExamAbadLogo />
             <ul className="m-0 hidden list-none gap-6 p-0 lg:flex">
               {links.map((l) => (

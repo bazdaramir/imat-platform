@@ -1,9 +1,10 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { ADMIN_STATE, ADMIN_URL, CANDIDATE_STATE, CANDIDATE_URL } from './env';
+import { ADMIN_STATE, ADMIN_URL, CANDIDATE_STATE, CANDIDATE_URL, NO_WEBGL } from './env';
 
 const logo = (page: Page) => page.getByTestId('ea-logo').first();
 
 async function open(page: Page, path = '/') {
+  await page.addInitScript(NO_WEBGL);
   await page.goto(`${CANDIDATE_URL}${path}`);
   await expect(logo(page)).toBeVisible();
   await page.waitForTimeout(1500); // the provider's key listeners are attached after hydration

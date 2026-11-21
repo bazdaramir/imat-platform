@@ -27,6 +27,12 @@ const envSchema = z.object({
   /** Registration limits (per hour). */
   REGISTER_PER_IP_PER_HOUR: int(5),
   REGISTER_PER_PHONE_PER_HOUR: int(3),
+  /**
+   * Where the automatic EUR rate comes from: NAVASAN (navasan.tech public widget feed, no key; default), BONBAST
+   * (paid API, needs BONBAST_API_KEY) or NONE (manual rate only).
+   */
+  RATE_PROVIDER: z.enum(['NAVASAN', 'BONBAST', 'NONE']).default('NAVASAN'),
+  NAVASAN_URL: z.string().default('https://www.navasan.tech/wp-navasan.php'),
   /** bonbast.com webmaster API (paid). Empty = automatic rate disabled; use the manual rate. */
   BONBAST_API_KEY: z.string().default(''),
   BONBAST_API_URL: z.string().default('https://bonbast.com/webservice/rates'),

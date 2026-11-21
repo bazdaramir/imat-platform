@@ -21,6 +21,7 @@ export default defineConfig({
       STORAGE_DIR: './storage-test',
       COOKIE_SECURE: 'false',
       RUN_WORKER: 'true',
+      RATE_PROVIDER: 'NONE',
       LOG_LEVEL: 'silent',
       RATE_LIMIT_LOGIN_IP_PER_MIN: '100000',
       RATE_LIMIT_GENERIC_PER_MIN: '100000',

@@ -7,7 +7,7 @@ import { RatesService } from './rates.service';
 
 const QUEUE = 'rates';
 
-/** Worker: pulls the EUR rate every RATE_REFRESH_MINUTES (only when a Bonbast key is configured). */
+/** Worker: pulls the EUR rate every RATE_REFRESH_MINUTES (Navasan by default, Bonbast when its key is set). */
 @Injectable()
 export class RatesProcessor implements OnModuleInit, OnModuleDestroy {
   private queue: Queue | null = null;

@@ -2,6 +2,13 @@
 
 All notable changes. Versions are git tags.
 
+## Live euro rate, one demo plan, sticky-bar fix
+
+- Automatic EUR to Toman rate from the Navasan public feed (`RATE_PROVIDER=NAVASAN`, no key); Bonbast kept as an option. New enum value `NAVASAN` (migration `20261121120000`), parser tested against a captured real answer.
+- Demo data: a single plan "IMAT Mock Plan" at EUR 30; the live rate replaces the pinned manual one.
+- Landing: the bar that appears on scroll was half off the right edge (framer-motion overrode its translateX) and hid the Register button; it is centred with a flex row now.
+- Railway deployment files and docs.
+
 ## CR-02: animated landing page, potato easter eggs, new theme tokens
 
 - Public landing at `/`: full-screen hero ("Study island" scene, day and dusk), marquee, how-it-works timeline, self-playing exam-room demo, IMAT format count-ups, sample report card, features, live pricing from the active plans, FAQ, final call to action.

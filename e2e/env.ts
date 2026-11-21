@@ -47,3 +47,15 @@ export const CANDIDATE_PAGES = [
   '/typography',
   '/does-not-exist',
 ];
+
+export const NO_WEBGL = () => {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string,
+    ...rest: unknown[]
+  ) {
+    if (String(type).includes('webgl')) return null; // headless Chromium renders WebGL in software: far too slow for timing tests
+    return (orig as (...a: unknown[]) => unknown).call(this, type, ...rest);
+  } as never;
+};

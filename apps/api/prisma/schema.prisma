@@ -92,6 +92,7 @@ enum RateKind {
 
 enum RateSource {
   BONBAST
+  NAVASAN
   MANUAL
 }
 

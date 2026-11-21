@@ -49,3 +49,4 @@ CR2-2. Final hero copy and call-to-action text. Should the landing also exist in
 CR2-3. Does the client want a real cinematic background video (`videoSrc`, see CR-02 §4.1)? Until then the "Study island" scene is used.
 CR2-4. Keep or drop the console greeting (easter egg 5) in production?
 CR2-5. Exact brand colours (hex) for the yellow / gold. Until then the tokens in `theme.css` are used.
+CR2-6. The live rate now uses the Navasan public feed (no key). Should the client obtain an official Navasan or Bonbast API key for the production launch, so the source is contractually supported?

@@ -4,6 +4,7 @@ import {
   ADMIN_USER_2,
   CANDIDATE_URL,
   DEMO_PASSWORD,
+  NO_WEBGL,
   DESIGNER_USER,
   NON_LATIN_DIGITS,
 } from './env';
@@ -48,6 +49,29 @@ test.describe('landing page (CR-02) and sign-in', () => {
     const before = await q.getAttribute('aria-expanded');
     await q.click();
     await expect(q).not.toHaveAttribute('aria-expanded', before ?? '');
+  });
+
+  test('the bar that appears on scroll sits inside the window and keeps the Register button visible', async ({
+    browser,
+  }) => {
+    for (const width of [1440, 1024, 390]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+      const page = await ctx.newPage();
+      await page.addInitScript(NO_WEBGL);
+      await page.goto(CANDIDATE_URL + '/');
+      await expect(page.locator('#faq')).toHaveCount(1); // the page is built (it loads on demand)
+      await page.evaluate(() => window.scrollTo(0, 1400));
+      const bar = page.getByRole('navigation', { name: 'Sticky' });
+      await expect(bar).toBeVisible();
+      const register = bar.getByRole('link', { name: /Register/ });
+      await expect(register).toBeVisible();
+      await expect(async () => {
+        const box = (await register.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }).toPass({ timeout: 4000 });
+      await ctx.close();
+    }
   });
 
   test('pricing shows the live plans from the registration settings', async ({ page }) => {

@@ -17,10 +17,11 @@ export interface FetchedRate {
   /** IRR per 1 EUR */
   eurIrr: number;
   fetchedAt: Date;
-  source: 'BONBAST';
+  source: 'BONBAST' | 'NAVASAN';
 }
 
 export interface RateProvider {
+  readonly source: 'BONBAST' | 'NAVASAN';
   fetch(kind: 'SELL' | 'BUY' | 'AVG'): Promise<FetchedRate>;
 }
 
@@ -36,6 +37,7 @@ const num = (v: unknown): number | null => {
  * Bonbast quotes Toman, which BONBAST_UNIT converts to IRR.
  */
 export class BonbastProvider implements RateProvider {
+  readonly source = 'BONBAST' as const;
   constructor(private readonly cfg: Env) {}
 
   parse(json: unknown, kind: 'SELL' | 'BUY' | 'AVG'): number {
@@ -60,6 +62,66 @@ export class BonbastProvider implements RateProvider {
   }
 }
 
+/** Persian (and Arabic-Indic) digits to Latin, thousands separators removed. */
+export function latinNumber(s: string): number | null {
+  const t = s
+    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[,\u066c\s]/g, '');
+  return num(t);
+}
+
+/** Decodes the body of a JavaScript single-quoted string literal (the feed wraps its answer in one). */
+function unescapeJs(s: string): string {
+  return s.replace(/\\(u[0-9a-fA-F]{4}|[\s\S])/g, (_m, e: string) => {
+    if (e.length === 5 && e.startsWith('u')) return String.fromCharCode(parseInt(e.slice(1), 16));
+    if (e === 'n') return '\n';
+    if (e === 'r') return '\r';
+    if (e === 't') return '\t';
+    return e;
+  });
+}
+
+/**
+ * navasan.tech public rates feed (the one behind their WordPress widget, no API key). The answer is
+ * navasanret('"<html table>"'): a JavaScript call whose argument is a JSON string holding an HTML table with one row
+ * per currency (<tr id="eur"> ... <td class="val">296,480</td>, Toman, Persian digits). Nothing is ever executed: the
+ * text is decoded and the one value we need is read out. The free-market euro price (eur) is used for every kind.
+ */
+export class NavasanProvider implements RateProvider {
+  readonly source = 'NAVASAN' as const;
+  constructor(private readonly cfg: Env) {}
+
+  parse(raw: string, item = 'eur'): number {
+    const m = /^\s*navasanret\(\s*'([\s\S]*)'\s*\)\s*;?\s*$/.exec(raw);
+    if (!m) throw new Error('Navasan answered in an unexpected format');
+    let html: unknown;
+    try {
+      html = JSON.parse(unescapeJs(m[1]!));
+    } catch {
+      throw new Error('Navasan answer could not be decoded');
+    }
+    if (typeof html !== 'string') throw new Error('Navasan answer is not a table');
+    const row = new RegExp('<tr id="' + item + '">[\\s\\S]*?<td class="val">([^<]+)</td>').exec(
+      html,
+    );
+    const toman = row ? latinNumber(row[1]!) : null;
+    // Sanity: a euro costs between 1,000 and 10,000,000 Toman; anything else is a broken feed, not a rate.
+    if (toman === null || toman < 1_000 || toman > 10_000_000)
+      throw new Error('Navasan answer has no usable EUR rate');
+    return Math.round(toman * 10);
+  }
+
+  async fetch(): Promise<FetchedRate> {
+    const res = await fetch(this.cfg.NAVASAN_URL + '?eur', {
+      headers: { Accept: '*/*', 'User-Agent': 'ExamAbad/1.0 (rate refresh)' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error('Navasan answered ' + res.status);
+    return { eurIrr: this.parse(await res.text()), fetchedAt: new Date(), source: 'NAVASAN' };
+  }
+}
+
 @Injectable()
 export class RatesService {
   private readonly log = new Logger(RatesService.name);
@@ -71,7 +133,12 @@ export class RatesService {
     private readonly audit: AuditService,
     @Inject(ENV) private readonly cfg: Env,
   ) {
-    this.provider = cfg.BONBAST_API_KEY ? new BonbastProvider(cfg) : null;
+    this.provider =
+      cfg.RATE_PROVIDER === 'NAVASAN'
+        ? new NavasanProvider(cfg)
+        : cfg.RATE_PROVIDER === 'BONBAST' && cfg.BONBAST_API_KEY
+          ? new BonbastProvider(cfg)
+          : null;
   }
 
   get automaticConfigured(): boolean {
@@ -80,7 +147,7 @@ export class RatesService {
 
   private snap(r: {
     rate: unknown;
-    source: 'BONBAST' | 'MANUAL';
+    source: 'BONBAST' | 'NAVASAN' | 'MANUAL';
     kind: 'SELL' | 'BUY' | 'AVG';
     fetchedAt: Date;
   }): RateSnapshot {
@@ -95,7 +162,7 @@ export class RatesService {
     const cfg = s ?? (await this.settings.get());
     const [auto, manual] = await Promise.all([
       this.prisma.exchangeRate.findFirst({
-        where: { pair: 'EUR_IRR', source: 'BONBAST', kind: cfg.rateKind },
+        where: { pair: 'EUR_IRR', source: { in: ['BONBAST', 'NAVASAN'] }, kind: cfg.rateKind },
         orderBy: { fetchedAt: 'desc' },
       }),
       this.prisma.exchangeRate.findFirst({
@@ -121,7 +188,7 @@ export class RatesService {
           pair: 'EUR_IRR',
           rate: r.eurIrr,
           kind: s.rateKind,
-          source: 'BONBAST',
+          source: r.source,
           fetchedAt: r.fetchedAt,
         },
       });
@@ -176,7 +243,7 @@ export class RatesService {
       orderBy: { fetchedAt: 'desc' },
       take: 60,
     });
-    const latestAuto = history.find((h) => h.source === 'BONBAST');
+    const latestAuto = history.find((h) => h.source !== 'MANUAL');
     return {
       current: cur
         ? {

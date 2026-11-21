@@ -277,9 +277,11 @@ export async function seedShowcase(prisma: PrismaClient): Promise<void> {
     // ── registration: plans, universities, payment details, a rate ──
     const intake = await prisma.tag.findFirst({ where: { name: 'Intake 1405' } });
     const plans = [
-      ['Starter', 'One full mock exam with results, ranking and answer review.', 12],
-      ['Preparation', 'Five mock exams, answer review and the analysis videos of each exam.', 45],
-      ['Intensive', 'Ten mock exams, analysis videos and a personal performance review.', 80],
+      [
+        'IMAT Mock Plan',
+        'All the mock exams of the intake with results, ranking, answer review and the analysis videos.',
+        30,
+      ],
     ] as const;
     for (const [i, [title, description, price]] of plans.entries())
       await prisma.registrationPlan.create({
@@ -308,7 +310,7 @@ export async function seedShowcase(prisma: PrismaClient): Promise<void> {
       holderName: 'Exam Abad (demo account)',
       iban: '',
       manualInstructions: 'Demo deployment: no real payment is needed. Use any receipt image.',
-      pinManualRate: true,
+      pinManualRate: false, // the live Navasan rate is used; the manual one below is only the fallback
     };
     await prisma.setting.upsert({
       where: { key: 'registration' },
@@ -316,7 +318,7 @@ export async function seedShowcase(prisma: PrismaClient): Promise<void> {
       update: { value },
     });
     await prisma.exchangeRate.create({
-      data: { pair: 'EUR_IRR', rate: 1_100_000, kind: 'SELL', source: 'MANUAL' },
+      data: { pair: 'EUR_IRR', rate: 2_960_000, kind: 'SELL', source: 'MANUAL' },
     });
 
     // ── a short sample video, converted by the real pipeline ──

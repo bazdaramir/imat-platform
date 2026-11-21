@@ -41,7 +41,7 @@ test.describe.serial('self-registration and card-to-card payment (CR1)', () => {
         quoteMinutes: 30,
         roundingIrr: 10000,
         rateKind: 'SELL',
-        pinManualRate: false,
+        pinManualRate: true, // the test needs the fixed rate below, not the live one
       },
       'put',
     );
