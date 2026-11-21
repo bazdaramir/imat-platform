@@ -22,9 +22,9 @@ export async function registerStaticSites(app: NestFastifyApplication, dir: stri
       prefix: '/',
       index: ['index.html'],
       wildcard: true,
-      setHeaders(res: { setHeader(n: string, v: string): void }, filePath: string) {
+      setHeaders(reply: { header(n: string, v: string): unknown }, filePath: string) {
         const html = filePath.endsWith('.html');
-        res.setHeader(
+        reply.header(
           'Cache-Control',
           html
             ? 'no-cache'
@@ -33,11 +33,11 @@ export async function registerStaticSites(app: NestFastifyApplication, dir: stri
               : 'public, max-age=3600, must-revalidate',
         );
         if (html) {
-          res.setHeader('Content-Security-Policy', CSP);
-          res.setHeader('X-Frame-Options', 'DENY');
-          res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Referrer-Policy', 'no-referrer');
-          res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+          reply.header('Content-Security-Policy', CSP);
+          reply.header('X-Frame-Options', 'DENY');
+          reply.header('X-Content-Type-Options', 'nosniff');
+          reply.header('Referrer-Policy', 'no-referrer');
+          reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
       },
     } as never,

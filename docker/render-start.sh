@@ -7,6 +7,12 @@ if [ -n "$RENDER_EXTERNAL_URL" ]; then
   : "${ADMIN_BASE_URL:=$RENDER_EXTERNAL_URL/admin}"
   export PUBLIC_BASE_URL ADMIN_BASE_URL
 fi
+# Railway sets RAILWAY_PUBLIC_DOMAIN (host name only).
+if [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then
+  : "${PUBLIC_BASE_URL:=https://$RAILWAY_PUBLIC_DOMAIN}"
+  : "${ADMIN_BASE_URL:=https://$RAILWAY_PUBLIC_DOMAIN/admin}"
+  export PUBLIC_BASE_URL ADMIN_BASE_URL
+fi
 echo "Applying migrations…"
 npx prisma migrate deploy
 node dist/seed.js
