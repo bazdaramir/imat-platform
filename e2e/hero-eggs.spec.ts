@@ -41,22 +41,29 @@ test.describe('logo easter eggs (CR-02 §3)', () => {
   test.use({ reducedMotion: 'no-preference' });
   test.beforeAll(async ({ browser }) => setEggs(browser, true));
 
-  test('E1: hovering the logo sends a potato running; a second hover inside the cooldown does not', async ({
+  test('E1: hovering the logo makes the potato rise with a greeting (no running); the cooldown stops a restart', async ({
     page,
   }) => {
     await open(page);
-    const hoverUntilRun = () =>
-      expect(async () => {
-        await page.mouse.move(600, 500);
-        await logo(page).hover();
-        await expect(page.getByTestId('ea-runner').first()).toBeVisible({ timeout: 1500 });
-      }).toPass({ timeout: 12000 });
-    await hoverUntilRun();
-    await expect(page.getByTestId('ea-runner')).toHaveCount(0, { timeout: 9000 });
-    await hoverUntilRun();
+    const peek = page.getByTestId('ea-peek');
+    await expect(async () => {
+      await page.mouse.move(600, 500);
+      await logo(page).hover();
+      await expect(peek).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 12000 });
+    await expect(peek).toContainText('Exam Abad potato');
+    await expect(page.getByTestId('ea-runner')).toHaveCount(0);
+    // Gone after about six seconds.
+    await expect(peek).toHaveCount(0, { timeout: 10000 });
+    // A hover during the cooldown does nothing; after it, a normal tip appears.
     await page.mouse.move(600, 500);
-    await logo(page).hover(); // inside the 3.5 s cooldown
-    await expect(page.getByTestId('ea-runner')).toHaveCount(1);
+    await logo(page).hover();
+    await expect(peek).toHaveCount(0);
+    await page.waitForTimeout(3600);
+    await page.mouse.move(600, 500);
+    await logo(page).hover();
+    await expect(peek).toBeVisible();
+    await expect(peek).not.toContainText('Exam Abad potato');
   });
 
   test('E2: five quick clicks toss the caps and the URL does not change', async ({ page }) => {

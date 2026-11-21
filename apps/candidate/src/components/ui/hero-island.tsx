@@ -8,6 +8,8 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
+import { CloudStack, lightningAt, type CloudLook } from './cloud-shader';
+import { useRef } from 'react';
 
 /**
  * "2.5D" island hero (Prisma-style close-up camera).
@@ -34,6 +36,8 @@ export interface IslandLayers {
   laptop: { x: number; y: number };
   mug: { x: number; y: number };
   windows: { x: number; y: number }[];
+  /** look of the procedural volumetric clouds + where the horizon is (uv, y up) */
+  clouds: CloudLook & { horizon: number };
 }
 
 const pct = (v: number) => `${v}%`;
@@ -196,44 +200,39 @@ const STARS = Array.from({ length: 50 }, (_, i) => ({
   y: (i * 13.7) % 34,
   s: i % 6 === 0 ? 2.4 : 1.3,
   d: (i % 9) * 0.4,
+  dur: 2.6 + (i % 4) * 0.5,
 }));
+/** Pure-CSS stars & shooting stars (compositor-only, no JS per frame). */
 function Stars() {
   return (
     <>
       {STARS.map((s, i) => (
-        <motion.span
+        <span
           key={i}
           aria-hidden
-          className="absolute rounded-full bg-[#F4F1FF]"
+          className="ea-star absolute rounded-full bg-[#F4F1FF]"
           style={{
             left: pct(s.x),
             top: pct(s.y),
             width: s.s,
             height: s.s,
             boxShadow: s.s > 2 ? '0 0 6px 1px rgba(200,210,255,0.7)' : undefined,
+            animationDuration: `${s.dur}s`,
+            animationDelay: `${s.d}s`,
           }}
-          animate={{ opacity: [0.2, 1, 0.2] }}
-          transition={{ duration: 2.6 + (i % 4) * 0.5, delay: s.d, repeat: Infinity }}
         />
       ))}
       {[0, 1].map((k) => (
-        <motion.span
+        <span
           key={k}
           aria-hidden
-          className="absolute h-[2px] w-[7%] rounded-full"
+          className="ea-shoot absolute h-[2px] w-[7%] rounded-full"
           style={{
             top: k ? '4%' : '10%',
             left: k ? '40%' : '80%',
             background: 'linear-gradient(90deg, transparent, #F4F1FF)',
-            rotate: -22,
-          }}
-          animate={{ x: ['0%', '-300%'], y: ['0%', '800%'], opacity: [0, 1, 0] }}
-          transition={{
-            duration: 1.1,
-            repeat: Infinity,
-            repeatDelay: 7 + k * 5,
-            delay: k * 4,
-            ease: 'easeIn',
+            animationDuration: `${8 + k * 5}s`,
+            animationDelay: `${k * 4}s`,
           }}
         />
       ))}
@@ -311,37 +310,103 @@ const MOTES = Array.from({ length: 26 }, (_, i) => ({
   delay: (i % 7) * 0.7,
 }));
 function Motes({ mood }: { mood: 'day' | 'dusk' }) {
+  const bg =
+    mood === 'dusk'
+      ? 'radial-gradient(circle, #FFF6C8 0%, rgba(255,220,120,0.7) 40%, transparent 70%)'
+      : 'radial-gradient(circle, #FFFFFF 0%, rgba(255,240,200,0.6) 40%, transparent 70%)';
+  const glow =
+    mood === 'dusk' ? '0 0 12px 3px rgba(255,214,120,0.55)' : '0 0 8px 2px rgba(255,240,200,0.4)';
   return (
     <>
       {MOTES.map((m, i) => (
-        <motion.span
+        <span
           key={i}
           aria-hidden
-          className="absolute rounded-full"
+          className={`ea-mote absolute rounded-full ${mood === 'dusk' ? '' : 'ea-mote-day'}`}
           style={{
             left: pct(m.left),
             top: pct(m.top),
             width: m.size,
             height: m.size,
-            background:
-              mood === 'dusk'
-                ? 'radial-gradient(circle, #FFF6C8 0%, rgba(255,220,120,0.7) 40%, transparent 70%)'
-                : 'radial-gradient(circle, #FFFFFF 0%, rgba(255,240,200,0.6) 40%, transparent 70%)',
-            boxShadow:
-              mood === 'dusk'
-                ? '0 0 12px 3px rgba(255,214,120,0.55)'
-                : '0 0 8px 2px rgba(255,240,200,0.4)',
-            opacity: mood === 'dusk' ? 1 : 0.55,
+            background: bg,
+            boxShadow: glow,
+            animationDuration: `${m.dur}s`,
+            animationDelay: `-${m.delay}s`,
           }}
-          animate={{
-            y: [0, -36, -8, 0],
-            x: [0, 14, -8, 0],
-            opacity: mood === 'dusk' ? [0.2, 1, 0.5, 0.2] : [0.2, 0.6, 0.3, 0.2],
-          }}
-          transition={{ duration: m.dur, delay: m.delay, repeat: Infinity, ease: 'easeInOut' }}
         />
       ))}
     </>
+  );
+}
+
+/** Long soft beams of light falling from the sun (day) or the moon (night), slowly breathing. */
+function LightShafts({ from, mood }: { from: { x: number; y: number }; mood: 'day' | 'dusk' }) {
+  const beams =
+    mood === 'day'
+      ? [
+          { a: 196, w: 5, o: 0.32 },
+          { a: 205, w: 3, o: 0.24 },
+          { a: 214, w: 6, o: 0.2 },
+          { a: 188, w: 4, o: 0.22 },
+          { a: 224, w: 3, o: 0.16 },
+        ]
+      : [
+          { a: 118, w: 4, o: 0.12 },
+          { a: 128, w: 6, o: 0.1 },
+          { a: 138, w: 3, o: 0.09 },
+          { a: 147, w: 5, o: 0.07 },
+        ];
+  const color = mood === 'day' ? '255,236,190' : '170,190,255';
+  return (
+    <div aria-hidden className="absolute inset-0" style={{ mixBlendMode: 'screen' }}>
+      {beams.map((b, i) => (
+        <motion.div
+          key={i}
+          className="absolute origin-left"
+          style={{
+            left: pct(from.x),
+            top: pct(from.y),
+            width: '130%',
+            height: `${b.w}%`,
+            rotate: b.a,
+            translateY: '-50%',
+            background: `linear-gradient(90deg, rgba(${color},${b.o}) 0%, rgba(${color},${b.o * 0.5}) 35%, transparent 80%)`,
+            maskImage: 'linear-gradient(to bottom, transparent, black 40%, black 60%, transparent)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent, black 40%, black 60%, transparent)',
+          }}
+          animate={{ opacity: [0.5, 1, 0.6, 0.9, 0.5], rotate: [b.a - 1.2, b.a + 1.2, b.a - 1.2] }}
+          transition={{ duration: 10 + i * 2.3, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Whole-sky flash synced with the lightning inside the cloud shaders. */
+function SkyFlash() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const f = lightningAt(performance.now());
+      if (ref.current) {
+        ref.current.style.opacity = String(Math.min(0.55, f.i * 0.45));
+        ref.current.style.background = `radial-gradient(60% 60% at ${f.x * 100}% ${(1 - f.y) * 100}%, rgba(200,215,255,0.9), rgba(120,140,255,0.15) 55%, transparent 80%)`;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute inset-0"
+      style={{ opacity: 0, mixBlendMode: 'screen' }}
+    />
   );
 }
 
@@ -356,6 +421,7 @@ export function HeroIsland({
 }) {
   const d = useDepth();
   const L = layers;
+  const dusk = L.mood === 'dusk';
   // cover on landscape; on tall phones cap the zoom (≤ 2.5× width) and let the sky gradient fill above/below
   // `zoom` < 1 shows more of the still than a plain cover crop; the gaps above/below are filled
   // with a gradient sampled from the still's own top/bottom edges (and the edges are feathered).
@@ -376,8 +442,15 @@ export function HeroIsland({
         .ea-isail{left:100%;animation-name:ea-isail;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
         @keyframes ea-isail{from{transform:translateX(0)}to{transform:translateX(calc(-100% - ${box}))}}
         .ea-float{animation:ea-float 9s ease-in-out infinite}
+        .ea-star{animation:ea-twk 3s ease-in-out infinite;will-change:opacity}
+        @keyframes ea-twk{0%,100%{opacity:.2}50%{opacity:1}}
+        .ea-shoot{opacity:0;rotate:-22deg;animation:ea-shoot 10s ease-in infinite}
+        @keyframes ea-shoot{0%,88%{transform:translate(0,0);opacity:0}90%{opacity:1}100%{transform:translate(-300%,800%);opacity:0}}
+        .ea-mote{animation:ea-mote 6s ease-in-out infinite;will-change:transform,opacity}
+        .ea-mote-day{--mo:.6}
+        @keyframes ea-mote{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(14px,-36px);opacity:var(--mo,1)}60%{transform:translate(-8px,-8px);opacity:calc(var(--mo,1)*.5)}}
         @keyframes ea-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-1.4%) rotate(-0.35deg)}}
-        @media (prefers-reduced-motion: reduce){.ea-isail{animation:none;left:30%}.ea-float{animation:none}}
+        @media (prefers-reduced-motion: reduce){.ea-isail{animation:none;left:30%}.ea-float,.ea-star,.ea-shoot,.ea-mote{animation:none}}
       `}</style>
       <AnimatePresence initial={false}>
         <motion.div
@@ -418,10 +491,57 @@ export function HeroIsland({
                 />
                 {L.mood === 'dusk' && <Stars />}
                 {L.sun && <SunRays x={L.sun.x} y={L.sun.y} />}
+                <LightShafts from={L.sun ?? { x: 8, y: -8 }} mood={L.mood} />
                 {L.sun && (
                   <Glow x={L.sun.x} y={L.sun.y} size={16} color="rgba(255,244,200,0.8)" dur={6} />
                 )}
                 <Birds mood={L.mood} />
+              </Layer>
+              {/* 1b · procedural clouds BEHIND the island: cloud sea → horizon cumulus → high wisps (one WebGL pass) */}
+              <Layer d={d} depth={14} scrollK={0.42}>
+                <CloudStack
+                  look={L.clouds}
+                  horizon={L.clouds.horizon}
+                  aspect={L.aspect}
+                  lightning={dusk}
+                  layers={[
+                    {
+                      bottom: 0,
+                      top: L.clouds.horizon + 0.02,
+                      soft: 0.06,
+                      coverage: 0.42,
+                      scale: 1.6,
+                      speed: 0.012,
+                      alpha: 0.85,
+                      seed: 3.1,
+                      puff: 0.55,
+                      perspective: 1,
+                    },
+                    {
+                      bottom: L.clouds.horizon - 0.08,
+                      top: L.clouds.horizon + 0.24,
+                      soft: 0.1,
+                      coverage: 0.5,
+                      scale: 2.4,
+                      stretch: 1.2,
+                      speed: 0.006,
+                      alpha: 0.85,
+                      seed: 4.2,
+                      puff: 1,
+                    },
+                    {
+                      bottom: L.clouds.horizon + 0.08,
+                      top: 1,
+                      soft: 0.12,
+                      coverage: 0.6,
+                      scale: 2.2,
+                      stretch: 3.2,
+                      speed: 0.01,
+                      alpha: 0.35,
+                      seed: 11.7,
+                    },
+                  ]}
+                />
               </Layer>
               {/* 2 · far clouds (upper sky) */}
               <Layer d={d} depth={18} scrollK={0.38}>
@@ -448,7 +568,7 @@ export function HeroIsland({
                     width={[34, 40, 30, 26][i % 4]!}
                     dur={[90, 110, 130, 100][i % 4]!}
                     delay={[10, 55, 95, 75][i % 4]!}
-                    opacity={[0.95, 0.9, 1, 0.85][i % 4]!}
+                    opacity={[0.6, 0.5, 0.62, 0.45][i % 4]!}
                     flip={i % 2 === 1}
                   />
                 ))}
@@ -484,9 +604,42 @@ export function HeroIsland({
                   <Motes mood={L.mood} />
                 </div>
               </Layer>
-              {/* 5 · near clouds — blurred, rolling IN FRONT of the island */}
+              {dusk && <SkyFlash />}
+              {/* 5 · near clouds — volumetric fog + blurred sprites rolling IN FRONT of the island */}
               <Layer d={d} depth={80} scrollK={-0.12}>
-                {L.near.map((s, i) => (
+                <CloudStack
+                  look={L.clouds}
+                  horizon={L.clouds.horizon}
+                  aspect={L.aspect}
+                  lightning={dusk}
+                  maxScale={1}
+                  layers={[
+                    {
+                      bottom: 0.3,
+                      top: 0.62,
+                      soft: 0.14,
+                      coverage: 0.62,
+                      scale: 1.1,
+                      stretch: 2.4,
+                      speed: 0.035,
+                      alpha: 0.38,
+                      seed: 57.9,
+                    },
+                    {
+                      bottom: -0.05,
+                      top: 0.36,
+                      soft: 0.2,
+                      coverage: 0.45,
+                      scale: 1.3,
+                      stretch: 1.6,
+                      speed: 0.028,
+                      alpha: 0.95,
+                      seed: 23.4,
+                      puff: 0.35,
+                    },
+                  ]}
+                />
+                {L.near.slice(0, 2).map((s, i) => (
                   <Sail
                     key={i}
                     s={s}
@@ -494,8 +647,7 @@ export function HeroIsland({
                     width={[46, 58, 38, 64][i % 4]!}
                     dur={[70, 95, 85, 120][i % 4]!}
                     delay={[0, 40, 65, 20][i % 4]!}
-                    opacity={[0.95, 1, 0.85, 1][i % 4]!}
-                    blur={[5, 7, 4, 8][i % 4]}
+                    opacity={[0.55, 0.6, 0.5, 0.6][i % 4]!}
                     flip={i % 2 === 0}
                   />
                 ))}

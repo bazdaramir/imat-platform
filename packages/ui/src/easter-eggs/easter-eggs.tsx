@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { PotatoMascot, GradCap, POTATO_COLORS } from '../brand/potato-mascot';
+import { PotatoMascot, GradCap, POTATO_COLORS, useMascotImage } from '../brand/potato-mascot';
 
 /* ============================================================
  * Exam Abad easter eggs
@@ -35,7 +35,7 @@ interface Runner {
 interface EasterEggApi {
   runPotato: () => void;
   capToss: () => void;
-  peek: () => void;
+  peek: (hello?: boolean) => void;
   stampede: () => void;
   /** wire to the logo: handles hover-run + 5-click cap toss */
   logoHandlers: {
@@ -64,6 +64,8 @@ const TIPS = [
   'Read the question twice, answer once.',
   'Stay calm. Potatoes never panic.',
 ];
+
+const GREETING = "Hi! I'm the Exam Abad potato. Ready for your next IMAT mock?";
 
 const KONAMI = [
   'ArrowUp',
@@ -120,9 +122,12 @@ export function EasterEggProvider({
     [],
   );
 
-  const peek = useCallback(() => {
+  const greeted = useRef(false);
+  const peek = useCallback((hello = false) => {
     window.clearTimeout(peekTimer.current);
-    setPeekTip(TIPS[Math.floor(Math.random() * TIPS.length)] ?? null);
+    const first = hello && !greeted.current;
+    if (hello) greeted.current = true;
+    setPeekTip(first ? GREETING : (TIPS[Math.floor(Math.random() * TIPS.length)] ?? GREETING));
     peekTimer.current = window.setTimeout(() => setPeekTip(null), 6000);
   }, []);
 
@@ -131,9 +136,8 @@ export function EasterEggProvider({
     const now = Date.now();
     if (now - lastRun.current < hoverCooldownMs) return;
     lastRun.current = now;
-    if (reduce) return peek(); // no sprinting for reduced-motion users: a calm peek instead
-    addRunner();
-  }, [addRunner, disabled, hoverCooldownMs, peek, reduce]);
+    peek(true); // logo hover: the potato pops up from the corner and says hi
+  }, [disabled, hoverCooldownMs, peek]);
 
   const capToss = useCallback(() => {
     if (!disabled) setTossKey(Date.now());
@@ -190,6 +194,7 @@ export function EasterEggProvider({
     const w = window as unknown as { __eaHello?: boolean };
     if (w.__eaHello) return;
     w.__eaHello = true;
+    //
     console.log(
       '%c   ▄▄▄▄▄▄▄\n ▄███████████▄\n█▀▀▀▀ ▀▀▀▀▀▀█   Exam Abad\n█ ■■  ■■    █   Snooping around? Real potatoes read the source.\n ▀█████████▀    Try the Konami code. ↑↑↓↓←→←→BA',
       'color:#D8A15F;font-family:monospace;font-size:12px',
@@ -375,34 +380,53 @@ function CapToss({ reduce, onDone }: { reduce: boolean; onDone: () => void }) {
 
 /* ---------------- 3. Peek ---------------- */
 function PotatoPeek({ tip, onClose }: { tip: string | null; onClose: () => void }) {
+  const photo = useMascotImage();
   return (
     <AnimatePresence>
       {tip && (
         <motion.div
           data-testid="ea-peek"
-          className="fixed bottom-0 right-4 z-[95] flex items-end gap-2 sm:right-10"
-          initial={{ y: '100%' }}
-          animate={{ y: '22%' }}
-          exit={{ y: '110%' }}
-          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+          className="pointer-events-none fixed bottom-0 right-3 z-[95] flex flex-col items-end gap-1 sm:right-8"
+          initial={{ y: '105%' }}
+          animate={{ y: '4%' }}
+          exit={{ y: '110%', transition: { duration: 0.35, ease: [0.7, 0, 0.84, 0] } }}
+          transition={{ type: 'spring', stiffness: 210, damping: 20, mass: 0.9 }}
         >
           <motion.div
             role="status"
-            className="mb-24 max-w-[220px] rounded-2xl rounded-br-sm bg-[#F3EAD8] px-4 py-3 text-sm leading-snug text-[#0B2B21] shadow-xl"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.25 }}
+            className="pointer-events-auto relative mr-6 max-w-[250px] rounded-2xl border border-fg/10 bg-surface px-4 py-3 text-sm leading-snug text-fg shadow-[0_18px_50px_-20px_rgba(0,0,0,0.45)]"
+            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ delay: 0.3, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           >
             {tip}
+            <span
+              aria-hidden
+              className="absolute -bottom-[7px] right-14 h-3.5 w-3.5 rotate-45 border-b border-r border-fg/10 bg-surface"
+            />
           </motion.div>
-          <button
+          <motion.button
             type="button"
             onClick={onClose}
             aria-label="Hide the potato"
-            className="cursor-pointer border-0 bg-transparent p-0"
+            className="pointer-events-auto cursor-pointer border-0 bg-transparent p-0"
+            initial={{ rotate: 6 }}
+            animate={{ rotate: [6, -3, 2, 0] }}
+            transition={{ duration: 1.1, delay: 0.15, ease: 'easeOut' }}
+            style={{ transformOrigin: '50% 100%' }}
           >
-            <PotatoMascot style={{ width: 130, height: 137, display: 'block' }} />
-          </button>
+            {photo ? (
+              <img
+                src={photo}
+                alt=""
+                draggable={false}
+                className="block h-auto w-[170px] select-none drop-shadow-[0_14px_22px_rgba(0,0,0,0.35)] sm:w-[200px]"
+              />
+            ) : (
+              <PotatoMascot style={{ width: 170, height: 180, display: 'block' }} />
+            )}
+          </motion.button>
         </motion.div>
       )}
     </AnimatePresence>
