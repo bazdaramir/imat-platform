@@ -1,0 +1,64 @@
+# Demo on ONE VPS: app (API + both web apps + jobs) + PostgreSQL + Redis + Caddy (automatic HTTPS).
+# Usage: docs/DEPLOY-VPS.md. Needs a .env next to this file (the guide creates it).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    volumes:
+      - ./docker/vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+  app:
+    build:
+      context: .
+      dockerfile: docker/render.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      REGION: IR
+      BRAND_NAME: Exam Abad
+      PORT: '10000'
+      PUBLIC_BASE_URL: https://${SITE_HOST}
+      ADMIN_BASE_URL: https://${SITE_HOST}/admin
+      DATABASE_URL: postgresql://imat:${DB_PASSWORD}@postgres:5432/imat
+      REDIS_URL: redis://redis:6379
+      SIGNING_SECRET: ${SIGNING_SECRET}
+      NATIONAL_ID_KEY: ${NATIONAL_ID_KEY}
+      NATIONAL_ID_HMAC_KEY: ${NATIONAL_ID_HMAC_KEY}
+      CAPTCHA_SECRET: ${CAPTCHA_SECRET}
+      COOKIE_SECURE: 'true'
+      RUN_WORKER: 'true'
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+      SEED_DEMO: 'true'
+      SHOWCASE: 'true'
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD}
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: imat
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: imat
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U imat -d imat']
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ['redis-server', '--maxmemory-policy', 'noeviction']
+volumes:
+  caddy_data:
+  pgdata:
+  storage:
