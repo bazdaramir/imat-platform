@@ -1,3 +1,4 @@
+# FREE-PLAN variant (render.paid.yaml = starter plans with a disk).
 # Render Blueprint: a TESTABLE / PRESENTATION deployment of Exam Abad (docs/DEPLOY-RENDER.md).
 # One web service (API + both web apps + background jobs), a PostgreSQL database and a Redis (Key Value) instance.
 # New → Blueprint → pick this repository. The demo passwords are set below (demo only).
@@ -7,13 +8,9 @@ services:
     runtime: docker
     dockerfilePath: ./docker/render.Dockerfile
     dockerContext: .
-    plan: starter # a disk and ffmpeg/Chromium need a paid plan; "free" cannot attach a disk
+    plan: free # free plan: no disk, files are lost on redeploy (render.paid.yaml keeps a disk)
     healthCheckPath: /healthz
     autoDeployTrigger: commit
-    disk:
-      name: storage
-      mountPath: /data/storage
-      sizeGB: 5
     envVars:
       - key: NODE_ENV
         value: production
@@ -55,12 +52,12 @@ services:
 
   - type: keyvalue
     name: exam-abad-redis
-    plan: starter
+    plan: free
     maxmemoryPolicy: noeviction
     ipAllowList: [] # private network only
 
 databases:
   - name: exam-abad-db
-    plan: basic-256mb
+    plan: free
     databaseName: imat
     user: imat
