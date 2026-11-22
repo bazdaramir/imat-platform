@@ -6,7 +6,7 @@ services:
     mem_limit: 64m
     cpus: 0.25
     restart: unless-stopped
-    ports: ['80:80', '443:443']
+    ports: ['8443:8443']
     environment:
       SITE_HOST: ${SITE_HOST}
     volumes:
@@ -26,8 +26,8 @@ services:
       REGION: IR
       BRAND_NAME: Exam Abad
       PORT: '10000'
-      PUBLIC_BASE_URL: https://${SITE_HOST}
-      ADMIN_BASE_URL: https://${SITE_HOST}/admin
+      PUBLIC_BASE_URL: https://${SITE_HOST}:8443
+      ADMIN_BASE_URL: https://${SITE_HOST}:8443/admin
       DATABASE_URL: postgresql://imat:${DB_PASSWORD}@postgres:5432/imat
       REDIS_URL: redis://redis:6379
       SIGNING_SECRET: ${SIGNING_SECRET}

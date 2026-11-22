@@ -1,4 +1,10 @@
-{$SITE_HOST} {
+{
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://{$SITE_HOST}:8443 {
+	tls internal
 	encode gzip
 	reverse_proxy app:10000
 }
