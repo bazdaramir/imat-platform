@@ -1,0 +1,66 @@
+# Render Blueprint: a TESTABLE / PRESENTATION deployment of Exam Abad (docs/DEPLOY-RENDER.md).
+# One web service (API + both web apps + background jobs), a PostgreSQL database and a Redis (Key Value) instance.
+# New → Blueprint → pick this repository. The demo passwords are set below (demo only).
+services:
+  - type: web
+    name: exam-abad
+    runtime: docker
+    dockerfilePath: ./docker/render.Dockerfile
+    dockerContext: .
+    plan: starter # a disk and ffmpeg/Chromium need a paid plan; "free" cannot attach a disk
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    disk:
+      name: storage
+      mountPath: /data/storage
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: REGION
+        value: IR
+      - key: BRAND_NAME
+        value: Exam Abad
+      - key: DATABASE_URL
+        fromDatabase:
+          name: exam-abad-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: exam-abad-redis
+          property: connectionString
+      - key: SIGNING_SECRET
+        generateValue: true
+      - key: NATIONAL_ID_KEY
+        generateValue: true
+      - key: NATIONAL_ID_HMAC_KEY
+        generateValue: true
+      - key: CAPTCHA_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: RUN_WORKER
+        value: 'true'
+      - key: SEED_ADMIN_USERNAME
+        value: admin
+      - key: SEED_ADMIN_PASSWORD
+        value: ExamAbad-Admin-2026! # DEMO ONLY (private repo). Change it in the dashboard if you share the repo.
+      - key: SEED_DEMO
+        value: 'true'
+      - key: SHOWCASE
+        value: 'true' # demo accounts + sample questions, exams, results, plans and a sample video
+      - key: SEED_DEMO_PASSWORD
+        value: ExamAbad-Demo-2026! # DEMO ONLY: the shared password of every demo account
+
+  - type: keyvalue
+    name: exam-abad-redis
+    plan: starter
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # private network only
+
+databases:
+  - name: exam-abad-db
+    plan: basic-256mb
+    databaseName: imat
+    user: imat
