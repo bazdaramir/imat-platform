@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+# Vercel "api" service: make apps/api/dist a self-contained function.
+# Vercel deploys the compiled server from dist/ but does not carry the pnpm workspace's node_modules (they live
+# outside the service root), so the function failed with "Cannot find module". This puts a flat, production-only
+# node_modules inside dist/, with the workspace libraries' build output and a generated Prisma client.
+# Run from the repository root after `pnpm build:libs` and `pnpm --filter @imat/api build`.
+set -eu
+
+API=apps/api
+STAGE="$API/.vercel-deploy"
+
+rm -rf "$STAGE" "$API/dist/node_modules"
+pnpm --filter @imat/api deploy --prod --node-linker=hoisted "$STAGE"
+
+# `pnpm deploy` copies workspace packages without their (git-ignored) build output.
+for lib in shared content; do
+  rm -rf "$STAGE/node_modules/@imat/$lib/dist"
+  cp -r "packages/$lib/dist" "$STAGE/node_modules/@imat/$lib/dist"
+done
+
+# The Prisma client is generated next to the @prisma/client it will be loaded from.
+(cd "$STAGE" && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma)
+
+mv "$STAGE/node_modules" "$API/dist/node_modules"
+rm -rf "$STAGE"
+echo "vercel-package: dist/node_modules ready"
