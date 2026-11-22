@@ -22,10 +22,15 @@ done
 (cd "$STAGE" && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma)
 
 mv "$STAGE/node_modules" "$API/dist/node_modules"
+node "$API/scripts/vercel-esm-to-cjs.cjs" "$API/dist/node_modules"
 
 # Vercel uses dist/main.js as the function. Replace the app.listen() bootstrap with the request handler from
 # vercel-entry.js, pointed at the files next to it.
 sed "s#require('./dist/bootstrap')#require('./bootstrap')#" "$API/vercel-entry.js" > "$API/dist/main.js"
 grep -q "require('./bootstrap')" "$API/dist/main.js"
 rm -rf "$STAGE"
+# Fail the build here, not at runtime, if anything still require()s an ES module.
+if node --no-experimental-require-module -e 0 2>/dev/null; then
+  (cd "$API/dist" && node --no-experimental-require-module -e "require('./bootstrap.js')")
+fi
 echo "vercel-package: dist/node_modules ready"
