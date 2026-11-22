@@ -22,5 +22,10 @@ done
 (cd "$STAGE" && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma)
 
 mv "$STAGE/node_modules" "$API/dist/node_modules"
+
+# Vercel uses dist/main.js as the function. Replace the app.listen() bootstrap with the request handler from
+# vercel-entry.js, pointed at the files next to it.
+sed "s#require('./dist/bootstrap')#require('./bootstrap')#" "$API/vercel-entry.js" > "$API/dist/main.js"
+grep -q "require('./bootstrap')" "$API/dist/main.js"
 rm -rf "$STAGE"
 echo "vercel-package: dist/node_modules ready"
