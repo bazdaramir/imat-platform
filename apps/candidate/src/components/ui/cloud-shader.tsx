@@ -102,7 +102,7 @@ vec4 layer(int k, vec2 uv, float ar, float t){
   col = mix(col, uHi, smoothstep(0.55, 1.0, lit) * (1.0 - 0.35 * thick));
   float ld = length((uv - uLight) * vec2(ar, 1.0));
   col += uHi * 0.45 * exp(-ld * 2.2) * (1.0 - thick);
-  float far = persp * smoothstep(0.35, 0.0, dz);
+  float far = persp * (1.0 - smoothstep(0.0, 0.35, dz)); // (smoothstep with reversed edges is undefined in GLSL)
   col = mix(col, uHaze, far * 0.85);
   float fd = length((uv - uFlashPos) * vec2(ar, 1.0));
   col += vec3(0.85, 0.9, 1.0) * uFlash * (exp(-fd * 3.0) * (0.6 + thick) + 0.12);
@@ -179,13 +179,17 @@ export function CloudStack({
 
   useEffect(() => {
     const canvas = ref.current!;
+    canvas.style.display = ''; // shown again after a remount; hidden below when WebGL fails
     const gl = canvas.getContext('webgl', {
       premultipliedAlpha: true,
       alpha: true,
       antialias: false,
       powerPreference: 'high-performance',
     }) as WebGLRenderingContext | null;
-    if (!gl) return;
+    if (!gl) {
+      canvas.style.display = 'none';
+      return;
+    }
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
@@ -196,7 +200,10 @@ export function CloudStack({
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      canvas.style.display = 'none';
+      return;
+    }
     gl.useProgram(prog);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -227,14 +234,21 @@ export function CloudStack({
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cap = Math.min(maxScale, dpr) * (window.innerWidth < 768 ? 0.8 : 1);
-    let scale = Math.min(1, cap); // adaptive render scale (CSS px → canvas px)
+    const cap = Math.min(maxScale, dpr, 0.75) * (window.innerWidth < 768 ? 0.8 : 1);
+    let scale = Math.min(0.5, cap); // adaptive render scale (CSS px → canvas px)
     let raf = 0,
       visible = true,
       lastT = 0,
       slow = 0,
       fast = 0;
     const t0 = -h1(Math.random()) * 60000;
+    // A lost context (GPU reset, too heavy, software GL) leaves a white box: hide the canvas, the sprite clouds remain.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+      canvas.style.display = 'none';
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -329,6 +343,7 @@ export function CloudStack({
     document.addEventListener('visibilitychange', onVis);
     return () => {
       cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost', onLost);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
