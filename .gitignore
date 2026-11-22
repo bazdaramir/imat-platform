@@ -19,3 +19,7 @@ apps/api/storage-test/
 apps/admin/public/mathlive/
 loadtest/out/
 backups/
+
+# Vercel: the admin service build places dist under admin/ so /admin/* paths resolve
+apps/admin/.vercel-out/
+.vercel
