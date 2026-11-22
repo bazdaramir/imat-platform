@@ -5,13 +5,25 @@
 //
 // A Vercel function is a request handler, not a long-running server: instead of `app.listen()` (dist/main.js),
 // the Nest app is built once per instance and each request is handed to Fastify's own HTTP server.
-const { createApp } = require('./dist/bootstrap');
-
 let serverPromise;
+let lastCrash;
+
+// Anything that escapes a request (a lost Redis connection, a worker error) is logged and kept for the next
+// failed startup report instead of silently taking the instance down.
+process.on('uncaughtException', (err) => {
+  lastCrash = err;
+  console.error('Uncaught exception', err);
+});
+process.on('unhandledRejection', (err) => {
+  lastCrash = err;
+  console.error('Unhandled rejection', err);
+});
 
 function getServer() {
   if (!serverPromise) {
     serverPromise = (async () => {
+      // Loaded here, not at the top, so a missing file or native module is reported instead of crashing the function.
+      const { createApp } = require('./dist/bootstrap');
       const app = await createApp();
       await app.init();
       const fastify = app.getHttpAdapter().getInstance();
@@ -35,7 +47,9 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     // Preview deployment only: show why startup failed (the message names settings, never their values).
-    res.end(`API startup failed: ${err && err.message ? err.message : String(err)}`);
+    const why = (e) => (e && e.message ? e.message : String(e));
+    const earlier = lastCrash ? `\nEarlier crash: ${why(lastCrash)}` : '';
+    res.end(`API startup failed: ${why(err)}${earlier}`);
     return;
   }
   // Keep the invocation open until Fastify has finished writing the response.
