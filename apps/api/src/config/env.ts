@@ -57,6 +57,10 @@ const envSchema = z.object({
   VIDEO_MAX_MB: int(2048),
   VIDEO_TOKEN_TTL_S: int(300),
   SESSION_TTL_HOURS: int(12),
+  /** A session ends this long after sign-in however active it is (the 12 h above is the idle limit). */
+  SESSION_ABSOLUTE_HOURS: int(168),
+  /** Newest N sessions per account stay valid; signing in on one more device ends the oldest. */
+  SESSION_MAX_PER_USER: int(10),
   COOKIE_SECURE: bool(true),
   /** Staff must set up two-step sign-in (authenticator app) before they can use the panel. Required in production. */
   MFA_ENFORCE: bool(false),

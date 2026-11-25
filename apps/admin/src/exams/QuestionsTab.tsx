@@ -161,6 +161,7 @@ function QuestionRow({
             to={`/question-bank/${q.questionId}`}
             className="inline-flex items-center gap-0.5 hover:text-ink"
             target="_blank"
+            rel="noopener noreferrer"
           >
             <ExternalLink className="h-3 w-3" /> bank
           </Link>

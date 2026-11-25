@@ -14,7 +14,7 @@ if [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then
   export PUBLIC_BASE_URL ADMIN_BASE_URL
 fi
 echo "Applying migrations…"
-npx prisma migrate deploy
+./node_modules/.bin/prisma migrate deploy
 node dist/seed.js
 # Real exams from the previous platform (data/exams); idempotent. Off unless asked.
 if [ "$IMPORT_EXAMS" = "true" ]; then node dist/import-exams.js; fi

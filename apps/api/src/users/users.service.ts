@@ -338,6 +338,8 @@ export class UsersService {
       if (data.role || data.mustChangePassword !== undefined || data.username) {
         await this.sessions.invalidateUserCache(id);
       }
+      // A change of role ends the person's sessions: the new rights apply to a fresh sign-in (and a fresh MFA check).
+      if (data.role) await this.sessions.revokeAllForUser(id);
       return toUserDto(user, actor.auth.role);
     } catch (e) {
       if (isUniqueViolation(e)) {

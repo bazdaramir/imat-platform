@@ -22,6 +22,7 @@ interface CachedSession {
   status: UserStatus;
   mustChangePassword: boolean;
   mfaSetupRequired: boolean;
+  createdAt?: number;
   expiresAt: number;
 }
 
@@ -109,9 +110,28 @@ export class SessionService {
       status: user.status,
       mustChangePassword: user.mustChangePassword,
       mfaSetupRequired: this.mfaSetupRequired(user.role, user.totpEnabledAt),
+      createdAt: s.createdAt.getTime(),
       expiresAt: expiresAt.getTime(),
     });
+    await this.enforceCap(user.id);
     return { token, sessionId: s.id, expiresAt };
+  }
+
+  /** Keeps only the newest SESSION_MAX_PER_USER sessions of an account (a stolen cookie cannot pile up forever). */
+  private async enforceCap(userId: string): Promise<void> {
+    const keep = this.cfg.SESSION_MAX_PER_USER;
+    const stale = await this.prisma.session.findMany({
+      where: { userId, revokedAt: null },
+      orderBy: { createdAt: 'desc' },
+      skip: keep,
+      select: { id: true, tokenHash: true },
+    });
+    if (stale.length === 0) return;
+    await this.prisma.session.updateMany({
+      where: { id: { in: stale.map((x) => x.id) } },
+      data: { revokedAt: new Date() },
+    });
+    await this.redis.del(...stale.map((x) => cacheKey(x.tokenHash)));
   }
 
   async validate(token: string, viaBearer: boolean): Promise<AuthContext | null> {
@@ -134,6 +154,7 @@ export class SessionService {
         status: row.user.status,
         mustChangePassword: row.user.mustChangePassword,
         mfaSetupRequired: this.mfaSetupRequired(row.user.role, row.user.totpEnabledAt),
+        createdAt: row.createdAt.getTime(),
         expiresAt: row.expiresAt.getTime(),
       };
       await this.cache(tokenHash, s);
@@ -142,9 +163,16 @@ export class SessionService {
     if ((s.status !== 'ACTIVE' && s.status !== 'PENDING_PAYMENT') || s.expiresAt <= now)
       return null;
 
-    // Sliding expiry.
+    // Absolute limit: however active, a session ends N hours after sign-in.
+    const hardEnd = (s.createdAt ?? now) + this.cfg.SESSION_ABSOLUTE_HOURS * 3600 * 1000;
+    if (now >= hardEnd) {
+      await this.revokeByHash(tokenHash);
+      return null;
+    }
+
+    // Sliding expiry (never beyond the absolute limit).
     if (s.expiresAt - now < this.ttlMs - EXTEND_EVERY_MS) {
-      const expiresAt = new Date(now + this.ttlMs);
+      const expiresAt = new Date(Math.min(now + this.ttlMs, hardEnd));
       const updated = await this.prisma.session.updateMany({
         where: { id: s.sessionId, revokedAt: null },
         data: { expiresAt, lastSeenAt: new Date(now) },

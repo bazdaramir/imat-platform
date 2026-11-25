@@ -153,7 +153,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-imat}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-imat}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
     # Owner connection: schema changes, then the limited application role, then the seed.
-    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/app-role.js && node dist/seed.js']
+    command:
+      [
+        'sh',
+        '-c',
+        './node_modules/.bin/prisma migrate deploy && node dist/app-role.js && node dist/seed.js',
+      ]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -212,6 +217,15 @@ services:
       SITE_HOST: ${SITE_HOST:-exam.localhost}
       PEER_IP: ${PEER_IP:-127.0.0.1}
       TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
+      # Web-server limits per client address (generous; see nginx/templates/limits.conf.template)
+      NGINX_API_RATE: ${NGINX_API_RATE:-100r/s}
+      NGINX_API_BURST: ${NGINX_API_BURST:-400}
+      NGINX_LOGIN_RATE: ${NGINX_LOGIN_RATE:-10r/s}
+      NGINX_LOGIN_BURST: ${NGINX_LOGIN_BURST:-100}
+      NGINX_CONN_PER_IP: ${NGINX_CONN_PER_IP:-200}
+      # RFC 9116 /.well-known/security.txt
+      SECURITY_CONTACT: ${SECURITY_CONTACT:-mailto:security@example.com}
+      SECURITY_TXT_EXPIRES: ${SECURITY_TXT_EXPIRES:-2027-11-25T00:00:00Z}
     ports:
       - '${HTTP_PORT:-80}:80'
     depends_on:

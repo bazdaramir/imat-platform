@@ -58,6 +58,6 @@ echo "$stamp" > "$BACKUP_DIR/LATEST"
 
 if [ -n "${BACKUP_SECOND_DEST:-}" ]; then
   echo "[backup] copying to second location $BACKUP_SECOND_DEST"
-  rsync -a --delete "$BACKUP_DIR/" "$BACKUP_SECOND_DEST/" || { echo "[backup] SECOND COPY FAILED" >&2; exit 2; }
+  rsync -a --ignore-existing --exclude LATEST "$BACKUP_DIR/" "$BACKUP_SECOND_DEST/" && rsync -a "$BACKUP_DIR/LATEST" "$BACKUP_SECOND_DEST/LATEST" || { echo "[backup] SECOND COPY FAILED" >&2; exit 2; }
 fi
 echo "[backup] done: $db ($(wc -c < "$db") bytes)"

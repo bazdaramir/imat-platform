@@ -304,7 +304,7 @@ function PaymentModal({ id, onClose }: { id: string; onClose: () => void }) {
             <Row k={t('reg.proof.paidAt')} v={d.paidAt ? formatDateTime(d.paidAt) : '–'} />
           </dl>
           {d.receiptMediaId ? (
-            <a href={`/api/v1/media/${d.receiptMediaId}`} target="_blank" rel="noreferrer">
+            <a href={`/api/v1/media/${d.receiptMediaId}`} target="_blank" rel="noopener noreferrer">
               <img
                 src={`/api/v1/media/${d.receiptMediaId}`}
                 alt={t('reg.admin.receipt')}

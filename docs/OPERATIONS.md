@@ -136,3 +136,5 @@ docker compose exec postgres psql -U imat -d imat -c "update users set totp_secr
 Staff passwords need 12+ characters and may not be a common password (candidates keep 8).
 
 **Backups are signed.** `ops/backup.sh` adds an HMAC-SHA256 file (`*.mac`) next to every encrypted backup; `ops/restore-drill.sh` verifies it before decrypting, so a damaged or tampered file is refused. Backups made before this change have no `.mac` (use `ALLOW_UNSIGNED=1` once for them).
+
+**Second backup copy is append-only.** `ops/backup.sh` copies to `BACKUP_SECOND_DEST` with `rsync --ignore-existing` (no `--delete`): a hacker who controls this server cannot erase the remote copies through it. Old copies on the remote are pruned there (for example a cron on the remote host: `find /srv/imat -name 'imat-*' -mtime +90 -delete`), ideally with a read-only snapshot or object-lock on the remote side.

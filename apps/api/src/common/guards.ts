@@ -27,6 +27,7 @@ export class CsrfGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     if (!MUTATING.has(req.method)) return true;
     if (String(req.headers.authorization ?? '').startsWith('Bearer ')) return true;
+    if (req.url.startsWith('/api/v1/public/csp-report')) return true; // browser-sent violation reports, log-only
     if (req.url.startsWith('/internal/')) return true; // peer-to-peer, HMAC-authenticated (Stage 6)
     if (!req.headers['x-requested-with']) {
       throw apiError(HttpStatus.FORBIDDEN, ErrorCodes.CSRF, 'Missing X-Requested-With header.');

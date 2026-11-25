@@ -16,6 +16,7 @@ import { Queues } from '../queue/queue.module';
 import { ResultsService } from '../results/results.service';
 import { apiError, AuthContext } from '../common/http';
 import { PdfService } from './pdf.service';
+import { AuditService } from '../audit/audit.service';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -48,12 +49,18 @@ export class ExportsService {
     private readonly queues: Queues,
     private readonly results: ResultsService,
     private readonly pdf: PdfService,
+    private readonly audit: AuditService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
   // ───────────── jobs ─────────────
 
-  async create(examId: string, input: ExportCreateInput, auth: AuthContext): Promise<ExportJobDto> {
+  async create(
+    examId: string,
+    input: ExportCreateInput,
+    auth: AuthContext,
+    ip?: string,
+  ): Promise<ExportJobDto> {
     const exam = await this.prisma.exam.findFirst({
       where: { id: examId, deletedAt: null },
       select: { id: true },
@@ -74,6 +81,20 @@ export class ExportsService {
         params: { examId, withAnswers: input.withAnswers, attemptId: input.attemptId ?? null },
       },
     });
+    // Exports carry candidate data: who asked for what is recorded.
+    await this.audit.log({
+      actorId: auth.userId,
+      action: 'export.create',
+      entity: 'export',
+      entityId: job.id,
+      diff: {
+        kind: input.kind,
+        examId,
+        withAnswers: input.withAnswers,
+        attemptId: input.attemptId ?? null,
+      },
+      ip,
+    });
     // In production the worker service picks it up; in dev/tests there is no worker, so run here.
     if (this.cfg.NODE_ENV !== 'production' && !this.cfg.RUN_WORKER) void this.run(job.id);
     else await this.queues.exports.add('export', { jobId: job.id }, { jobId: job.id });
@@ -86,13 +107,24 @@ export class ExportsService {
     return this.toDto(job);
   }
 
-  async download(jobId: string): Promise<{ data: Buffer; name: string; mime: string }> {
+  async download(
+    jobId: string,
+    auth: AuthContext,
+    ip?: string,
+  ): Promise<{ data: Buffer; name: string; mime: string }> {
     const job = await this.prisma.exportJob.findUnique({ where: { id: jobId } });
     const file = (job?.params as { file?: FileInfo } | null)?.file;
     if (!job || job.status !== 'COMPLETED' || !file)
       throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'The file is not ready.');
     const data = await this.storage.get(file.key);
     if (!data) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'The file is gone.');
+    await this.audit.log({
+      actorId: auth.userId,
+      action: 'export.download',
+      entity: 'export',
+      entityId: jobId,
+      ip,
+    });
     return { data, name: file.name, mime: file.mime };
   }
 

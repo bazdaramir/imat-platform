@@ -1,4 +1,15 @@
-import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Logger,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import type { Redis } from 'ioredis';
 import { collectDefaultMetrics, register } from 'prom-client';
@@ -6,6 +17,8 @@ import type { PublicConfigDto } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { Public, SkipRateLimit } from '../common/decorators';
 import { PrismaService } from '../prisma/prisma.service';
+import { RateLimitService } from '../common/rate-limit.service';
+import { clientIp, type AppRequest } from '../common/http';
 import { REDIS } from '../redis/redis.module';
 
 let metricsStarted = false;
@@ -67,7 +80,27 @@ export class PublicController {
   constructor(
     @Inject(ENV) private readonly cfg: Env,
     private readonly prisma: PrismaService,
+    private readonly limiter: RateLimitService,
   ) {}
+
+  private readonly log = new Logger('csp');
+
+  /**
+   * Content-Security-Policy violation reports (the policy's report-uri). The browser sends them without our CSRF header;
+   * they are only logged (shortened, 30 per minute per address), never stored or echoed.
+   */
+  @Post('csp-report')
+  @HttpCode(204)
+  async cspReport(@Body() body: unknown, @Req() req: AppRequest): Promise<void> {
+    const hit = await this.limiter.hit(`csp:${clientIp(req)}`, 30, 60);
+    if (!hit.allowed) return;
+    const raw = (body as Record<string, unknown> | null) ?? {};
+    const r = (raw['csp-report'] ?? raw) as Record<string, unknown>;
+    const cut = (v: unknown) => String(v ?? '').slice(0, 200);
+    this.log.warn(
+      `violation directive=${cut(r['violated-directive'] ?? r['effectiveDirective'])} blocked=${cut(r['blocked-uri'] ?? r['blockedURL'])} page=${cut(r['document-uri'] ?? r['documentURL'])}`,
+    );
+  }
 
   /** Public, non-sensitive runtime config for the SPAs (region badge, cross-region link). */
   @Get('config')

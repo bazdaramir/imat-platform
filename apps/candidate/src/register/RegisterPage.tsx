@@ -410,11 +410,21 @@ export function RegisterPage() {
             label={
               <>
                 {t('reg.accept')}{' '}
-                <Link to="/terms" target="_blank" className="text-brand-ink underline">
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-ink underline"
+                >
                   {t('reg.terms')}
                 </Link>{' '}
                 {t('reg.and')}{' '}
-                <Link to="/privacy" target="_blank" className="text-brand-ink underline">
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-ink underline"
+                >
                   {t('reg.privacy')}
                 </Link>
               </>

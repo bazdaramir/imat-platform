@@ -60,6 +60,8 @@ export class AuthController {
   ) {
     await this.auth.logout(auth, clientIp(req));
     reply.clearCookie(this.sessions.cookieName, { path: '/' });
+    // The browser also drops cached pages, cookies and local storage of this site (nothing personal stays on a shared PC).
+    reply.header('Clear-Site-Data', '"cache", "cookies", "storage"');
     return { ok: true };
   }
 

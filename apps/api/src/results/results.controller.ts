@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
@@ -17,7 +18,7 @@ import {
   type ExportCreateInput,
 } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
-import type { AuthContext } from '../common/http';
+import { clientIp, type AppRequest, type AuthContext } from '../common/http';
 import { zod } from '../common/zod.pipe';
 import { ExportsService } from '../exports/exports.service';
 import { ResultsService } from './results.service';
@@ -72,8 +73,9 @@ export class ResultsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(zod(exportCreateSchema)) body: ExportCreateInput,
     @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
   ) {
-    return this.exports.create(id, body, auth);
+    return this.exports.create(id, body, auth, clientIp(req));
   }
 
   @Get('exports/:jobId')
@@ -82,8 +84,13 @@ export class ResultsAdminController {
   }
 
   @Get('exports/:jobId/download')
-  async download(@Param('jobId', ParseUUIDPipe) jobId: string, @Res() reply: FastifyReply) {
-    const f = await this.exports.download(jobId);
+  async download(
+    @Param('jobId', ParseUUIDPipe) jobId: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const f = await this.exports.download(jobId, auth, clientIp(req));
     return reply
       .header('Content-Type', f.mime)
       .header('Content-Disposition', `attachment; filename="${f.name}"`)

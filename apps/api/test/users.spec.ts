@@ -341,3 +341,17 @@ describe('admin full control of accounts (launch)', () => {
     ).toBe(403);
   });
 });
+
+describe('role change', () => {
+  it('ends the sessions of the person whose role changed', async () => {
+    const v = await createUser(ctx, { username: 'promoted', role: 'QUESTION_DESIGNER' });
+    const vCookie = await login(ctx, 'promoted', 'admin');
+    expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie: vCookie })).status).toBe(200);
+    const r = await call(ctx, 'PATCH', `/api/v1/admin/users/${v.id}`, {
+      cookie: admin,
+      body: { role: 'SUPER_ADMIN' },
+    });
+    expect(r.status).toBe(200);
+    expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie: vCookie })).status).toBe(401);
+  });
+});

@@ -59,6 +59,21 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     logger: opts.logger === false ? false : ['error', 'warn', 'log'],
     bufferLogs: false,
   });
+  // Browsers post CSP violation reports with these content types (see the report-uri in the CSP).
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(
+      ['application/csp-report', 'application/reports+json'],
+      { parseAs: 'string', bodyLimit: 16 * 1024 },
+      (_req: unknown, body: unknown, done: (e: Error | null, v?: unknown) => void) => {
+        try {
+          done(null, JSON.parse(String(body)));
+        } catch {
+          done(null, {});
+        }
+      },
+    );
   await app.register(cookie as never);
   await app.register(
     helmet as never,
