@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import ExcelJS from 'exceljs';
-import { renderHtml, type ContentDoc } from '@imat/content';
+import { mediaIds, renderHtml, type ContentDoc } from '@imat/content';
 import {
   ErrorCodes,
   optionLabelAt,
@@ -119,6 +119,7 @@ export class ExportsService {
       if (job.kind === 'RESULTS_XLSX') file = await this.resultsXlsx(params.examId);
       else if (job.kind === 'QUESTIONS_PDF')
         file = await this.questionsPdf(params.examId, params.withAnswers);
+      else if (job.kind === 'EXAM_JSON') file = await this.examJson(params.examId);
       else file = await this.reportCardsPdf(params.examId, params.attemptId);
       const key = `exports/${jobId}/${file.name}`;
       await this.storage.put(key, file.data);
@@ -238,6 +239,92 @@ export class ExportsService {
 
   private doc(d: unknown): string {
     return renderHtml(d as ContentDoc, { mediaUrl: (id) => `media-ref:${id}` });
+  }
+
+  /**
+   * The whole exam as one JSON file: settings, sections, every question (stem, options, correct answer,
+   * explanation, topic) and the images it uses (base64), so it can be archived, reviewed or re-imported elsewhere.
+   * Candidate data is NOT included.
+   */
+  private async examJson(examId: string) {
+    const exam = await this.prisma.exam.findUniqueOrThrow({
+      where: { id: examId },
+      include: {
+        sections: {
+          orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+          include: {
+            questions: {
+              orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+              include: {
+                questionVersion: {
+                  select: {
+                    stem: true,
+                    options: true,
+                    correctOptionId: true,
+                    explanation: true,
+                    questionId: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const mediaIdSet = new Set<string>();
+    let n = 0;
+    const sections = exam.sections.map((s) => ({
+      title: s.title,
+      sortOrder: s.sortOrder,
+      questions: s.questions.map((q) => {
+        const v = q.questionVersion;
+        const options = (v.options as { id: string; body: unknown }[]).map((o, i) => {
+          mediaIds(o.body as ContentDoc).forEach((m) => mediaIdSet.add(m));
+          return { label: optionLabelAt(i), id: o.id, body: o.body };
+        });
+        mediaIds(v.stem as unknown as ContentDoc).forEach((m) => mediaIdSet.add(m));
+        mediaIds(v.explanation as unknown as ContentDoc).forEach((m) => mediaIdSet.add(m));
+        const correct = (v.options as { id: string }[]).findIndex(
+          (o) => o.id === v.correctOptionId,
+        );
+        n += 1;
+        return {
+          number: n,
+          questionId: v.questionId,
+          stem: v.stem,
+          options,
+          correctLabel: correct >= 0 ? optionLabelAt(correct) : null,
+          explanation: v.explanation,
+        };
+      }),
+    }));
+    const media: Record<string, { mime: string; base64: string }> = {};
+    for (const id of mediaIdSet) {
+      const m = await this.media.read(id).catch(() => null);
+      if (m) media[id] = { mime: m.mime, base64: m.data.toString('base64') };
+    }
+    const {
+      createdById: _createdById,
+      deletedAt: _deletedAt,
+      sections: _sections,
+      ...settings
+    } = exam as typeof exam & { createdById: string };
+    void _createdById;
+    void _deletedAt;
+    void _sections;
+    const out = {
+      format: 'exam-abad-exam/1',
+      exportedAt: new Date().toISOString(),
+      exam: settings,
+      questionCount: n,
+      sections,
+      media,
+    };
+    return {
+      data: Buffer.from(JSON.stringify(out, null, 2), 'utf8'),
+      name: `exam-${slug(exam.title)}.json`,
+      mime: 'application/json',
+    };
   }
 
   private async questionsPdf(examId: string, withAnswers: boolean) {

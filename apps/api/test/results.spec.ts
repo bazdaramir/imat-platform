@@ -418,6 +418,33 @@ describe('admin results and exports (A8)', () => {
     ).toBe(403);
   });
 
+  it('whole exam as JSON: settings, sections, questions, correct answers, explanations, no candidate data; not for designers', async () => {
+    const examId = await openExam();
+    await play('ann', examId, [1, 1, 1]);
+    const r = await exportOf(examId, { kind: 'EXAM_JSON', withAnswers: true });
+    expect(r.status, JSON.stringify(r.job)).toBe('COMPLETED');
+    expect(r.file!.headers['content-type']).toContain('application/json');
+    expect(r.file!.headers['content-disposition']).toContain('.json');
+    const j = JSON.parse(r.file!.raw.toString('utf8'));
+    expect(j.format).toBe('exam-abad-exam/1');
+    expect(j.questionCount).toBeGreaterThan(0);
+    const q = j.sections[0].questions[0];
+    expect(q.number).toBe(1);
+    expect(q.options.length).toBeGreaterThanOrEqual(2);
+    expect(q.correctLabel).toMatch(/^[A-G]$/);
+    expect(j.exam.durationMinutes).toBeGreaterThan(0);
+    // no candidate data and no internal ownership fields
+    expect(JSON.stringify(j)).not.toMatch(/"(username|phone|nationalId|createdById)"/);
+    expect(
+      (
+        await call(ctx, 'POST', `/api/v1/admin/exams/${examId}/exports`, {
+          cookie: designer,
+          body: { kind: 'EXAM_JSON' },
+        })
+      ).status,
+    ).toBe(403);
+  });
+
   it.skipIf(!hasChromium)(
     'PDFs: questions (with and without the answer key) and report cards',
     async () => {

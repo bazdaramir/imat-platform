@@ -42,6 +42,11 @@ export interface IslandLayers {
 
 const pct = (v: number) => `${v}%`;
 
+/** Phones and touch screens: no pointer or scroll parallax and fewer particles — scrolling must stay smooth. */
+const LITE =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+
 function useDepth() {
   const px = useMotionValue(0),
     py = useMotionValue(0);
@@ -73,9 +78,8 @@ function Layer({
   className?: string;
 }) {
   const x = useTransform(d.sx, (v) => -v * depth);
-  const y = useTransform(
-    [d.sy, d.scrollY] as MotionValue<number>[],
-    ([p, s]: number[]) => -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
+  const y = useTransform([d.sy, d.scrollY] as MotionValue<number>[], ([p, s]: number[]) =>
+    LITE ? 0 : -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
   );
   return (
     <motion.div className={`absolute inset-0 ${className}`} style={{ x, y }}>
@@ -206,7 +210,7 @@ const STARS = Array.from({ length: 50 }, (_, i) => ({
 function Stars() {
   return (
     <>
-      {STARS.map((s, i) => (
+      {(LITE ? STARS.slice(0, 20) : STARS).map((s, i) => (
         <span
           key={i}
           aria-hidden
@@ -318,7 +322,7 @@ function Motes({ mood }: { mood: 'day' | 'dusk' }) {
     mood === 'dusk' ? '0 0 12px 3px rgba(255,214,120,0.55)' : '0 0 8px 2px rgba(255,240,200,0.4)';
   return (
     <>
-      {MOTES.map((m, i) => (
+      {(LITE ? MOTES.slice(0, 8) : MOTES).map((m, i) => (
         <span
           key={i}
           aria-hidden

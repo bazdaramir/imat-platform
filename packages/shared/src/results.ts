@@ -180,7 +180,12 @@ export const adminResultsQuerySchema = z.object({
 });
 export type AdminResultsQuery = z.infer<typeof adminResultsQuerySchema>;
 
-export const EXPORT_KINDS = ['RESULTS_XLSX', 'QUESTIONS_PDF', 'REPORTCARD_PDF'] as const;
+export const EXPORT_KINDS = [
+  'RESULTS_XLSX',
+  'QUESTIONS_PDF',
+  'REPORTCARD_PDF',
+  'EXAM_JSON',
+] as const;
 export const exportCreateSchema = z.object({
   kind: z.enum(EXPORT_KINDS),
   /** QUESTIONS_PDF: print the correct answers and explanations too. */

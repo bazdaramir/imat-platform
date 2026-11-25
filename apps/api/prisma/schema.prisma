@@ -156,6 +156,7 @@ enum ExportKind {
   RESULTS_XLSX
   QUESTIONS_PDF
   REPORTCARD_PDF
+  EXAM_JSON
 }
 
 enum SyncOp {

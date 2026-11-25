@@ -85,7 +85,7 @@ function QuestionCard({
     <article
       id={scrollId}
       data-qindex={scrollId ? q.number - 1 : undefined}
-      className="scroll-mt-24 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6"
+      className="scroll-mt-24 [contain-intrinsic-size:auto_460px] [content-visibility:auto] rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6"
       data-testid="question"
     >
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted">

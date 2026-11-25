@@ -187,6 +187,12 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
           label={t('results.admin.keyPdf')}
           testId="export-key"
         />
+        <ExportButton
+          examId={exam.id}
+          input={{ kind: 'EXAM_JSON', withAnswers: true }}
+          label={t('results.admin.examJson')}
+          testId="export-json"
+        />
       </Card>
 
       <Card>

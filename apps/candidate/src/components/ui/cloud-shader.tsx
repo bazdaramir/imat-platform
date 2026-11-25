@@ -161,6 +161,23 @@ function noiseTexture(gl: WebGLRenderingContext) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
 }
 
+/**
+ * The volumetric clouds are a heavy fragment shader. Phones, small tablets, low-memory / few-core devices and
+ * data-saver users get the light sprite clouds instead: smooth scrolling matters more than the extra depth.
+ */
+function canAffordShader(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (window.innerWidth < 900) return false;
+  if (nav.connection?.saveData) return false;
+  if (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) return false;
+  if (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4) return false;
+  return true;
+}
+
 export function CloudStack({
   look,
   horizon,
@@ -180,6 +197,10 @@ export function CloudStack({
   useEffect(() => {
     const canvas = ref.current!;
     canvas.style.display = ''; // shown again after a remount; hidden below when WebGL fails
+    if (!canAffordShader()) {
+      canvas.style.display = 'none';
+      return;
+    }
     const gl = canvas.getContext('webgl', {
       premultipliedAlpha: true,
       alpha: true,
