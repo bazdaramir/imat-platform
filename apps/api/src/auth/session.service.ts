@@ -8,7 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
 import type { AppRequest, AuthContext } from '../common/http';
 
-export const SESSION_COOKIE = 'sid';
+/** Over HTTPS the cookie carries the __Host- prefix: browsers then refuse it unless it is Secure, path / and has no Domain. */
+export const sessionCookieName = (secure: boolean) => (secure ? '__Host-sid' : 'sid');
 const CACHE_TTL_SEC = 300;
 /** Sliding expiry is persisted at most this often (avoids a DB write per request). */
 const EXTEND_EVERY_MS = 5 * 60 * 1000;
@@ -20,6 +21,7 @@ interface CachedSession {
   role: Role;
   status: UserStatus;
   mustChangePassword: boolean;
+  mfaSetupRequired: boolean;
   expiresAt: number;
 }
 
@@ -45,6 +47,15 @@ export class SessionService {
     return this.cfg.SESSION_TTL_HOURS * 3600 * 1000;
   }
 
+  get cookieName(): string {
+    return sessionCookieName(this.cfg.COOKIE_SECURE);
+  }
+
+  /** Staff need two-step sign-in (policy on) and have not set it up yet. */
+  mfaSetupRequired(role: Role, totpEnabledAt: Date | null): boolean {
+    return this.cfg.MFA_ENFORCE && role !== 'CANDIDATE' && !totpEnabledAt;
+  }
+
   cookieOptions(): CookieSerializeOptions {
     return {
       httpOnly: true,
@@ -62,7 +73,7 @@ export class SessionService {
       return value ? { value, viaBearer: true } : null;
     }
     const cookie = (req as unknown as { cookies?: Record<string, string | undefined> }).cookies?.[
-      SESSION_COOKIE
+      this.cookieName
     ];
     return cookie ? { value: cookie, viaBearer: false } : null;
   }
@@ -74,6 +85,7 @@ export class SessionService {
       role: Role;
       status: UserStatus;
       mustChangePassword: boolean;
+      totpEnabledAt: Date | null;
     },
     meta: { ip?: string; userAgent?: string },
   ): Promise<{ token: string; sessionId: string; expiresAt: Date }> {
@@ -96,6 +108,7 @@ export class SessionService {
       role: user.role,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
+      mfaSetupRequired: this.mfaSetupRequired(user.role, user.totpEnabledAt),
       expiresAt: expiresAt.getTime(),
     });
     return { token, sessionId: s.id, expiresAt };
@@ -120,6 +133,7 @@ export class SessionService {
         role: row.user.role,
         status: row.user.status,
         mustChangePassword: row.user.mustChangePassword,
+        mfaSetupRequired: this.mfaSetupRequired(row.user.role, row.user.totpEnabledAt),
         expiresAt: row.expiresAt.getTime(),
       };
       await this.cache(tokenHash, s);

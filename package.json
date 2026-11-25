@@ -34,5 +34,12 @@
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.13.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "deepmerge-ts": ">=8.0.0",
+      "effect": "^3.22.1",
+      "uuid@<11.1.1": ">=11.1.1"
+    }
   }
 }

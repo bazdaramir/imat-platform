@@ -8,6 +8,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
+import './hero-island.css';
 import { CloudStack, lightningAt, type CloudLook } from './cloud-shader';
 import { useRef } from 'react';
 
@@ -436,26 +437,12 @@ export function HeroIsland({
       : 'linear-gradient(to bottom, #76A3CB 0%, #A9B9CF 30%, #DABEB7 60%, #BAA5AB 100%)';
   return (
     <div
-      className="absolute inset-0 overflow-hidden [container-type:size]"
-      style={{ background: skyFill }}
+      className="ea-hi absolute inset-0 overflow-hidden [container-type:size]"
+      style={{ background: skyFill, ['--ea-box' as string]: box }}
       aria-hidden={!alt}
       role={alt ? 'img' : undefined}
       aria-label={alt || undefined}
     >
-      <style>{`
-        .ea-isail{left:100%;animation-name:ea-isail;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
-        @keyframes ea-isail{from{transform:translateX(0)}to{transform:translateX(calc(-100% - ${box}))}}
-        .ea-float{animation:ea-float 9s ease-in-out infinite}
-        .ea-star{animation:ea-twk 3s ease-in-out infinite;will-change:opacity}
-        @keyframes ea-twk{0%,100%{opacity:.2}50%{opacity:1}}
-        .ea-shoot{opacity:0;rotate:-22deg;animation:ea-shoot 10s ease-in infinite}
-        @keyframes ea-shoot{0%,88%{transform:translate(0,0);opacity:0}90%{opacity:1}100%{transform:translate(-300%,800%);opacity:0}}
-        .ea-mote{animation:ea-mote 6s ease-in-out infinite;will-change:transform,opacity}
-        .ea-mote-day{--mo:.6}
-        @keyframes ea-mote{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(14px,-36px);opacity:var(--mo,1)}60%{transform:translate(-8px,-8px);opacity:calc(var(--mo,1)*.5)}}
-        @keyframes ea-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-1.4%) rotate(-0.35deg)}}
-        @media (prefers-reduced-motion: reduce){.ea-isail{animation:none;left:30%}.ea-float,.ea-star,.ea-shoot,.ea-mote{animation:none}}
-      `}</style>
       <AnimatePresence initial={false}>
         <motion.div
           key={L.island}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 
 /** Results, report cards, archive, review and exports (Stage 5). */
 

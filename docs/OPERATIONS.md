@@ -116,3 +116,23 @@ clock difference; above 1 second is flagged. Exam windows are absolute UTC times
 - Watch the audit log for many `auth.login_failed` rows from one address; lockouts are per username and address.
 
 - `APP_DB_PASSWORD` (required): the API and worker connect as the limited role `imat_app`; the `migrate` step creates it and refreshes its rights after every migration. To rotate it, change the value in `.env` and run `docker compose up -d` (migrate, pgbouncer, api and worker pick it up).
+
+## 12. TLS (HTTPS) and two-step sign-in (security audit, November 2026)
+
+**HTTPS.** The site only works over HTTPS (the session cookie is `Secure` and carries the `__Host-` prefix). Point the domain's DNS A record at the server, open ports 80 and 443, then in `.env` set `SITE_HOST=exam.example.com`, `HTTP_PORT=127.0.0.1:8081`, `TRUSTED_PROXY=172.16.0.0/12`, `ACME_EMAIL=you@example.com`, and run:
+
+```bash
+docker compose -f docker-compose.prod.yml --profile tls up -d
+```
+
+Caddy gets and renews the Let's Encrypt certificate by itself, redirects HTTP to HTTPS and speaks TLS 1.2/1.3 only. Check from another machine: `curl -sI https://exam.example.com | grep -i strict-transport` and `testssl.sh --fast exam.example.com` (grade A expected). To try the set-up on a laptop with a throw-away certificate: `docker compose -f docker-compose.prod.yml --profile tls-local up -d caddy-local`, then open `https://localhost:8443` (the browser warns about the certificate, that is expected).
+
+**Two-step sign-in (TOTP).** `MFA_ENFORCE=true` is the default in `docker-compose.prod.yml` and the API refuses to start in production without it. Every staff account (Super Admin, Question Designer) must set up an authenticator app (Google/Microsoft Authenticator, Aegis, 1Password…) at its first sign-in; nothing else in the panel opens until it is done. Ten one-time recovery codes are shown once. Lost phone: a Super Admin opens the person's page and uses **Reset two-step sign-in**; the person sets it up again at the next sign-in. If the only Super Admin loses both phone and recovery codes, reset it on the server:
+
+```bash
+docker compose exec postgres psql -U imat -d imat -c "update users set totp_secret_enc=null, totp_enabled_at=null, totp_recovery_hashes='{}' where username='admin'"
+```
+
+Staff passwords need 12+ characters and may not be a common password (candidates keep 8).
+
+**Backups are signed.** `ops/backup.sh` adds an HMAC-SHA256 file (`*.mac`) next to every encrypted backup; `ops/restore-drill.sh` verifies it before decrypting, so a damaged or tampered file is refused. Backups made before this change have no `.mac` (use `ALLOW_UNSIGNED=1` once for them).

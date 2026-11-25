@@ -31,8 +31,8 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev                        # one site at http://localhost:5174 (admin section under /admin)
 ```
 
-- Sign in at http://localhost:5174/login (staff land in /admin) — `leila.moradi` (super admin) or `nima.jafari` (designer) / `Demo12345`, or the env admin `admin` / `SEED_ADMIN_PASSWORD` (forced password change).
-- Candidates: same sign-in page — e.g. `sara.ahmadi` / `Demo12345` (34 fake candidates).
+- Sign in at http://localhost:5174/login (staff land in /admin) — `leila.moradi` (super admin) or `nima.jafari` (designer) / `SEED_DEMO_PASSWORD` (local development only), or the env admin `admin` / `SEED_ADMIN_PASSWORD` (forced password change).
+- Candidates: same sign-in page — e.g. `sara.ahmadi` / `SEED_DEMO_PASSWORD` (local development only) (34 fake candidates).
 - Tests:
   - `pnpm lint && pnpm typecheck`
   - `pnpm test` — shared/ui unit tests + 77 API integration tests (needs `pnpm dev:infra`)

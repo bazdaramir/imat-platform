@@ -10,6 +10,8 @@ curl -fsSL https://get.docker.com | sh
 mkdir -p /opt/exam-abad && cd /opt/exam-abad
 # copy the project here (tar from your PC, see below), then:
 r() { openssl rand -hex 32; }
+pw() { openssl rand -base64 18 | tr -d '/+='; } # readable random password
+ADMIN_PW=$(pw); DEMO_PW=$(pw)
 cat > .env <<EOF
 SITE_HOST=194-117-64-210.sslip.io
 DB_PASSWORD=$(r)
@@ -17,9 +19,11 @@ SIGNING_SECRET=$(r)
 NATIONAL_ID_KEY=$(r)
 NATIONAL_ID_HMAC_KEY=$(r)
 CAPTCHA_SECRET=$(r)
-SEED_ADMIN_PASSWORD=ExamAbad-Admin-2026!
-SEED_DEMO_PASSWORD=ExamAbad-Demo-2026!
+SEED_ADMIN_PASSWORD=$ADMIN_PW
+SEED_DEMO_PASSWORD=$DEMO_PW
+MFA_ENFORCE=true
 EOF
+echo "admin password: $ADMIN_PW   (demo accounts: $DEMO_PW). Save them, then delete this terminal's history."
 docker compose -f docker-compose.vps.yml up -d --build
 docker compose -f docker-compose.vps.yml logs -f app
 ```

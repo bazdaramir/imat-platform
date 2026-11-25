@@ -2,7 +2,16 @@
 
 All notable changes. Versions are git tags.
 
-## Security audit
+## Security audit: every finding closed
+
+- **Two-step sign-in (TOTP) for staff** (VULN-001): authenticator app, QR set-up in Settings or on a forced set-up page, 10 one-time recovery codes (hashed), each 30-second code works once (replay refused), encrypted secret (AES-GCM), wrong codes count towards the lockout and a right password cannot reset the counter, a Super Admin can reset a lost device. `MFA_ENFORCE` is required in production; a staff session without it can only reach the set-up routes. Tests: `apps/api/test/mfa.spec.ts`, `e2e/mfa.spec.ts`.
+- **TLS** (VULN-002): `docker compose --profile tls up -d` puts Caddy (automatic Let's Encrypt, TLS 1.2/1.3, redirect) in front of nginx; `--profile tls-local` for a laptop check. See `docs/OPERATIONS.md` section 12.
+- **Dependencies** (VULN-004): zod 4, react-router 7, Tiptap 3; `pnpm audit --prod` reports nothing; CI audits weekly and on every push, Dependabot opens the updates.
+- **Passwords** (VULN-010): staff 12+ characters, common and trivial passwords refused for everyone, generated staff passwords are 16 characters. **Session cookie** `__Host-sid` over HTTPS (VULN-014).
+- **CSP** (VULN-011): `style-src 'self'` (no `unsafe-inline` for style elements; inline hero animations and Tiptap's injected CSS moved into stylesheets); only style attributes keep `style-src-attr 'unsafe-inline'`.
+- **Backups** (VULN-013): encrypt-then-MAC (HMAC-SHA256 .mac files), verified before restore. **CI** (VULN-009): Actions pinned to commit SHAs, Dependabot, weekly security workflow. **PDF** (VULN-008): the document cannot run script (CSP meta) on top of offline. **Demo passwords** (VULN-012): no password literals in the deploy files (generated).
+
+## Security audit (first pass)
 
 - Full audit with evidence: `docs/SECURITY-AUDIT-2026-11-25.md` (score 78/100; no Critical finding; TLS and admin MFA are the open items). Dynamic probe: `tools/security-probe.mjs`.
 - Fixed: spreadsheet formula injection in the results Excel (names starting with = + - @), HSTS / Permissions-Policy / COOP missing on HTML pages (nginx add_header inheritance), probe paths such as /.env answering 200, the PDF browser now runs offline, approving a receipt no longer re-activates an account that staff disabled, CI token read-only.

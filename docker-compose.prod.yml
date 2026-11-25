@@ -38,6 +38,8 @@ x-api-env: &api-env
   STORAGE_DIR: /data/storage
   SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
   COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  # Staff must set up two-step sign-in (authenticator app). The API refuses to start in production without it.
+  MFA_ENFORCE: ${MFA_ENFORCE:-true}
   RATE_LIMIT_LOGIN_USER_PER_MIN: ${RATE_LIMIT_LOGIN_USER_PER_MIN:-5}
   RATE_LIMIT_LOGIN_IP_PER_MIN: ${RATE_LIMIT_LOGIN_IP_PER_MIN:-20}
   RATE_LIMIT_GENERIC_PER_MIN: ${RATE_LIMIT_GENERIC_PER_MIN:-100}
@@ -220,6 +222,37 @@ services:
       timeout: 3s
       retries: 6
 
+  # HTTPS (docs/OPERATIONS.md, "TLS"). `docker compose --profile tls up -d` puts Caddy on ports 80/443 in front of
+  # nginx. Set SITE_HOST to your domain, HTTP_PORT=127.0.0.1:8081 (nginx then answers only on this machine) and
+  # TRUSTED_PROXY=172.16.0.0/12 (so nginx reads the visitor's real address from Caddy).
+  caddy:
+    profiles: ['tls']
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST to the domain name}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./docker/tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nginx: { condition: service_healthy }
+
+  # The same with a throw-away certificate on https://localhost:8443, to check the set-up
+  # (docker compose --profile tls-local up -d caddy-local).
+  caddy-local:
+    profiles: ['tls-local']
+    image: caddy:2.8-alpine
+    ports: ['8443:8443']
+    environment:
+      SITE_HOST: ${SITE_HOST:-exam.localhost}
+    volumes:
+      - ./docker/tls/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    depends_on:
+      nginx: { condition: service_healthy }
+
   # Nightly encrypted backups (docs/OPERATIONS.md). Keep a copy of the passphrase OUTSIDE this server.
   backup:
     image: postgres:16-alpine
@@ -257,6 +290,8 @@ services:
       retries: 3
 
 volumes:
+  caddy_data:
+  caddy_config:
   pgdata:
   redisdata:
   storage:

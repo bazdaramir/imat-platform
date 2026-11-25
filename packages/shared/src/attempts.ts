@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 
 /** Exam-taking engine (Stage 4). The server is the only time authority (§3.4). */
 

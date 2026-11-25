@@ -11,6 +11,7 @@ const STRONG = {
   NATIONAL_ID_HMAC_KEY: 'M8nB1vC4xZ7lK0jH3gF6dS9aP2oI5uY8tR1eW4qA7zX0',
   CAPTCHA_SECRET: 'K5jH8gF1dS4aP7oI0uY3tR6eW9qZ2xC5vB8nM1lK4jH7',
   COOKIE_SECURE: 'true',
+  MFA_ENFORCE: 'true',
   SEED_DEMO: 'false',
 };
 
@@ -44,6 +45,7 @@ describe('production refuses an unsafe configuration', () => {
 
   it('rejects plain-http cookies, demo accounts, weak seed password, and a weak sync secret when a peer exists', () => {
     expect(problems({ COOKIE_SECURE: 'false' }).join(' ')).toMatch(/COOKIE_SECURE/);
+    expect(problems({ MFA_ENFORCE: 'false' }).join(' ')).toMatch(/MFA_ENFORCE/);
     expect(problems({ SEED_DEMO: 'true' }).join(' ')).toMatch(/SEED_DEMO/);
     expect(problems({ SEED_ADMIN_PASSWORD: 'change-me-now' }).join(' ')).toMatch(
       /SEED_ADMIN_PASSWORD/,

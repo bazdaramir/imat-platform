@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 import type { TopicRefDto } from './topics';
 
 /** Question bank (A3/A5). Content docs are validated structurally by @imat/content on the server. */

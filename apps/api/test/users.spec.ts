@@ -92,7 +92,12 @@ describe('user management', () => {
   it('admins default to a forced password change', async () => {
     const r = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
-      body: newCandidate({ username: 'designer2', role: 'QUESTION_DESIGNER', phone: null }),
+      body: newCandidate({
+        username: 'designer2',
+        role: 'QUESTION_DESIGNER',
+        phone: null,
+        password: 'Gentle-Falcon-42',
+      }),
     });
     expect(r.status).toBe(201);
     expect(r.body.user.mustChangePassword).toBe(true);

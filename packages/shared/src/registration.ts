@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 import { normalizeDigits } from './digits';
 import { normalizePhone } from './phone';
 import { passwordSchema } from './schemas';
@@ -126,7 +127,7 @@ export const registerSchema = z
     confirmPassword: z.string(),
     planId: z.string().uuid(),
     paymentMethod: z.enum(PAYMENT_METHODS).default('CARD_TO_CARD'),
-    acceptTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the terms' }) }),
+    acceptTerms: z.literal(true, { error: 'You must accept the terms' }),
     /** Solved proof-of-work (base64 JSON), see /public/captcha. */
     captcha: z.string().min(10).max(2000),
   })

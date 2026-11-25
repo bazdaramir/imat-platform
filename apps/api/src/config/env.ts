@@ -58,6 +58,8 @@ const envSchema = z.object({
   VIDEO_TOKEN_TTL_S: int(300),
   SESSION_TTL_HOURS: int(12),
   COOKIE_SECURE: bool(true),
+  /** Staff must set up two-step sign-in (authenticator app) before they can use the panel. Required in production. */
+  MFA_ENFORCE: bool(false),
   RATE_LIMIT_LOGIN_USER_PER_MIN: int(5),
   RATE_LIMIT_LOGIN_IP_PER_MIN: int(20),
   RATE_LIMIT_GENERIC_PER_MIN: int(100),
@@ -114,6 +116,10 @@ export function productionProblems(c: Env): string[] {
       'SIGNING_SECRET, NATIONAL_ID_KEY, NATIONAL_ID_HMAC_KEY and CAPTCHA_SECRET must all be different',
     );
   if (c.PEER_URL || c.REGION === 'INTL') strong('SYNC_SHARED_SECRET', c.SYNC_SHARED_SECRET);
+  if (!c.MFA_ENFORCE)
+    out.push(
+      'MFA_ENFORCE must be true (staff need two-step sign-in); the owner account can reach everything',
+    );
   if (!c.COOKIE_SECURE) out.push('COOKIE_SECURE must be true (serve the site over HTTPS)');
   if (c.SEED_DEMO && !c.SHOWCASE)
     out.push(

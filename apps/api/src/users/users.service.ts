@@ -192,7 +192,8 @@ export class UsersService {
     const username = this.validateUsername(input.username);
     const phone = this.validatePhone(input.phone, input.role);
     await this.assertTagsExist(input.tagIds);
-    const plain = input.generatePassword ? this.passwords.generate() : input.password!;
+    if (!input.generatePassword) this.passwords.assertPolicy(input.role, input.password!, username);
+    const plain = input.generatePassword ? this.passwords.generateFor(input.role) : input.password!;
     const passwordHash = await this.passwords.hash(plain);
     try {
       const user = await this.prisma.$transaction(async (tx) => {
@@ -390,8 +391,9 @@ export class UsersService {
     actor: Actor,
     chosen?: string,
   ): Promise<{ password: string; user: UserDto }> {
-    await this.getOrThrow(id);
-    const password = chosen ?? this.passwords.generate();
+    const target = await this.getOrThrow(id);
+    if (chosen) this.passwords.assertPolicy(target.role, chosen, target.username);
+    const password = chosen ?? this.passwords.generateFor(target.role);
     const user = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id },

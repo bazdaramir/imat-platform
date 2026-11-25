@@ -82,6 +82,10 @@ export function RequireSession({ children, roles }: { children: ReactNode; roles
   if (me.data.user.mustChangePassword && loc.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
   }
+  // Staff must set up two-step sign-in before anything else in the panel opens.
+  if (me.data.mfa?.setupRequired && loc.pathname !== '/security-setup') {
+    return <Navigate to="/security-setup" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -151,11 +155,20 @@ export function SignInForm({
   const [audience, setAudience] = useState<Audience>(() => initialAudience(loc.search));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  // Staff with two-step sign-in: the server answers MFA_REQUIRED after the right password, then the code is asked for.
+  const [totpCode, setTotpCode] = useState('');
+  const [askCode, setAskCode] = useState(false);
   const login = useMutation<MeDto, ApiError>({
     mutationFn: () =>
-      api<MeDto>('/auth/login', { method: 'POST', body: { username, password, app: audience } }),
+      api<MeDto>('/auth/login', {
+        method: 'POST',
+        body: { username, password, app: audience, ...(askCode ? { totpCode } : {}) },
+      }),
+    onError: (e) => {
+      if (e.code === 'MFA_REQUIRED') setAskCode(true);
+    },
     onSuccess: (m) => {
-      qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
+      qc.setQueryData(ME_KEY, { user: m.user, region: m.region, mfa: m.mfa });
       go(m);
     },
   });
@@ -165,6 +178,8 @@ export function SignInForm({
   };
   const pick = (a: Audience) => {
     setAudience(a);
+    setAskCode(false);
+    setTotpCode('');
     login.reset();
   };
   const tabs: { id: Audience; label: string }[] = [
@@ -237,7 +252,27 @@ export function SignInForm({
           />
         )}
       </Field>
-      {login.error ? (
+      {askCode ? (
+        <Field label={t('mfa.code')} hint={t('mfa.codeHint')}>
+          {(id) => (
+            <Input
+              id={id}
+              name="totp"
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              dir="ltr"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              autoFocus
+              required
+              data-testid="login-totp"
+            />
+          )}
+        </Field>
+      ) : null}
+      {login.error && login.error.code !== 'MFA_REQUIRED' ? (
         <p
           role="alert"
           className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
@@ -251,7 +286,7 @@ export function SignInForm({
         className="w-full"
         size="lg"
         loading={login.isPending}
-        disabled={!username || !password}
+        disabled={!username || !password || (askCode && totpCode.trim().length < 6)}
         icon={<LogIn className="h-4 w-4" />}
       >
         {login.isPending ? t('auth.signingIn') : t('auth.signIn')}

@@ -31,9 +31,21 @@ export interface UserDto {
   updatedAt: string;
 }
 
+export interface MfaStatusDto {
+  /** Two-step sign-in is switched on for this account. */
+  enabled: boolean;
+  /** Staff must have it (policy) and do not yet: only the setup screen is usable. */
+  setupRequired: boolean;
+  /** The policy requires it for staff: it cannot be switched off by the user. */
+  enforced: boolean;
+  recoveryCodesLeft: number;
+}
+
 export interface MeDto {
   user: UserDto;
   region: Region;
+  /** Staff accounts only. */
+  mfa?: MfaStatusDto;
 }
 
 export interface Paginated<T> {

@@ -10,6 +10,7 @@ import { AuditController } from './audit/audit.controller';
 import { PasswordService } from './auth/password.service';
 import { SessionService } from './auth/session.service';
 import { AuthService } from './auth/auth.service';
+import { MfaService } from './auth/mfa.service';
 import { AuthController } from './auth/auth.controller';
 import { RateLimitService } from './common/rate-limit.service';
 import { AuthGuard, CsrfGuard, GenericRateLimitGuard, RolesGuard } from './common/guards';
@@ -99,6 +100,7 @@ import { SyncProcessor } from './sync/sync.processor';
     AuditService,
     PasswordService,
     SessionService,
+    MfaService,
     AuthService,
     RateLimitService,
     UsersService,

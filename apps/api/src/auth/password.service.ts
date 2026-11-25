@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { ErrorCodes, passwordProblem, type Role } from '@imat/shared';
+import { apiError } from '../common/http';
 import * as argon2 from 'argon2';
 import { randomInt } from 'node:crypto';
 
@@ -60,6 +62,21 @@ export class PasswordService {
     this.dummyHash ??= this.hash('dummy-password-for-timing');
     await this.verify(await this.dummyHash, password);
     return false;
+  }
+
+  /** Rejects a password the policy does not allow for this role (staff 12+, no common or trivial passwords). */
+  assertPolicy(role: Role, password: string, username?: string): void {
+    const problem = passwordProblem(role, password, username);
+    if (problem) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, problem, {
+        issues: [{ path: 'password', message: problem }],
+      });
+    }
+  }
+
+  /** Staff get a longer generated password than candidates. */
+  generateFor(role: Role): string {
+    return this.generate(role === 'CANDIDATE' ? 10 : 16);
   }
 
   generate(length = 10): string {

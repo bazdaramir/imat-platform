@@ -42,7 +42,9 @@ services:
       - key: SEED_ADMIN_USERNAME
         value: admin
       - key: SEED_ADMIN_PASSWORD
-        value: ExamAbad-Admin-2026! # DEMO ONLY (private repo). Change it in the dashboard if you share the repo.
+        generateValue: true # random; read it in the Render dashboard (Environment) for the first sign-in, then change it
+      - key: MFA_ENFORCE
+        value: 'true' # staff set up an authenticator app at their first sign-in
       - key: SEED_DEMO
         value: 'true'
       - key: IMPORT_EXAMS
@@ -50,7 +52,7 @@ services:
       - key: SHOWCASE
         value: 'true' # demo accounts + sample questions, exams, results, plans and a sample video
       - key: SEED_DEMO_PASSWORD
-        value: ExamAbad-Demo-2026! # DEMO ONLY: the shared password of every demo account
+        generateValue: true # random; the shared password of every demo account, read it in the dashboard
 
   - type: keyvalue
     name: exam-abad-redis

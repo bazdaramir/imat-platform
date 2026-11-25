@@ -78,7 +78,7 @@ export class SyncInternalController {
           entity: z.string(),
           entityId: z.string(),
           op: z.enum(['UPSERT', 'DELETE']),
-          payload: z.record(z.unknown()),
+          payload: z.record(z.string(), z.unknown()),
         }),
       )
       .parse(body.batch ?? []);

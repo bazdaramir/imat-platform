@@ -35,14 +35,17 @@ export class PdfService implements OnModuleDestroy {
 
   /** `body` is trusted, already-escaped HTML produced by our renderers. */
   async render(title: string, body: string): Promise<{ pdf: Buffer; html: string }> {
-    const html = `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>${title.replace(/[<&]/g, '')}</title>
+    const html = `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>${title.replace(/[<&]/g, '')}</title>
 <link rel="stylesheet" href="${this.katexCssUrl()}">
 <style>${PRINT_CSS}</style></head><body>${body}</body></html>`;
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'imat-pdf-'));
     const file = path.join(dir, 'doc.html');
     await fs.writeFile(file, html, 'utf8');
     const browser = await this.launch();
-    // Defence in depth: the page never needs the network (images are inlined, the KaTeX CSS is a local file), so it is
+    // Defence in depth: the document itself may not run script (the CSP meta above; Playwright's own evaluate is not
+    // affected), and the page never needs the network (images are inlined, the KaTeX CSS is a local file), so it is
     // created offline: nothing in a document can reach the internal network or send data out.
     const context = await browser.newContext({ offline: true });
     const page = await context.newPage();

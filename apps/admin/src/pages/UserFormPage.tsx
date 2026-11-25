@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, KeyRound, LogOut, Power, PowerOff, Trash2 } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogOut, Power, PowerOff, ShieldOff, Trash2 } from 'lucide-react';
 import {
   formatDateTime,
   PASSWORD_MIN_LENGTH,
+  STAFF_PASSWORD_MIN_LENGTH,
   type Region,
   type Role,
   type UserDto,
@@ -198,7 +199,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   const action = useMutation<
     unknown,
     ApiError,
-    'deactivate' | 'reactivate' | 'reset-password' | 'revoke-sessions'
+    'deactivate' | 'reactivate' | 'reset-password' | 'revoke-sessions' | 'reset-mfa'
   >({
     mutationFn: (a) =>
       api(`/admin/users/${id}/${a}`, {
@@ -214,6 +215,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         setChosenPassword('');
       } else if (a === 'revoke-sessions')
         toast.success(t('users.sessionsRevoked', { count: (res as { revoked: number }).revoked }));
+      else if (a === 'reset-mfa') toast.success(t('mfa.resetDone'));
       else toast.success(t('users.saved.toast'));
     },
     onError: (e) => {
@@ -293,6 +295,18 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               >
                 {t('users.resetPassword')}
               </Button>
+              {u.role !== 'CANDIDATE' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<ShieldOff className="h-4 w-4" />}
+                  loading={action.isPending && action.variables === 'reset-mfa'}
+                  onClick={() => action.mutate('reset-mfa')}
+                  data-testid="reset-mfa"
+                >
+                  {t('mfa.reset')}
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 size="sm"
@@ -430,7 +444,10 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               {!form.generatePassword ? (
                 <Field
                   label={t('users.password')}
-                  hint={t('auth.passwordMin', { min: PASSWORD_MIN_LENGTH })}
+                  hint={t('auth.passwordMin', {
+                    min:
+                      form.role === 'CANDIDATE' ? PASSWORD_MIN_LENGTH : STAFF_PASSWORD_MIN_LENGTH,
+                  })}
                   error={err('password')}
                 >
                   {(fid) => (

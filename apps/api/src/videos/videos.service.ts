@@ -124,7 +124,7 @@ export class VideosService {
         title: meta.title,
         description: meta.description ?? null,
         accessExamId: meta.accessExamId ?? null,
-        accessTagIds: [...new Set(meta.accessTagIds)],
+        accessTagIds: [...new Set(meta.accessTagIds ?? [])],
         watermarkTemplate: meta.watermarkTemplate ?? null,
         published: meta.published ?? false,
         sourceName: file.name.slice(0, 200),

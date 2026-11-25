@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 
 /** Topic tree (CR-01 §4): unlimited depth, course → chapter → topic. */
 export const MAX_TOPIC_DEPTH = 12;

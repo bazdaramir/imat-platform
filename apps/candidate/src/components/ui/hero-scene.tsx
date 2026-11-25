@@ -7,6 +7,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
+import './hero-scene.css';
 import { PixelGlasses, GradCap, POTATO_COLORS, PhotoBody, useMascotImage } from '@imat/ui';
 
 /**
@@ -281,43 +282,7 @@ export function HeroScene({ className = '' }: { className?: string }) {
   const near = useDepth(0.04, 70);
 
   return (
-    <div className={`absolute inset-0 overflow-hidden ${className}`} aria-hidden>
-      <style>{`
-        .ea-drift-a{animation:ea-drift 70s ease-in-out infinite alternate}
-        .ea-drift-b{animation:ea-drift 50s ease-in-out infinite alternate-reverse}
-        .ea-drift-c{animation:ea-drift-far 34s ease-in-out infinite alternate}
-        .ea-float{animation:ea-float 9s ease-in-out infinite}
-        .ea-birds{animation:ea-birds 42s linear infinite}
-        .ea-screen{animation:ea-flicker 4.5s ease-in-out infinite}
-        .ea-glow{animation:ea-glow 4.5s ease-in-out infinite}
-        .ea-wing{animation:ea-wing .8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-        .ea-ray{animation:ea-ray 7s ease-in-out infinite}
-        .ea-twinkle{animation:ea-twinkle 3s ease-in-out infinite}
-        .ea-fly{animation:ea-fly 6s ease-in-out infinite;transform-box:fill-box}
-        .ea-water{stroke-dasharray:40 6;animation:ea-water .8s linear infinite}
-        .ea-mist{animation:ea-mist 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
-        .ea-steam{animation:ea-steam 2.8s ease-in-out infinite;transform-box:fill-box}
-        .ea-steam-2{animation-delay:1.4s}
-        .ea-rise{opacity:0;animation:ea-rise 6.9s ease-out infinite;transform-box:fill-box}
-        .ea-shoot{animation:ea-shoot 11s ease-in infinite}
-        @keyframes ea-drift{from{transform:translateX(-50px)}to{transform:translateX(70px)}}
-        @keyframes ea-drift-far{from{transform:translateX(-130px)}to{transform:translateX(130px)}}
-        @keyframes ea-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-        @keyframes ea-birds{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
-        @keyframes ea-flicker{0%,100%{opacity:1}45%{opacity:.82}55%{opacity:.95}}
-        @keyframes ea-glow{0%,100%{opacity:1}50%{opacity:.7}}
-        @keyframes ea-wing{from{transform:scaleY(1)}to{transform:scaleY(.3)}}
-        @keyframes ea-ray{0%,100%{opacity:.4}50%{opacity:1}}
-        @keyframes ea-twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
-        @keyframes ea-fly{0%,100%{transform:translate(0,0);opacity:.2}25%{opacity:1}50%{transform:translate(14px,-18px);opacity:.5}75%{transform:translate(-8px,-6px);opacity:1}}
-        @keyframes ea-water{to{stroke-dashoffset:-46}}
-        @keyframes ea-mist{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.6);opacity:0}}
-        @keyframes ea-steam{0%{transform:translateY(4px);opacity:0}30%{opacity:.7}100%{transform:translateY(-14px);opacity:0}}
-        @keyframes ea-rise{0%{transform:translateY(0) scale(.7);opacity:0}12%{opacity:1}70%{opacity:.9}100%{transform:translateY(-120px) scale(1.05);opacity:0}}
-        @keyframes ea-shoot{0%,86%{transform:translate(0,0);opacity:0}87%{opacity:1}95%{transform:translate(-420px,180px);opacity:0}100%{opacity:0}}
-        @media (prefers-reduced-motion: reduce){[class*="ea-"]{animation:none!important}.ea-rise{opacity:0}}
-      `}</style>
-
+    <div className={`ea-hs absolute inset-0 overflow-hidden ${className}`} aria-hidden>
       {/* 0 · sky */}
       <Layer x={sky.x} y={sky.y}>
         <defs>
