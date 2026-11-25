@@ -162,3 +162,35 @@ describe('retiring the demo content', () => {
     ).not.toBeNull();
   });
 });
+
+describe('retiring demo accounts', () => {
+  it('keeps the named accounts and the owner, retires the rest, and never leaves zero Super Admins', async () => {
+    await createUser(ctx, { username: 'leila.moradi', role: 'SUPER_ADMIN' });
+    await createUser(ctx, { username: 'sara.ahmadi', role: 'CANDIDATE' });
+    await createUser(ctx, { username: 'ali.ghasemi', role: 'CANDIDATE' });
+    await createUser(ctx, { username: 'e2e.something', role: 'CANDIDATE' });
+    const dry = await retireDemo(ctx.prisma, {
+      yes: false,
+      content: false,
+      owner: 'boss',
+      keep: ['leila.moradi', 'sara.ahmadi'],
+    });
+    expect(dry.accounts.sort()).toEqual(['ali.ghasemi', 'e2e.something']);
+    await retireDemo(ctx.prisma, {
+      yes: true,
+      content: false,
+      owner: 'boss',
+      keep: ['leila.moradi', 'sara.ahmadi'],
+    });
+    const live = (await ctx.prisma.user.findMany({ where: { deletedAt: null } }))
+      .map((u) => u.username)
+      .sort();
+    expect(live).toEqual(['boss', 'leila.moradi', 'sara.ahmadi']);
+    // the owner is never retired even when listed nowhere
+    const again = await retireDemo(ctx.prisma, { yes: true, content: false, owner: 'boss' });
+    expect(again.accounts.sort()).toEqual(['leila.moradi', 'sara.ahmadi']);
+    expect(
+      (await ctx.prisma.user.findFirstOrThrow({ where: { username: 'boss' } })).deletedAt,
+    ).toBeNull();
+  });
+});

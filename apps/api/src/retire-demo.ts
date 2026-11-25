@@ -5,6 +5,7 @@
  *   node dist/retire-demo.js --yes            → soft-deletes the demo / e2e ACCOUNTS and ends their sessions
  *   node dist/retire-demo.js --content        → dry run for the demo CONTENT (exams and questions of the showcase)
  *   node dist/retire-demo.js --content --yes  → soft-deletes accounts AND the showcase exams and questions
+ *   add --keep=name1,name2 to leave those accounts alone (e.g. one demo admin and one demo candidate to look around)
  *
  * "Retired" = the same soft delete the admin panel uses: nothing can sign in or see it any more; results, orders and
  * the audit trail stay. Accounts matched: the demo seed accounts, the accounts of earlier demo seeds and the accounts
@@ -32,14 +33,21 @@ export interface RetireResult {
 
 export async function retireDemo(
   prisma: PrismaClient,
-  opts: { yes: boolean; content: boolean; owner?: string; log?: (s: string) => void },
+  opts: {
+    yes: boolean;
+    content: boolean;
+    owner?: string;
+    keep?: string[];
+    log?: (s: string) => void;
+  },
 ): Promise<RetireResult> {
   const log = opts.log ?? (() => undefined);
   const owner = (opts.owner ?? 'admin').toLowerCase();
+  const keep = new Set((opts.keep ?? []).map((u) => u.toLowerCase()));
   const demo = new Set(
     [...DEMO_STAFF, ...DEMO_CANDIDATES, ...LEGACY_DEMO_USERNAMES.map((username) => ({ username }))]
       .map((u) => u.username.toLowerCase())
-      .filter((u) => u !== owner),
+      .filter((u) => u !== owner && !keep.has(u)),
   );
 
   const live = await prisma.user.findMany({
@@ -48,7 +56,7 @@ export async function retireDemo(
   });
   const hit = live.filter((u) => {
     const n = u.username.toLowerCase();
-    return n !== owner && (demo.has(n) || isTestName(n));
+    return n !== owner && !keep.has(n) && (demo.has(n) || isTestName(n));
   });
   const keepAdmins = live.filter(
     (u) => u.role === 'SUPER_ADMIN' && u.status === 'ACTIVE' && !hit.some((h) => h.id === u.id),
@@ -132,6 +140,10 @@ if (require.main === module) {
     yes: process.argv.includes('--yes'),
     content: process.argv.includes('--content'),
     owner: process.env.SEED_ADMIN_USERNAME,
+    keep: (process.argv.find((a) => a.startsWith('--keep=')) ?? '')
+      .slice(7)
+      .split(',')
+      .filter(Boolean),
     log: (s) => console.log(s),
   })
     .then((r) => {
