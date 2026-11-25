@@ -2,6 +2,12 @@
 
 All notable changes. Versions are git tags.
 
+## Security audit
+
+- Full audit with evidence: `docs/SECURITY-AUDIT-2026-11-25.md` (score 78/100; no Critical finding; TLS and admin MFA are the open items). Dynamic probe: `tools/security-probe.mjs`.
+- Fixed: spreadsheet formula injection in the results Excel (names starting with = + - @), HSTS / Permissions-Policy / COOP missing on HTML pages (nginx add_header inheritance), probe paths such as /.env answering 200, the PDF browser now runs offline, approving a receipt no longer re-activates an account that staff disabled, CI token read-only.
+- Euro rate: live first, last received rate as the fallback, manual only when forced; payment review guide.
+
 ## Real exams, answer-key guard, demo content removal
 
 - Eight IMAT mock exams from the previous platform (60 questions each, with formulas) are in `apps/api/data/exams` and load with `node dist/import-exams.js` (`IMPORT_EXAMS=true` on the demo deployments); see `docs/IMPORT-EXAMS.md`. The source has no answer key and no pictures: questions are drafts tagged `no-answer-key` / `missing-figure`, and **an exam with unkeyed questions cannot be published**. A `keys.json` file turns them into ready, keyed exams.

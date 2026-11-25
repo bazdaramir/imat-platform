@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# least privilege: jobs only read the repository (artifacts use their own scope)
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

@@ -42,7 +42,10 @@ export class PdfService implements OnModuleDestroy {
     const file = path.join(dir, 'doc.html');
     await fs.writeFile(file, html, 'utf8');
     const browser = await this.launch();
-    const page = await browser.newPage();
+    // Defence in depth: the page never needs the network (images are inlined, the KaTeX CSS is a local file), so it is
+    // created offline: nothing in a document can reach the internal network or send data out.
+    const context = await browser.newContext({ offline: true });
+    const page = await context.newPage();
     try {
       await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });
       await page.evaluate('document.fonts.ready');
@@ -58,6 +61,7 @@ export class PdfService implements OnModuleDestroy {
       return { pdf: Buffer.from(pdf), html };
     } finally {
       await page.close().catch(() => undefined);
+      await context.close().catch(() => undefined);
       await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
   }

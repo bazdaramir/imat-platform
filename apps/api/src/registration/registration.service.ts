@@ -597,7 +597,11 @@ export class RegistrationService {
           ErrorCodes.CONFLICT,
           'This payment was already reviewed.',
         );
-      await tx.user.update({ where: { id: o.userId }, data: { status: 'ACTIVE' } });
+      // Only a person still waiting for payment is activated; an account that staff disabled stays disabled.
+      await tx.user.updateMany({
+        where: { id: o.userId, status: 'PENDING_PAYMENT' },
+        data: { status: 'ACTIVE' },
+      });
       const tags = await tx.tag.findMany({
         where: { id: { in: o.plan.grantsTagIds } },
         select: { id: true },

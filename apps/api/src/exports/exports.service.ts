@@ -28,6 +28,15 @@ interface FileInfo {
   bytes: number;
 }
 
+/**
+ * Text that a candidate controls (names) lands in a spreadsheet that staff open. A cell starting with = + - @ (or a
+ * tab / carriage return) is read as a FORMULA by Excel and LibreOffice (data theft, HYPERLINK phishing), so it gets a
+ * leading apostrophe. Numbers and dates are not touched.
+ */
+export function safeCell(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 @Injectable()
 export class ExportsService {
   private readonly log = new Logger(ExportsService.name);
@@ -178,9 +187,9 @@ export class ExportsService {
       const byId = new Map(r.sections.map((s) => [s.sectionId, s]));
       ws.addRow({
         rank: r.rank,
-        username: r.username,
-        first: r.firstName,
-        last: r.lastName,
+        username: safeCell(r.username),
+        first: safeCell(r.firstName),
+        last: safeCell(r.lastName),
         region: r.homeRegion,
         submitted: r.submittedAt ? r.submittedAt.replace('T', ' ').slice(0, 19) : '',
         reason: r.submitReason ?? 'In progress',
@@ -203,7 +212,7 @@ export class ExportsService {
     ws.getColumn('score').numFmt = '0.00';
     const sum = wb.addWorksheet('Summary');
     sum.addRows([
-      ['Exam', first.exam.title],
+      ['Exam', safeCell(first.exam.title)],
       ['Started', first.stats.started],
       ['Submitted', first.stats.submitted],
       ['Average score', first.stats.average],
