@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, KeyRound, LogOut, Power, PowerOff } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogOut, Power, PowerOff, Trash2 } from 'lucide-react';
 import {
   formatDateTime,
   PASSWORD_MIN_LENGTH,
@@ -35,6 +35,7 @@ import {
   type MessageKey,
 } from '@imat/ui';
 import { useTags } from './UsersPage';
+import { UserResultsCard } from './UserResults';
 
 type Scope = 'candidates' | 'admins';
 
@@ -128,7 +129,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   });
   const [form, setForm] = useState<FormState>(empty(scope));
   const [secret, setSecret] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | 'deactivate' | 'reset'>(null);
+  const [confirm, setConfirm] = useState<null | 'deactivate' | 'reset' | 'delete'>(null);
+  const [chosenPassword, setChosenPassword] = useState('');
 
   useEffect(() => {
     if (user.data) {
@@ -198,14 +200,35 @@ export function UserFormPage({ scope }: { scope: Scope }) {
     ApiError,
     'deactivate' | 'reactivate' | 'reset-password' | 'revoke-sessions'
   >({
-    mutationFn: (a) => api(`/admin/users/${id}/${a}`, { method: 'POST' }),
+    mutationFn: (a) =>
+      api(`/admin/users/${id}/${a}`, {
+        method: 'POST',
+        body:
+          a === 'reset-password' ? (chosenPassword ? { password: chosenPassword } : {}) : undefined,
+      }),
     onSuccess: (res, a) => {
       invalidate();
       setConfirm(null);
-      if (a === 'reset-password') setSecret((res as { password: string }).password);
-      else if (a === 'revoke-sessions')
+      if (a === 'reset-password') {
+        setSecret((res as { password: string }).password);
+        setChosenPassword('');
+      } else if (a === 'revoke-sessions')
         toast.success(t('users.sessionsRevoked', { count: (res as { revoked: number }).revoked }));
       else toast.success(t('users.saved.toast'));
+    },
+    onError: (e) => {
+      setConfirm(null);
+      toast.error(e.message);
+    },
+  });
+
+  const remove = useMutation<unknown, ApiError>({
+    mutationFn: () => api(`/admin/users/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      invalidate();
+      setConfirm(null);
+      toast.success(t('users.deleted.toast'));
+      navigate(base);
     },
     onError: (e) => {
       setConfirm(null);
@@ -278,6 +301,16 @@ export function UserFormPage({ scope }: { scope: Scope }) {
                 onClick={() => action.mutate('revoke-sessions')}
               >
                 {t('users.revokeSessions')}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={self}
+                icon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setConfirm('delete')}
+                data-testid="delete-user"
+              >
+                {t('users.delete')}
               </Button>
               {u.status === 'ACTIVE' ? (
                 <Button
@@ -487,6 +520,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         </Card>
       </form>
 
+      {u && u.role === 'CANDIDATE' ? <UserResultsCard userId={u.id} /> : null}
+
       <Modal
         open={secret !== null}
         onClose={() => setSecret(null)}
@@ -509,10 +544,39 @@ export function UserFormPage({ scope }: { scope: Scope }) {
       <ConfirmModal
         open={confirm === 'reset'}
         title={t('users.resetPassword')}
-        body={t('users.resetConfirm', { name: isolate(fullName(form)) })}
+        body={
+          <div className="space-y-3">
+            <p>{t('users.resetConfirm', { name: isolate(fullName(form)) })}</p>
+            <Field label={t('users.newPassword')} optional>
+              {(fid) => (
+                <Input
+                  id={fid}
+                  type="text"
+                  autoComplete="off"
+                  value={chosenPassword}
+                  onChange={(e) => setChosenPassword(e.target.value)}
+                  data-testid="chosen-password"
+                />
+              )}
+            </Field>
+          </div>
+        }
         confirmLabel={t('users.resetPassword')}
         loading={action.isPending}
         onConfirm={() => action.mutate('reset-password')}
+        onClose={() => {
+          setConfirm(null);
+          setChosenPassword('');
+        }}
+      />
+      <ConfirmModal
+        open={confirm === 'delete'}
+        title={t('users.delete')}
+        body={t('users.deleteConfirm', { name: isolate(fullName(form)) })}
+        confirmLabel={t('users.delete')}
+        danger
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
         onClose={() => setConfirm(null)}
       />
     </>

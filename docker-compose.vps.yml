@@ -50,7 +50,7 @@ services:
     image: postgres:16
     mem_limit: 300m
     cpus: 0.5
-    command: ["postgres","-c","shared_buffers=64MB","-c","max_connections=40"]
+    command: ['postgres', '-c', 'shared_buffers=64MB', '-c', 'max_connections=40']
     restart: unless-stopped
     environment:
       POSTGRES_USER: imat

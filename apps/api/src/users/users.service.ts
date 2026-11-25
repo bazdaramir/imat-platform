@@ -385,9 +385,13 @@ export class UsersService {
     return toUserDto(user, actor.auth.role);
   }
 
-  async resetPassword(id: string, actor: Actor): Promise<{ password: string; user: UserDto }> {
+  async resetPassword(
+    id: string,
+    actor: Actor,
+    chosen?: string,
+  ): Promise<{ password: string; user: UserDto }> {
     await this.getOrThrow(id);
-    const password = this.passwords.generate();
+    const password = chosen ?? this.passwords.generate();
     const user = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id },
@@ -416,6 +420,50 @@ export class UsersService {
       id === actor.auth.userId ? actor.auth.sessionId : undefined,
     );
     return { password, user: toUserDto(user, actor.auth.role) };
+  }
+
+  /**
+   * Delete an account (soft delete, like every other removal here): it can no longer sign in and disappears from
+   * the lists. Its exam attempts, orders and audit trail stay. The username, phone and national ID are released so
+   * the person can register again; the national ID itself is erased from this row.
+   */
+  async remove(id: string, actor: Actor): Promise<{ deleted: true }> {
+    const before = await this.getOrThrow(id);
+    if (id === actor.auth.userId) {
+      throw apiError(
+        HttpStatus.CONFLICT,
+        ErrorCodes.CONFLICT,
+        'You cannot delete your own account.',
+      );
+    }
+    await this.assertNotLastSuperAdmin(before);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          status: 'DISABLED',
+          username: `deleted-${id.slice(0, 8)}-${Date.now().toString(36)}`,
+          phoneE164: null,
+          email: null,
+          nationalIdEnc: null,
+          nationalIdHmac: null,
+        },
+      });
+      await this.audit.log(
+        {
+          actorId: actor.auth.userId,
+          action: 'user.delete',
+          entity: 'user',
+          entityId: id,
+          ip: actor.ip,
+          diff: { username: before.username, role: before.role },
+        },
+        tx,
+      );
+    });
+    await this.sessions.revokeAllForUser(id);
+    return { deleted: true };
   }
 
   async revokeSessions(id: string, actor: Actor): Promise<{ revoked: number }> {

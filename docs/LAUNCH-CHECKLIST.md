@@ -1,26 +1,30 @@
-# Launch checklist (2026-11-21)
+# Launch checklist (updated 2026-11-25)
 
 State of the system after the comprehensive test and review pass. "Verified" means an automated test or a live
 check in this repository proves it; the commands are in the last section.
 
 ## 1. Verified in this pass
 
-| Area                 | What was checked                                                                                                                                                  | Result   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Authorization        | `apps/api/test/route-sweep.spec.ts` discovers **every** route and checks: no session → 401; candidate → 403 on staff routes; designer → 403 on Super Admin routes | ✅       |
-| Public surface       | Only the listed routes are public (allow-list in the same test); a new public route fails the test until someone adds it on purpose                               | ✅       |
-| Pages in the browser | `e2e/launch-sweep.spec.ts`: 30+ pages, light and dark: no script error, no console error, no CSP violation, no failed request, **zero** requests to other origins | ✅       |
-| Accessibility        | `e2e/a11y.spec.ts` (axe, WCAG 2 A/AA) on public, candidate and admin pages in both themes: no serious or critical finding                                         | ✅       |
-| Contrast tokens      | `packages/ui/src/theme.test.ts`: page, cards, gold text, status colours on their own tint, text on gold buttons, banner text, in both themes                      | ✅       |
-| Dependencies         | `pnpm audit --prod`: `@fastify/static` upgraded to 10.x (3 advisories incl. one high); the rest are listed in section 3                                           | ✅       |
-| Caching              | Brand images under `/assets/` were cached for a year although their names never change → now only content-hashed files are immutable (nginx and single-service)   | ✅ fixed |
-| Enumeration          | Public "is it taken?" checks for **phone and national ID** revealed who is registered → 20/min and 200/day per IP (username stays 60/min)                         | ✅ fixed |
-| Performance          | The candidate app loaded 1.5 MB (456 KB gzip) of script on the first page; pages are now loaded on demand (first load about half), admin 2.7 MB → split by page   | ✅ fixed |
-| Accounts             | Forced password change for new and reset accounts, session cookie `HttpOnly` / `SameSite=Lax` / `Secure`, lockout per user+IP, CSRF header on every write         | ✅       |
-| Uploads              | Images are re-encoded (no SVG, no script), 10 MB and pixel limits; video goes through ffmpeg with a protocol whitelist                                            | ✅       |
-| Logs                 | Cookies, bearer tokens and tokens inside URLs are redacted; the audit log scrubs secrets                                                                          | ✅       |
-| Backups              | Encrypted daily dump + storage archive, weekly and monthly copies, second destination optional (see section 2)                                                    | ✅       |
-| Single-service demo  | `render.yaml` + image tested locally: migrations, showcase data, SPA routing, both demo logins                                                                    | ✅       |
+| Area                   | What was checked                                                                                                                                                                                          | Result   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Authorization          | `apps/api/test/route-sweep.spec.ts` discovers **every** route and checks: no session → 401; candidate → 403 on staff routes; designer → 403 on Super Admin routes                                         | ✅       |
+| Public surface         | Only the listed routes are public (allow-list in the same test); a new public route fails the test until someone adds it on purpose                                                                       | ✅       |
+| Pages in the browser   | `e2e/launch-sweep.spec.ts`: 30+ pages, light and dark: no script error, no console error, no CSP violation, no failed request, **zero** requests to other origins                                         | ✅       |
+| Accessibility          | `e2e/a11y.spec.ts` (axe, WCAG 2 A/AA) on public, candidate and admin pages in both themes: no serious or critical finding                                                                                 | ✅       |
+| Contrast tokens        | `packages/ui/src/theme.test.ts`: page, cards, gold text, status colours on their own tint, text on gold buttons, banner text, in both themes                                                              | ✅       |
+| Dependencies           | `pnpm audit --prod`: `@fastify/static` upgraded to 10.x (3 advisories incl. one high); the rest are listed in section 3                                                                                   | ✅       |
+| Caching                | Brand images under `/assets/` were cached for a year although their names never change → now only content-hashed files are immutable (nginx and single-service)                                           | ✅ fixed |
+| Enumeration            | Public "is it taken?" checks for **phone and national ID** revealed who is registered → 20/min and 200/day per IP (username stays 60/min)                                                                 | ✅ fixed |
+| Performance            | The candidate app loaded 1.5 MB (456 KB gzip) of script on the first page; pages are now loaded on demand (first load about half), admin 2.7 MB → split by page                                           | ✅ fixed |
+| Accounts               | Forced password change for new and reset accounts, session cookie `HttpOnly` / `SameSite=Lax` / `Secure`, lockout per user+IP, CSRF header on every write                                                 | ✅       |
+| Uploads                | Images are re-encoded (no SVG, no script), 10 MB and pixel limits; video goes through ffmpeg with a protocol whitelist                                                                                    | ✅       |
+| Logs                   | Cookies, bearer tokens and tokens inside URLs are redacted; the audit log scrubs secrets                                                                                                                  | ✅       |
+| Backups                | Encrypted daily dump + storage archive, weekly and monthly copies, second destination optional (see section 2)                                                                                            | ✅       |
+| Admin control          | `apps/api/test/users.spec.ts` + `e2e/admin-accounts.spec.ts`: create, choose or generate a password, delete (guards: self, last Super Admin, designer 403), results list and report card of any candidate | ✅       |
+| Exam room              | Scrolling view (default) and one-at-a-time view, navigator, answers, offline queue, resume, two tabs, time up: `e2e/exam-room.spec.ts`                                                                    | ✅       |
+| Registration + receipt | `e2e/registration.spec.ts`: sign-up, plan, quote with the live rate, receipt upload, admin approval, candidate gets access                                                                                | ✅       |
+| Full e2e               | 90+ Playwright tests against the production-style stack (nginx, 2 API, worker, Postgres, Redis): all green                                                                                                | ✅       |
+| Single-service demo    | `render.yaml` + image tested locally: migrations, showcase data, SPA routing, both demo logins                                                                                                            | ✅       |
 
 ## 2. Still needed before the public launch
 
@@ -38,6 +42,19 @@ These need a decision, an account or a real server; none is a code defect.
 | 8   | Decide on **self-service password reset**: there is none (needs SMS or e-mail); today the exam team issues a temporary password, the FAQ says so                            | client         |
 | 9   | No SMS or e-mail notifications exist (results, payment approval); candidates look in the app                                                                                | client         |
 | 10  | eazm.ir mode mapping, Telegram quiz bot (separate project)                                                                                                                  | client / later |
+
+### Before the first real candidate: retire the demo and test accounts
+
+```bash
+# on the server, inside the API container (SYNC_SHARED_SECRET etc. are already in its environment)
+docker compose exec api node dist/retire-demo.js          # dry run: lists accounts, changes nothing
+docker compose exec api node dist/retire-demo.js --yes    # soft-deletes them and ends their sessions
+```
+
+It removes the demo staff and candidates and the `e2e.*` / `pw.*` accounts, keeps the owner account (`SEED_ADMIN_USERNAME`)
+and refuses to run if no other Super Admin would remain. Then review the demo **content** in the admin panel (sample questions,
+exams, plans, universities, the sample video): the command only lists the counts. Production must run with `SEED_DEMO=false`
+and `SHOWCASE=false` (the server refuses to start otherwise). The real owner signs in once and must choose a new password.
 
 ## 3. Known and accepted
 

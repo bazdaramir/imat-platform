@@ -39,6 +39,21 @@ export class ResultsAdminController {
     return this.results.adminResults(id, q);
   }
 
+  /** All results of one candidate, released or not. */
+  @Get('users/:id/results')
+  userResults(@Param('id', ParseUUIDPipe) id: string) {
+    return this.results.adminUserResults(id);
+  }
+
+  /** One candidate's report card for an exam (no release gating). */
+  @Get('users/:id/results/:examId')
+  userReportCard(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('examId', ParseUUIDPipe) examId: string,
+  ) {
+    return this.results.adminUserReportCard(id, examId);
+  }
+
   /** Manual release, or recompute ranking and statistics. */
   @Post('exams/:id/results/publish')
   @HttpCode(200)

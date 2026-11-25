@@ -12,6 +12,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:generate": "prisma generate",
     "seed": "node dist/seed.js",
+    "retire-demo": "node dist/retire-demo.js",
     "ops": "node dist/ops.js",
     "seed:dev": "tsc -p tsconfig.build.json && node dist/seed.js"
   },

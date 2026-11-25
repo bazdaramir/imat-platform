@@ -2,6 +2,15 @@
 
 All notable changes. Versions are git tags.
 
+## Launch pass: admin control, scrolling exam room, demo clean-up
+
+- Exam room: all questions on one scrolling page by default (switch to one-at-a-time, remembered); the navigator scrolls to a question; forward-only exams stay one at a time.
+- Admin (Super Admin): delete an account (soft delete: no sign-in, hidden, username/phone/national ID freed, results and audit kept, never yourself or the last Super Admin), choose a new password for any account (or generate one), and open every candidate's results list and full report card whatever the release setting. New routes: `DELETE /admin/users/:id`, `POST /admin/users/:id/reset-password` with optional `{password}`, `GET /admin/users/:id/results[/:examId]`.
+- `pnpm --filter @imat/api retire-demo` (`node dist/retire-demo.js [--yes]`): lists, then retires, the demo and e2e accounts before the real launch; dry run by default; refuses to leave no Super Admin.
+- Hero: a lost or failed WebGL cloud canvas is hidden instead of leaving a white box; lighter render scale.
+- Pricing shows the Toman amount under the euro price (live rate).
+- Deployment: single-VPS compose with Caddy and its own port (`docker-compose.vps.yml`, `docs/DEPLOY-VPS.md`); Render blueprint on the free plan.
+
 ## Live euro rate, one demo plan, sticky-bar fix
 
 - Automatic EUR to Toman rate from the Navasan public feed (`RATE_PROVIDER=NAVASAN`, no key); Bonbast kept as an option. New enum value `NAVASAN` (migration `20261121120000`), parser tested against a captured real answer.

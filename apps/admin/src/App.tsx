@@ -18,6 +18,9 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default:
 const UserFormPage = lazy(() =>
   import('./pages/UserFormPage').then((m) => ({ default: m.UserFormPage })),
 );
+const UserReportCardPage = lazy(() =>
+  import('./pages/UserResults').then((m) => ({ default: m.UserReportCardPage })),
+);
 const ImportPage = lazy(() =>
   import('./pages/ImportPage').then((m) => ({ default: m.ImportPage })),
 );
@@ -140,6 +143,14 @@ export function App() {
             element={
               <RequireRole roles={SUPER}>
                 <ImportPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="users/:id/results/:examId"
+            element={
+              <RequireRole roles={SUPER}>
+                <UserReportCardPage />
               </RequireRole>
             }
           />

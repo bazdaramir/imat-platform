@@ -69,6 +69,21 @@ export interface ReportCardDto {
   answerKeyAvailable: boolean;
 }
 
+/** One row of "all results of this candidate" in the admin panel (released or not). */
+export interface AdminUserResultDto {
+  examId: string;
+  title: string;
+  submittedAt: string | null;
+  totalScore: number | null;
+  maxScore: number | null;
+  scorePercent: number | null;
+  correct: number | null;
+  wrong: number | null;
+  blank: number | null;
+  /** Whether the candidate can already see this result. */
+  releasedToCandidate: boolean;
+}
+
 export interface ResultListItemDto {
   examId: string;
   title: string;

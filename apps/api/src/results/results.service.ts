@@ -8,6 +8,7 @@ import {
   scoreAttempt,
   type AdminResultsDto,
   type AdminResultsQuery,
+  type AdminUserResultDto,
   type ArchiveItemDto,
   type AttemptScore,
   type ReleaseExam,
@@ -629,6 +630,73 @@ export class ResultsService {
     const rank =
       keys.release.rankingEnabled && keys.release.resultsRelease !== 'INSTANT_AFTER_SUBMIT';
     return this.buildReportCard(attemptId, keys, rank, true, now, false);
+  }
+
+  /** Every exam this candidate took, with the score, released to them or not (admin only). */
+  async adminUserResults(
+    userId: string,
+    now = new Date(),
+  ): Promise<{ items: AdminUserResultDto[] }> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!user) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'User not found.');
+    const mine = await this.prisma.attempt.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, examId: true, submittedAt: true },
+      take: 200,
+    });
+    const items: AdminUserResultDto[] = [];
+    for (const m of mine) {
+      const keys = await this.examKeys(m.examId);
+      if (!m.submittedAt) {
+        items.push({
+          examId: keys.id,
+          title: keys.title,
+          submittedAt: null,
+          totalScore: null,
+          maxScore: null,
+          scorePercent: null,
+          correct: null,
+          wrong: null,
+          blank: null,
+          releasedToCandidate: false,
+        });
+        continue;
+      }
+      const card = await this.buildReportCard(m.id, keys, false, true, now, false);
+      items.push({
+        examId: keys.id,
+        title: keys.title,
+        submittedAt: card.submittedAt,
+        totalScore: card.totalScore,
+        maxScore: card.maxScore,
+        scorePercent: card.scorePercent,
+        correct: card.correct,
+        wrong: card.wrong,
+        blank: card.blank,
+        releasedToCandidate: this.gate(keys, m.submittedAt, now).results,
+      });
+    }
+    return { items };
+  }
+
+  /** The report card of one candidate for one exam, whatever the release setting (admin only). */
+  async adminUserReportCard(
+    userId: string,
+    examId: string,
+    now = new Date(),
+  ): Promise<ReportCardDto> {
+    const a = await this.prisma.attempt.findUnique({
+      where: { examId_userId: { examId, userId } },
+      select: { id: true },
+    });
+    const card = a ? await this.adminReportCard(a.id, now) : null;
+    if (!card)
+      throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'No submitted attempt found.');
+    return card;
   }
 
   /** Released results only, newest first (feeds the score-trend chart). */

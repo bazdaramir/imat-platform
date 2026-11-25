@@ -44,6 +44,13 @@ export const createUserSchema = z
   });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+/** Reset a password: leave it out to get a generated temporary one, or choose the new password. */
+export const resetPasswordSchema = z
+  .object({ password: passwordSchema.optional() })
+  .strict()
+  .default({});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 export const updateUserSchema = z.object({
   firstName: trimmed(100).optional(),
   lastName: trimmed(100).optional(),

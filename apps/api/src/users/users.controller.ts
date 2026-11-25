@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -14,9 +15,11 @@ import {
   bulkTagSchema,
   createUserSchema,
   listUsersQuerySchema,
+  resetPasswordSchema,
   updateUserSchema,
   type CreateUserInput,
   type ListUsersQuery,
+  type ResetPasswordInput,
   type UpdateUserInput,
 } from '@imat/shared';
 import { CurrentAuth, Roles } from '../common/decorators';
@@ -94,10 +97,20 @@ export class UsersController {
   @HttpCode(200)
   resetPassword(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body(zod(resetPasswordSchema)) body: ResetPasswordInput,
     @CurrentAuth() auth: AuthContext,
     @Req() req: AppRequest,
   ) {
-    return this.users.resetPassword(id, { auth, ip: clientIp(req) });
+    return this.users.resetPassword(id, { auth, ip: clientIp(req) }, body.password);
+  }
+
+  @Delete(':id')
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.users.remove(id, { auth, ip: clientIp(req) });
   }
 
   @Post(':id/revoke-sessions')
