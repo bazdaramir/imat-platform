@@ -84,6 +84,8 @@ async function openExam(
 }
 
 async function signIn(page: Page, username: string) {
+  // these tests drive the one-question-at-a-time view (the default is the scrolling view)
+  await page.addInitScript(() => localStorage.setItem('ea-room-view', 'single'));
   await page.goto(`${CANDIDATE_URL}/login`);
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(DEMO_PASSWORD);
@@ -126,6 +128,39 @@ test.beforeAll(async () => {
 });
 
 test.describe('exam room (Stage 4)', () => {
+  test('scrolling view (default): every question on one page, answer without "Next", navigator scrolls, view switch', async ({
+    browser,
+  }) => {
+    const room = await openExam('Room scroll', { n: 5 });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto(`${CANDIDATE_URL}/login`); // no stored choice: the scrolling view is the default
+    await page.getByLabel('Username').fill('sara.ahmadi');
+    await page.getByLabel('Password').fill(DEMO_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'My Exams' })).toBeVisible();
+    await page.goto(`${CANDIDATE_URL}/exams/${room.examId}/room`);
+
+    await expect(page.getByTestId('question')).toHaveCount(5);
+    await expect(page.getByTestId('next-btn')).toHaveCount(0);
+    // answer question 3 straight away (no Next needed)
+    await page.getByTestId('question').nth(2).getByTestId('option-C').click();
+    await expect(page.getByTestId('nav-3')).toHaveAttribute('data-status', 'answered');
+    // the navigator scrolls to a question
+    await page.getByTestId('nav-5').click();
+    await expect(page.getByTestId('question').nth(4)).toBeInViewport();
+    // the submit button waits at the end of the page
+    await expect(page.getByTestId('submit-bottom')).toBeVisible();
+
+    // switch to one-at-a-time: one question, Next/Previous are back, and the choice is remembered
+    await page.getByTestId('view-single').click();
+    await expect(page.getByTestId('question')).toHaveCount(1);
+    await expect(page.getByTestId('next-btn')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('question')).toHaveCount(1);
+    await ctx.close();
+  });
+
   test('the Start button on the exam page opens the room; answer, flag, clear, navigate, submit', async ({
     page,
   }) => {

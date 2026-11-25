@@ -17,6 +17,8 @@ let examId = '';
 const title = `E2E Results ${Date.now().toString(36)}`;
 
 async function signIn(page: Page, username: string) {
+  // these tests drive the one-question-at-a-time view (the default is the scrolling view)
+  await page.addInitScript(() => localStorage.setItem('ea-room-view', 'single'));
   await page.goto(`${CANDIDATE_URL}/login`);
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(DEMO_PASSWORD);

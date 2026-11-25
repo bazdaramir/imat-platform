@@ -64,6 +64,102 @@ interface FlatQuestion extends ExamRoomQuestionDto {
   section: string;
 }
 
+type RoomQuestion = FlatQuestion & { number: number };
+
+function QuestionCard({
+  q,
+  total,
+  answer,
+  ctl,
+  mediaUrl,
+  scrollId,
+}: {
+  q: RoomQuestion;
+  total: number;
+  answer: { optionId?: string | null; flagged?: boolean } | undefined;
+  ctl: RoomController;
+  mediaUrl: (id: string) => string;
+  scrollId?: string;
+}) {
+  return (
+    <article
+      id={scrollId}
+      data-qindex={scrollId ? q.number - 1 : undefined}
+      className="scroll-mt-24 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6"
+      data-testid="question"
+    >
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+        <span className="tabular font-semibold text-ink" data-testid="question-number">
+          {t('room.questionOf', { n: q.number, total })}
+        </span>
+        <span aria-hidden>·</span>
+        <span>{q.section}</span>
+        {answer?.flagged ? (
+          <span className="ml-auto inline-flex items-center gap-1 text-warning-ink">
+            <Flag className="h-4 w-4 fill-warning" aria-hidden /> {t('room.legend.flagged')}
+          </span>
+        ) : null}
+      </div>
+      <RichContent doc={q.stem} mediaUrl={mediaUrl} className="text-[15px] sm:text-base" />
+      <div role="radiogroup" aria-label={t('room.options')} className="mt-5 space-y-2.5">
+        {q.options.map((o, i) => {
+          const selected = answer?.optionId === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              data-testid={`option-${optionLabelAt(i)}`}
+              onClick={() => ctl.setAnswer(q.id, { optionId: o.id })}
+              className={cn(
+                'flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors',
+                selected
+                  ? 'border-brand-600 bg-brand-50'
+                  : 'border-line bg-surface hover:border-brand-300 hover:bg-surface-muted',
+              )}
+            >
+              <span
+                className={cn(
+                  'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                  selected ? 'bg-brand-600 text-on-brand' : 'bg-surface-sunken text-ink-muted',
+                )}
+              >
+                {optionLabelAt(i)}
+              </span>
+              <RichContent doc={o.body} mediaUrl={mediaUrl} inline className="flex-1 pt-0.5" />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Eraser className="h-4 w-4" />}
+          disabled={!answer?.optionId}
+          onClick={() => ctl.setAnswer(q.id, { optionId: null })}
+          data-testid="clear-btn"
+        >
+          {t('room.clear')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={
+            <Flag className={cn('h-4 w-4', answer?.flagged && 'fill-warning text-warning-ink')} />
+          }
+          onClick={() => ctl.setAnswer(q.id, { flagged: !answer?.flagged })}
+          aria-pressed={!!answer?.flagged}
+          data-testid="flag-btn"
+        >
+          {answer?.flagged ? t('room.unflag') : t('room.flag')}
+        </Button>
+      </div>
+    </article>
+  );
+}
+
 function useRoom(examId: string | undefined) {
   const [ctl, setCtl] = useState<RoomController | null>(null);
   useEffect(() => {
@@ -174,6 +270,13 @@ export function ExamRoomPage() {
   const data = snap.data;
   const [cur, setCur] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
+  const [pref, setPref] = useState<'scroll' | 'single'>(() => {
+    try {
+      return localStorage.getItem('ea-room-view') === 'single' ? 'single' : 'scroll';
+    } catch {
+      return 'scroll';
+    }
+  });
   const wide = useWide();
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -218,16 +321,48 @@ export function ExamRoomPage() {
     [view],
   );
   const forwardOnly = data?.exam?.navigation === 'FORWARD_ONLY';
+  // Forward-only exams cannot show every question at once (going back is not allowed).
+  const mode: 'scroll' | 'single' = forwardOnly ? 'single' : pref;
   const q = flat[Math.min(cur, Math.max(0, flat.length - 1))];
   const answer = q ? snap.answers.get(q.id) : undefined;
 
   const go = useCallback(
     (i: number) => {
       if (forwardOnly && i < cur) return;
-      setCur(Math.max(0, Math.min(flat.length - 1, i)));
+      const n = Math.max(0, Math.min(flat.length - 1, i));
+      setCur(n);
+      if (mode === 'scroll')
+        document
+          .getElementById(`q-${n + 1}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
-    [cur, flat.length, forwardOnly],
+    [cur, flat.length, forwardOnly, mode],
   );
+
+  const setMode = (m: 'scroll' | 'single') => {
+    setPref(m);
+    try {
+      localStorage.setItem('ea-room-view', m);
+    } catch {
+      /* the choice is just not remembered */
+    }
+  };
+
+  // Scroll view: the question near the top of the window is the "current" one (navigator, keys).
+  useEffect(() => {
+    if (mode !== 'scroll' || snap.phase !== 'ready' || flat.length === 0) return;
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-qindex]')];
+    if (!cards.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) setCur(Number((e.target as HTMLElement).dataset.qindex));
+      },
+      { rootMargin: '-25% 0px -65% 0px' },
+    );
+    cards.forEach((c) => obs.observe(c));
+    return () => obs.disconnect();
+  }, [mode, snap.phase, flat.length]);
 
   // Keyboard: A–G choose, ←/→ move, F flags. Ignored while typing or when a dialog is open.
   useEffect(() => {
@@ -445,114 +580,92 @@ export function ExamRoomPage() {
             </>
           ) : null}
 
-          {q ? (
-            <article
-              className="rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6"
-              data-testid="question"
+          {!forwardOnly ? (
+            <div
+              role="group"
+              aria-label={t('room.view.label')}
+              className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-sm"
             >
-              <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-                <span className="tabular font-semibold text-ink" data-testid="question-number">
-                  {t('room.questionOf', { n: q.number, total: exam.questionCount })}
-                </span>
-                <span aria-hidden>·</span>
-                <span>{q.section}</span>
-                {answer?.flagged ? (
-                  <span className="ml-auto inline-flex items-center gap-1 text-warning-ink">
-                    <Flag className="h-4 w-4 fill-warning" aria-hidden /> {t('room.legend.flagged')}
-                  </span>
-                ) : null}
-              </div>
-              <RichContent doc={q.stem} mediaUrl={mediaUrl} className="text-[15px] sm:text-base" />
-              <div role="radiogroup" aria-label={t('room.options')} className="mt-5 space-y-2.5">
-                {q.options.map((o, i) => {
-                  const selected = answer?.optionId === o.id;
-                  return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      data-testid={`option-${optionLabelAt(i)}`}
-                      onClick={() => ctl.setAnswer(q.id, { optionId: o.id })}
-                      className={cn(
-                        'flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors',
-                        selected
-                          ? 'border-brand-600 bg-brand-50'
-                          : 'border-line bg-surface hover:border-brand-300 hover:bg-surface-muted',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                          selected
-                            ? 'bg-brand-600 text-on-brand'
-                            : 'bg-surface-sunken text-ink-muted',
-                        )}
-                      >
-                        {optionLabelAt(i)}
-                      </span>
-                      <RichContent
-                        doc={o.body}
-                        mediaUrl={mediaUrl}
-                        inline
-                        className="flex-1 pt-0.5"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Eraser className="h-4 w-4" />}
-                  disabled={!answer?.optionId}
-                  onClick={() => ctl.setAnswer(q.id, { optionId: null })}
-                  data-testid="clear-btn"
+              {(['scroll', 'single'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mode === m}
+                  data-testid={`view-${m}`}
+                  onClick={() => setMode(m)}
+                  className={cn(
+                    'rounded-md px-3 py-1 font-medium transition-colors',
+                    mode === m ? 'bg-brand-600 text-on-brand' : 'text-ink-muted hover:text-ink',
+                  )}
                 >
-                  {t('room.clear')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={
-                    <Flag
-                      className={cn('h-4 w-4', answer?.flagged && 'fill-warning text-warning-ink')}
-                    />
-                  }
-                  onClick={() => ctl.setAnswer(q.id, { flagged: !answer?.flagged })}
-                  aria-pressed={!!answer?.flagged}
-                  data-testid="flag-btn"
-                >
-                  {answer?.flagged ? t('room.unflag') : t('room.flag')}
-                </Button>
-              </div>
-            </article>
+                  {t(m === 'scroll' ? 'room.view.scroll' : 'room.view.single')}
+                </button>
+              ))}
+            </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-2">
-            {forwardOnly ? (
-              <p className="text-xs text-ink-muted">{t('room.forwardOnly')}</p>
-            ) : (
+          {mode === 'scroll' ? (
+            <>
+              {flat.map((x) => (
+                <QuestionCard
+                  key={x.id}
+                  q={x}
+                  total={exam.questionCount}
+                  answer={snap.answers.get(x.id)}
+                  ctl={ctl}
+                  mediaUrl={mediaUrl}
+                  scrollId={`q-${x.number}`}
+                />
+              ))}
+              <div className="flex flex-col items-center gap-3 py-6 text-center">
+                <p className="text-sm text-ink-muted">{t('room.endOfExam')}</p>
+                <Button
+                  icon={<Send className="h-4 w-4" />}
+                  onClick={() => {
+                    setSubmitError(null);
+                    setConfirming(true);
+                  }}
+                  data-testid="submit-bottom"
+                >
+                  {t('room.submit')}
+                </Button>
+              </div>
+            </>
+          ) : q ? (
+            <QuestionCard
+              q={q}
+              total={exam.questionCount}
+              answer={answer}
+              ctl={ctl}
+              mediaUrl={mediaUrl}
+            />
+          ) : null}
+
+          {mode === 'single' ? (
+            <div className="flex items-center justify-between gap-2">
+              {forwardOnly ? (
+                <p className="text-xs text-ink-muted">{t('room.forwardOnly')}</p>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon={<ChevronLeft className="h-4 w-4" />}
+                  disabled={cur === 0}
+                  onClick={() => go(cur - 1)}
+                  data-testid="prev-btn"
+                >
+                  {t('room.prev')}
+                </Button>
+              )}
               <Button
                 variant="secondary"
-                icon={<ChevronLeft className="h-4 w-4" />}
-                disabled={cur === 0}
-                onClick={() => go(cur - 1)}
-                data-testid="prev-btn"
+                disabled={cur >= flat.length - 1}
+                onClick={() => go(cur + 1)}
+                data-testid="next-btn"
               >
-                {t('room.prev')}
+                {t('room.next')} <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
-            )}
-            <Button
-              variant="secondary"
-              disabled={cur >= flat.length - 1}
-              onClick={() => go(cur + 1)}
-              data-testid="next-btn"
-            >
-              {t('room.next')} <ChevronRight className="ml-1 h-4 w-4" />
-            </Button>
-          </div>
+            </div>
+          ) : null}
         </main>
 
         {wide ? (
