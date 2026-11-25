@@ -47,3 +47,18 @@ jobs:
           for i in imat-api:scan imat-web:scan; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$i"
           done
+
+  sbom:
+    name: Software Bill of Materials
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: build images
+        run: |
+          docker build -f docker/api.Dockerfile -t imat-api:latest .
+          docker build -f docker/web.Dockerfile -t imat-web:latest .
+      - run: sh tools/sbom.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom/*.cdx.json

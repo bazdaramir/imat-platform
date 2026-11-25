@@ -5,6 +5,7 @@ import { ErrorCodes, type MediaDto } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { AuditService } from '../audit/audit.service';
+import { VirusScanService } from '../security/virus-scan.service';
 import { apiError, AuthContext } from '../common/http';
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -21,6 +22,7 @@ export class MediaService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly av: VirusScanService,
   ) {}
 
   /**
@@ -37,6 +39,7 @@ export class MediaService {
         'Images must be at most 10 MB.',
       );
     }
+    await this.av.assertClean(buf);
     const sha256 = createHash('sha256').update(buf).digest('hex');
     const existing = await this.prisma.media.findUnique({ where: { sha256 } });
     if (existing && existing.mime === SERVABLE_MIME) return this.toDto(existing);

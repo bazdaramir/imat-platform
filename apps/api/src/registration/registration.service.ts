@@ -28,6 +28,7 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { CryptoService } from '../common/crypto.service';
 import { CaptchaService } from '../captcha/captcha.service';
 import { RatesService } from '../rates/rates.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { MediaService } from '../media/media.service';
 import { apiError, AuthContext } from '../common/http';
 import { RegistrationSettingsService } from './settings.service';
@@ -55,6 +56,7 @@ export class RegistrationService {
     private readonly rates: RatesService,
     private readonly settings: RegistrationSettingsService,
     private readonly media: MediaService,
+    private readonly alerts: SecurityAlertService,
     @Inject(ENV) private readonly cfg: Env,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
@@ -624,7 +626,22 @@ export class RegistrationService {
       );
     });
     await this.sessions.invalidateUserCache(o.userId);
+    await this.watchDecisionRate(actor);
     return this.paymentDetail(id);
+  }
+
+  /** More than 20 approvals by one person within 10 minutes is unusual (a stolen account, or a mistake): tell someone. */
+  private async watchDecisionRate(actor: { userId: string; ip: string }): Promise<void> {
+    const key = `pay:decisions:${actor.userId}`;
+    const n = await this.redis.incr(key);
+    if (n === 1) await this.redis.expire(key, 600);
+    if (n > 20) {
+      await this.alerts.raise(
+        'payment_burst',
+        { approvals: n, windowMinutes: 10 },
+        { actorId: actor.userId, ip: actor.ip },
+      );
+    }
   }
 
   async reject(

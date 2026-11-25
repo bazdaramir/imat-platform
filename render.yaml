@@ -35,6 +35,8 @@ services:
         generateValue: true
       - key: CAPTCHA_SECRET
         generateValue: true
+      - key: PASSWORD_PEPPER
+        generateValue: true # mixed into every password hash; do not change it later
       - key: COOKIE_SECURE
         value: 'true'
       - key: RUN_WORKER

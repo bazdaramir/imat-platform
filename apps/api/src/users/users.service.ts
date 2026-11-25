@@ -16,6 +16,7 @@ import {
 } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { PasswordService } from '../auth/password.service';
 import { SessionService } from '../auth/session.service';
 import { apiError, AuthContext } from '../common/http';
@@ -40,6 +41,7 @@ export class UsersService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly alerts: SecurityAlertService,
   ) {}
 
   // ───────────── validation helpers ─────────────
@@ -225,6 +227,13 @@ export class UsersService {
         );
         return u;
       });
+      if (user.role !== 'CANDIDATE') {
+        await this.alerts.raise(
+          'admin_created',
+          { username: user.username, role: user.role, by: actor.auth.username },
+          { actorId: actor.auth.userId, ip: actor.ip, subject: user.id },
+        );
+      }
       return {
         user: toUserDto(user, actor.auth.role),
         ...(input.generatePassword ? { generatedPassword: plain } : {}),
@@ -340,6 +349,13 @@ export class UsersService {
       }
       // A change of role ends the person's sessions: the new rights apply to a fresh sign-in (and a fresh MFA check).
       if (data.role) await this.sessions.revokeAllForUser(id);
+      if (data.role && data.role !== 'CANDIDATE' && before.role !== data.role) {
+        await this.alerts.raise(
+          'role_elevated',
+          { username: user.username, from: before.role, to: data.role, by: actor.auth.username },
+          { actorId: actor.auth.userId, ip: actor.ip, subject: id },
+        );
+      }
       return toUserDto(user, actor.auth.role);
     } catch (e) {
       if (isUniqueViolation(e)) {

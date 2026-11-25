@@ -1,6 +1,7 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ErrorCodes, passwordProblem, type Role } from '@imat/shared';
 import { apiError } from '../common/http';
+import { ENV, Env } from '../config/env';
 import * as argon2 from 'argon2';
 import { randomInt } from 'node:crypto';
 
@@ -45,16 +46,40 @@ export class PasswordService {
   private dummyHash: Promise<string> | null = null;
   private readonly gate = new Gate(concurrency);
 
+  constructor(@Inject(ENV) private readonly cfg: Env) {}
+
+  private get pepper(): Buffer | undefined {
+    return this.cfg.PASSWORD_PEPPER ? Buffer.from(this.cfg.PASSWORD_PEPPER, 'utf8') : undefined;
+  }
+
   hash(password: string): Promise<string> {
-    return this.gate.run(() => argon2.hash(password, ARGON_OPTS));
+    const secret = this.pepper;
+    return this.gate.run(() =>
+      argon2.hash(password, secret ? { ...ARGON_OPTS, secret } : ARGON_OPTS),
+    );
+  }
+
+  /**
+   * Checks a password. With a pepper configured the peppered hash is tried first; a hash made before the pepper
+   * existed (seed data, old accounts) still verifies and is reported as `rehash` so the caller stores the new form.
+   */
+  async verifyDetailed(hash: string, password: string): Promise<{ ok: boolean; rehash: boolean }> {
+    const secret = this.pepper;
+    try {
+      if (secret && (await this.gate.run(() => argon2.verify(hash, password, { secret })))) {
+        return { ok: true, rehash: false };
+      }
+      if (await this.gate.run(() => argon2.verify(hash, password))) {
+        return { ok: true, rehash: !!secret };
+      }
+    } catch {
+      /* malformed hash */
+    }
+    return { ok: false, rehash: false };
   }
 
   async verify(hash: string, password: string): Promise<boolean> {
-    try {
-      return await this.gate.run(() => argon2.verify(hash, password));
-    } catch {
-      return false;
-    }
+    return (await this.verifyDetailed(hash, password)).ok;
   }
 
   /** Burns comparable time when the user does not exist (no username enumeration via timing). */

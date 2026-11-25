@@ -17,6 +17,7 @@ import { ResultsService } from '../results/results.service';
 import { apiError, AuthContext } from '../common/http';
 import { PdfService } from './pdf.service';
 import { AuditService } from '../audit/audit.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -50,6 +51,7 @@ export class ExportsService {
     private readonly results: ResultsService,
     private readonly pdf: PdfService,
     private readonly audit: AuditService,
+    private readonly alerts: SecurityAlertService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
@@ -125,6 +127,11 @@ export class ExportsService {
       entityId: jobId,
       ip,
     });
+    await this.alerts.raise(
+      'export_download',
+      { file: file.name, by: auth.username },
+      { actorId: auth.userId, ip, subject: jobId },
+    );
     return { data, name: file.name, mime: file.mime };
   }
 

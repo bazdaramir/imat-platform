@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { CryptoService } from '../common/crypto.service';
 import { RateLimitService } from '../common/rate-limit.service';
 import { apiError, AuthContext } from '../common/http';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
 import { generateTotpSecret, otpauthUrl, verifyTotp } from './totp';
@@ -35,6 +36,7 @@ export class MfaService {
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimitService,
+    private readonly alerts: SecurityAlertService,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
@@ -170,6 +172,7 @@ export class MfaService {
       entityId: user.id,
       ip,
     });
+    await this.alerts.raise('mfa_disabled', { username: user.username }, { actorId: user.id, ip });
   }
 
   /** New set of recovery codes (the old ones stop working). Needs the password and a current code. */
@@ -225,6 +228,11 @@ export class MfaService {
       entityId: userId,
       ip: actor.ip,
     });
+    await this.alerts.raise(
+      'mfa_reset',
+      { username: user.username, by: actor.auth.username },
+      { actorId: actor.auth.userId, ip: actor.ip, subject: userId },
+    );
   }
 
   /**

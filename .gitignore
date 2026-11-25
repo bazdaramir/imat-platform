@@ -19,3 +19,4 @@ apps/api/storage-test/
 apps/admin/public/mathlive/
 loadtest/out/
 backups/
+sbom/

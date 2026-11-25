@@ -2,6 +2,10 @@
 
 All notable changes. Versions are git tags.
 
+## Checklist audit follow-up
+
+- Security alerts (new admin, role raised, MFA reset, staff sign-in from a new address, lockout, export, payment burst, 5xx spike) to log, Audit Log and an optional webhook; password pepper; optional ClamAV scan of uploads (tested against real clamd with EICAR); Postgres slow-query/DDL logging; SBOM (CycloneDX) script and CI artifact; commit-signing helper. See docs/SECURITY-CHECKLIST-AUDIT-2026-11-26.md (92/100).
+
 ## Security audit: every finding closed
 
 - **Two-step sign-in (TOTP) for staff** (VULN-001): authenticator app, QR set-up in Settings or on a forced set-up page, 10 one-time recovery codes (hashed), each 30-second code works once (replay refused), encrypted secret (AES-GCM), wrong codes count towards the lockout and a right password cannot reset the counter, a Super Admin can reset a lost device. `MFA_ENFORCE` is required in production; a staff session without it can only reach the set-up routes. Tests: `apps/api/test/mfa.spec.ts`, `e2e/mfa.spec.ts`.
