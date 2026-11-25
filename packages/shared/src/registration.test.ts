@@ -44,7 +44,7 @@ describe('quote (EUR → IRR, rounded up to 1,000 Toman)', () => {
   });
 });
 
-describe('rate selection (stale rule)', () => {
+describe('rate selection (live first, last known rate as the fallback)', () => {
   const now = new Date('2026-11-16T12:00:00Z');
   const snap = (source: 'BONBAST' | 'MANUAL', hoursAgo: number, rate = 1): RateSnapshot => ({
     rate,
@@ -53,10 +53,11 @@ describe('rate selection (stale rule)', () => {
     fetchedAt: new Date(now.getTime() - hoursAgo * 3600_000),
   });
   const opts = { pinManual: false, maxAgeMs: 6 * 3600_000, now };
-  it('prefers a fresh automatic rate, falls back to manual when stale, null when nothing', () => {
+  it('uses the latest automatic rate however old it is; manual only when nothing automatic exists', () => {
     expect(chooseRate(snap('BONBAST', 1, 5), snap('MANUAL', 30, 9), opts)?.rate).toBe(5);
-    expect(chooseRate(snap('BONBAST', 7, 5), snap('MANUAL', 30, 9), opts)?.rate).toBe(9);
-    expect(chooseRate(snap('BONBAST', 7, 5), null, opts)).toBeNull();
+    expect(chooseRate(snap('BONBAST', 7, 5), snap('MANUAL', 30, 9), opts)?.rate).toBe(5); // feed down: last known
+    expect(chooseRate(snap('BONBAST', 700, 5), null, opts)?.rate).toBe(5);
+    expect(chooseRate(null, snap('MANUAL', 30, 9), opts)?.rate).toBe(9);
     expect(chooseRate(null, null, opts)).toBeNull();
   });
   it('a pinned manual rate wins over a fresh automatic one', () => {

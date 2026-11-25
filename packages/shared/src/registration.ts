@@ -80,10 +80,11 @@ export function chooseRate(
   latestManual: RateSnapshot | null,
   opts: { pinManual: boolean; maxAgeMs: number; now: Date },
 ): RateSnapshot | null {
+  // Policy: the LIVE rate always. If the feed is down, the last rate it gave us is kept (however old; the admin
+  // panel shows a warning when it is). A manual rate is used only when an admin forces it, or when no automatic
+  // rate has ever been received. `maxAgeMs` / `now` are kept for callers; they no longer discard a rate.
   if (opts.pinManual && latestManual) return latestManual;
-  if (latestAuto && opts.now.getTime() - latestAuto.fetchedAt.getTime() <= opts.maxAgeMs)
-    return latestAuto;
-  return latestManual;
+  return latestAuto ?? latestManual;
 }
 
 // ───────────── input schemas ─────────────

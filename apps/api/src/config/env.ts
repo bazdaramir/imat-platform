@@ -38,7 +38,7 @@ const envSchema = z.object({
   BONBAST_API_URL: z.string().default('https://bonbast.com/webservice/rates'),
   /** Bonbast quotes Toman; we store IRR. */
   BONBAST_UNIT: z.enum(['TOMAN', 'IRR']).default('TOMAN'),
-  RATE_REFRESH_MINUTES: int(15),
+  RATE_REFRESH_MINUTES: int(5),
   /** IR → INTL sync cycle (ms) and rows per batch. */
   SYNC_INTERVAL_MS: int(5000),
   SYNC_BATCH: int(200),

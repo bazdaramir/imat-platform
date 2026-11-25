@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpenCheck,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { Role } from '@imat/shared';
 import {
+  api,
   Badge,
   Button,
   cn,
@@ -87,6 +89,14 @@ export function AdminLayout() {
   const [open, setOpen] = useState(false);
   const role = me.data?.user.role;
   const items = NAV.filter((n) => role && n.roles.includes(role));
+  // payments waiting for the exam team (same query key as the dashboard card, so it is fetched once)
+  const waiting = useQuery({
+    queryKey: ['dashboard', 'payments'],
+    queryFn: () => api<{ total: number }>('/admin/payments?status=SUBMITTED&pageSize=1'),
+    enabled: role === 'SUPER_ADMIN',
+    refetchInterval: 30_000,
+  });
+  const pending = waiting.data?.total ?? 0;
 
   useEffect(() => setOpen(false), [loc.pathname]);
 
@@ -108,6 +118,15 @@ export function AdminLayout() {
         >
           <n.icon className="h-4 w-4 shrink-0" aria-hidden />
           <span className="flex-1">{t(n.label)}</span>
+          {n.to === '/registration' && pending > 0 ? (
+            <span
+              className="tabular rounded-full bg-warning px-2 py-0.5 text-xs font-semibold text-black"
+              data-testid="pending-payments-badge"
+              title={t('reg.admin.waitingTitle', { n: pending })}
+            >
+              {pending}
+            </span>
+          ) : null}
           {n.stage ? (
             <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
               S{n.stage}
