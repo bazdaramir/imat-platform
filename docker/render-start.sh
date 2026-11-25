@@ -16,4 +16,6 @@ fi
 echo "Applying migrations…"
 npx prisma migrate deploy
 node dist/seed.js
+# Real exams from the previous platform (data/exams); idempotent. Off unless asked.
+if [ "$IMPORT_EXAMS" = "true" ]; then node dist/import-exams.js; fi
 exec node --enable-source-maps dist/main.js

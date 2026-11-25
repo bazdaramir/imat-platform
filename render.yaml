@@ -45,6 +45,8 @@ services:
         value: ExamAbad-Admin-2026! # DEMO ONLY (private repo). Change it in the dashboard if you share the repo.
       - key: SEED_DEMO
         value: 'true'
+      - key: IMPORT_EXAMS
+        value: 'true' # the real mock exams in apps/api/data/exams
       - key: SHOWCASE
         value: 'true' # demo accounts + sample questions, exams, results, plans and a sample video
       - key: SEED_DEMO_PASSWORD

@@ -13,6 +13,7 @@
     "prisma:generate": "prisma generate",
     "seed": "node dist/seed.js",
     "retire-demo": "node dist/retire-demo.js",
+    "import-exams": "node dist/import-exams.js",
     "ops": "node dist/ops.js",
     "seed:dev": "tsc -p tsconfig.build.json && node dist/seed.js"
   },

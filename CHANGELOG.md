@@ -2,6 +2,11 @@
 
 All notable changes. Versions are git tags.
 
+## Real exams, answer-key guard, demo content removal
+
+- Eight IMAT mock exams from the previous platform (60 questions each, with formulas) are in `apps/api/data/exams` and load with `node dist/import-exams.js` (`IMPORT_EXAMS=true` on the demo deployments); see `docs/IMPORT-EXAMS.md`. The source has no answer key and no pictures: questions are drafts tagged `no-answer-key` / `missing-figure`, and **an exam with unkeyed questions cannot be published**. A `keys.json` file turns them into ready, keyed exams.
+- `retire-demo --content` retires the three showcase exams and the showcase questions along with the demo accounts.
+
 ## Launch pass: admin control, scrolling exam room, demo clean-up
 
 - Exam room: all questions on one scrolling page by default (switch to one-at-a-time, remembered); the navigator scrolls to a question; forward-only exams stay one at a time.

@@ -51,6 +51,8 @@ docker compose exec api node dist/retire-demo.js          # dry run: lists accou
 docker compose exec api node dist/retire-demo.js --yes    # soft-deletes them and ends their sessions
 ```
 
+With `--content` it also retires the three showcase exams and every question tagged `showcase` (dry run first; `--content --yes` applies it). The real exams come from `docs/IMPORT-EXAMS.md`: they stay drafts until their answer keys are added.
+
 It removes the demo staff and candidates and the `e2e.*` / `pw.*` accounts, keeps the owner account (`SEED_ADMIN_USERNAME`)
 and refuses to run if no other Super Admin would remain. Then review the demo **content** in the admin panel (sample questions,
 exams, plans, universities, the sample video): the command only lists the counts. Production must run with `SEED_DEMO=false`
