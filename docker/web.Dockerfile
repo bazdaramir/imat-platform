@@ -1,5 +1,5 @@
 # Builds both SPAs and serves them (plus the /api reverse proxy) with Nginx.
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 RUN npm i -g pnpm@9.15.0
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./

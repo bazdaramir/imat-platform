@@ -1,5 +1,5 @@
 # Dev image for `docker compose --profile apps up` (source dirs are bind-mounted for hot reload).
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN npm i -g pnpm@9.15.0
 WORKDIR /repo
