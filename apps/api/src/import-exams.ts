@@ -10,8 +10,8 @@ import { PrismaClient } from '@prisma/client';
  *
  *   node dist/import-exams.js
  *
- * The printed pages carry NO answer key. Until `data/exams/keys.json` has one for an exam (`{"mock-01": "BCDAE…"}`,
- * one letter per question), its questions are stored as DRAFT with the first option as a placeholder, tagged
+ * The printed pages carry NO answer key. Until there is one for an exam — a CSV file `mock-01.key.csv` with the
+ * columns `q,answer`, or an entry in `data/exams/keys.json` (`{"mock-01": "BCDAE…"}`) — its questions are stored as DRAFT with the first option as a placeholder, tagged
  * `no-answer-key`, and the exam cannot be published (exams.service refuses it). When a key appears for an exam that
  * is still a draft, the imported copy is replaced by a keyed one (questions READY). Exams that already exist are
  * skipped, so running it on every start is safe.
@@ -31,6 +31,31 @@ interface SourceExam {
   durationMinutes: number;
   sections: { key: string; title: string; from: number; to: number }[];
   questions: SourceQuestion[];
+}
+
+/**
+ * A key as CSV: one "question number, letter" pair per line (a `q,answer` header is optional). Every question
+ * must appear exactly once, so a skipped or repeated line cannot shift the answers.
+ */
+export function parseKeyCsv(text: string, questions: number, id: string): string {
+  const key: (string | undefined)[] = Array.from({ length: questions });
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (const [i, raw] of lines.entries()) {
+    const line = raw.trim();
+    if (!line || /^q\s*[,;]\s*answer$/i.test(line)) continue;
+    const m = /^"?(\d+)"?\s*[,;]\s*"?([A-Ga-g])"?$/.exec(line);
+    if (!m)
+      throw new Error(`${id}.key.csv line ${i + 1}: expected "number,letter", found "${line}".`);
+    const n = Number(m[1]);
+    if (n < 1 || n > questions)
+      throw new Error(`${id}.key.csv line ${i + 1}: there is no question ${n}.`);
+    if (key[n - 1]) throw new Error(`${id}.key.csv: question ${n} appears twice.`);
+    key[n - 1] = m[2]!.toUpperCase();
+  }
+  const missing = key.flatMap((v, i) => (v ? [] : [i + 1]));
+  if (missing.length)
+    throw new Error(`${id}.key.csv: no answer for question(s) ${missing.join(', ')}.`);
+  return key.join('');
 }
 
 type QuestionsApi = {
@@ -79,7 +104,11 @@ export async function importExams(
     for (const f of files) {
       const id = f.replace(/\.json$/, '');
       const src = JSON.parse(await fs.readFile(path.join(base, f), 'utf8')) as SourceExam;
-      const key = keys[id]?.toUpperCase().replace(/[^A-G]/g, '');
+      const csv = await fs.readFile(path.join(base, `${id}.key.csv`), 'utf8').catch(() => null);
+      const key =
+        csv === null
+          ? keys[id]?.toUpperCase().replace(/[^A-G]/g, '')
+          : parseKeyCsv(csv, src.questions.length, id);
       if (key && key.length !== src.questions.length)
         throw new Error(
           `${id}: the answer key has ${key.length} letters, the exam has ${src.questions.length} questions.`,

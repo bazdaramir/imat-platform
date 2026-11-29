@@ -2,6 +2,18 @@
 
 All notable changes. Versions are git tags.
 
+## CR-03: second client feedback round (25–29 November 2026)
+
+- **Telegram only:** "Get an account" and "Message us on Telegram" lead to @examabadsupport; sign-in help and "Forgot password" too; `/register` leads to pricing while sign-up is closed; no price, euro or Toman in public texts.
+- **Editable:** "How it works" steps, feature cards, section headings, an optional hero line, report card rules; preview of unsaved texts.
+- **Report card:** per-subject table (percentage, score out of 20, rank, tarāz, status, others' lowest/highest/average, IMAT points), answer-sheet grid, printable; the same for admins, with the time of each answer.
+- **Ranking:** filter by several university tags, rank inside the filter, sorting; Excel and PDF follow it.
+- **Candidates:** list of finished exams, problem reports with replies (new admin page), Telegram username, support line.
+- **Live correction** within 15 s, naming the questions; a removed option clears that answer. **Recalculate** runs in the background with progress.
+- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface.
+- "Forgot your password?" only tells the visitor whom to message on Telegram; online sign-up stays an admin switch, off by default, and while it is off the public API returns no plan prices.
+- Database migration `20261130090000_cr03`.
+
 ## Client feedback, November 2026
 
 Status per item (Persian, for the client): `docs/CLIENT-FEEDBACK-2026-11.md`.

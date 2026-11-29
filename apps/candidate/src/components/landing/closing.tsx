@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import { useRef, useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Eyebrow, Magnetic, Reveal, SplitHeading } from './motion-kit';
+import { externalLink } from './links';
 import { formatToman, type SiteContact, type SiteContent } from '@imat/shared';
 import { PotatoMascot } from '@imat/ui';
 import { ExamAbadLogo } from '@imat/ui';
@@ -44,9 +45,11 @@ export function Pricing({
             <p className="mb-0 mt-5 max-w-md text-fg/70">{content.body}</p>
           </Reveal>
           <Reveal delay={0.15}>
-            <p className="mb-0 mt-5 max-w-md font-medium text-fg" data-testid="pay-note">
-              {content.payNote}
-            </p>
+            {content.payNote ? (
+              <p className="mb-0 mt-5 max-w-md font-medium text-fg" data-testid="pay-note">
+                {content.payNote}
+              </p>
+            ) : null}
           </Reveal>
         </div>
 
@@ -145,16 +148,17 @@ export function Pricing({
 }
 
 /* ---------------- FAQ ---------------- */
-export function Faq({ items }: { items: SiteContent['faq']['items'] }) {
+export function Faq({ content }: { content: SiteContent['faq'] }) {
+  const { items } = content;
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="relative scroll-mt-24 px-5 py-28 md:px-10 md:py-36">
       <div className="mx-auto max-w-4xl">
         <Reveal>
-          <Eyebrow>FAQ</Eyebrow>
+          <Eyebrow>{content.eyebrow}</Eyebrow>
         </Reveal>
         <SplitHeading
-          text="Questions, answered."
+          text={content.title}
           className="text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-fg md:text-6xl"
         />
         <div className="mt-12 divide-y divide-fg/10 border-y border-fg/10">
@@ -235,6 +239,8 @@ export function FinalCta({
           <Magnetic className="mt-10">
             <a
               href={ctaHref}
+              {...externalLink(ctaHref)}
+              data-testid="final-cta"
               className="group inline-flex items-center gap-2 rounded-full py-2 pl-7 pr-2 text-lg font-medium text-accent-fg no-underline shadow-[0_20px_60px_-20px_rgba(217,146,26,0.7)]"
               style={{ background: 'var(--ea-gold-grad)' }}
             >

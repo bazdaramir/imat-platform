@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ExamAbadLogo } from '@imat/ui';
 import { ThemeToggle } from '@imat/ui';
+import { externalLink } from './links';
 
 export interface NavLink {
   label: string;
@@ -73,6 +74,7 @@ export function StickyNav({
             </a>
             <a
               href={ctaHref}
+              {...externalLink(ctaHref)}
               className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-accent-fg no-underline"
               style={{ background: 'var(--ea-gold-grad)' }}
             >

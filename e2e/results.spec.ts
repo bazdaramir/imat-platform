@@ -190,4 +190,66 @@ test.describe.serial('results, report card, review, archive and exports (Stage 5
     expect(one.bytes.subarray(0, 5).toString()).toBe('%PDF-');
     await ctx.close();
   });
+
+  test('CR-03: report table, answer sheet, a problem report answered, ranking and recalculate', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    await signIn(page, 'sara.ahmadi');
+    await page.goto(`${CANDIDATE_URL}/results/${examId}`);
+    // two subjects and the total row
+    await expect(page.getByTestId('report-table').getByTestId('report-row')).toHaveCount(2);
+    await expect(page.getByTestId('report-total')).toBeVisible();
+    await expect(page.getByTestId('answer-grid').getByTestId('grid-row')).toHaveCount(3);
+    await expect(page.getByTestId('answer-grid').locator('[data-correct]')).toHaveCount(3);
+    // the wrong choice is really painted red, not just marked
+    const wrongBox = page.getByTestId('grid-row').nth(1).locator('[data-chosen]');
+    const colour = await wrongBox.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const [r, g] = colour.match(/[0-9]+/g)!.map(Number);
+    expect(r!).toBeGreaterThan(g! * 2);
+    await page.getByTestId('show-correct').uncheck();
+    await expect(page.getByTestId('answer-grid').locator('[data-correct]')).toHaveCount(0);
+    await expect(page.getByTestId('answer-grid').locator('[data-chosen]')).toHaveCount(2);
+    await expect(page.getByTestId('support-line').first()).toContainText('@examabadsupport');
+
+    await page.goto(`${CANDIDATE_URL}/`);
+    const taken = page.getByTestId('taken-exam').filter({ hasText: title });
+    await expect(taken.getByTestId('open-report-card')).toBeVisible();
+    await expect(taken.getByTestId('open-answer-sheet')).toBeVisible();
+    await taken.getByTestId('report-problem').click();
+    await page.getByTestId('problem-question').fill('2');
+    await page.getByTestId('problem-message').fill('E2E: two options look the same.');
+    await page.getByTestId('problem-send').click();
+    await expect(page.getByTestId('my-reports')).toContainText('E2E: two options');
+
+    const ctx = await browser.newContext({ storageState: ADMIN_STATE });
+    const adminPage = await ctx.newPage();
+    await adminPage.goto(`${ADMIN_URL}/reports`);
+    const report = adminPage.getByTestId('admin-report').filter({ hasText: title });
+    await report.getByTestId('report-reply').fill('Checked: the key is right.');
+    await report.getByTestId('report-answer').click();
+    await expect(adminPage.getByText('Saved.').first()).toBeVisible();
+
+    await page.reload();
+    await page
+      .getByTestId('taken-exam')
+      .filter({ hasText: title })
+      .getByTestId('report-problem')
+      .click();
+    await expect(page.getByTestId('my-reports')).toContainText('Checked: the key is right.');
+
+    await adminPage.goto(`${ADMIN_URL}/exams/${examId}?tab=results`);
+    await adminPage.getByTestId('ranking-sort').selectOption('imat');
+    await expect(
+      adminPage.getByTestId('result-row').filter({ hasText: 'sara.ahmadi' }),
+    ).toBeVisible();
+    await adminPage.getByRole('button', { name: /^Recalculate/ }).click();
+    await adminPage
+      .getByRole('dialog')
+      .getByRole('button', { name: /Recalculate/ })
+      .click();
+    await expect(adminPage.getByText(/Recalculated/i).first()).toBeVisible({ timeout: 60_000 });
+    await ctx.close();
+  });
 });

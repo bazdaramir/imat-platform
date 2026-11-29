@@ -33,7 +33,13 @@ describe('site content edited from the admin panel', () => {
     expect(s.flags).toEqual(flags);
     const text = JSON.stringify(s.content);
     expect(text).not.toMatch(/€\s?30|Priced in euros/);
-    expect(s.content.pricing.payNote).toMatch(/euro or in Toman/i);
+    // CR-03: no price, euro or Toman anywhere in the public texts, in either language
+    expect(text + JSON.stringify(DEFAULT_SITE_CONTENT.fa)).not.toMatch(/€|toman|euro|تومان|یورو/i);
+    expect(s.content.pricing.contactCta).toBe('Message us on Telegram');
+    expect(s.content.hero.ctaLabel).toBe('Get an account');
+    expect(s.contact.telegramUrl).toBe('https://t.me/examabadsupport');
+    expect(s.content.howItWorks.steps[1].text).toMatch(/we create your account/);
+    expect(s.content.messages.loginHelp).toContain('@examabadsupport');
     expect(s.content.pricing.includes.join(' ')).toMatch(/video analysis/i);
     expect(JSON.stringify(s.content.faq)).toMatch(/outside Iran/);
     expect(JSON.stringify(s.content.faq)).not.toMatch(/Italy or Turkey|receipt/i);
@@ -75,12 +81,19 @@ describe('site content edited from the admin panel', () => {
     expect((await site()).contact.telegramUrl).toBe('https://t.me/exam_abad_admin');
   });
 
+  it('accepts a bare Telegram username and stores the link', async () => {
+    expect(
+      (await putSettings({ ...noContact, telegramUrl: '@examabadsupport' }, flags)).status,
+    ).toBe(200);
+    expect((await site()).contact.telegramUrl).toBe('https://t.me/examabadsupport');
+  });
+
   it('Persian is served only while the switch is on', async () => {
     expect((await site('fa')).lang).toBe('en');
     await putSettings(noContact, { persianUi: true, showPrices: false });
     const fa = await site('fa');
     expect(fa.lang).toBe('fa');
-    expect(fa.content.pricing.title).toContain('تومان');
+    expect(fa.content.hero.ctaLabel).toBe('دریافت حساب');
   });
 
   it('public sign-up is closed by default', async () => {
@@ -114,5 +127,19 @@ describe('university on the account', () => {
       body: { universityId: '00000000-0000-7000-8000-000000000000' },
     });
     expect(bad.status).toBe(400);
+  });
+});
+
+describe('public texts caching', () => {
+  it('sends an ETag and answers 304 while nothing changed', async () => {
+    const first = await call(ctx, 'GET', '/api/v1/public/site?lang=en');
+    const etag = String(first.headers.etag);
+    expect(etag).toMatch(/^".+"$/);
+    expect(first.headers['cache-control']).toBe('no-cache');
+    const again = await call(ctx, 'GET', '/api/v1/public/site?lang=en', {
+      headers: { 'if-none-match': etag },
+    });
+    expect(again.status).toBe(304);
+    expect(again.raw.length).toBe(0);
   });
 });

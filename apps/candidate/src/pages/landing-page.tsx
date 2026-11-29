@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { api, contactHref, LangSwitch, useDocumentTitle, useSite } from '@imat/ui';
@@ -49,7 +50,12 @@ export function LandingPage({
   const site = useSite();
   const text = site.content;
   const contactUrl = contactHref(site.contact);
-  // Sign-up is by contacting the admin unless the team opens online registration.
+  // an address such as /#pricing (the closed sign-up page lands there): the section exists only after render
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+  // Accounts are made by the team on Telegram unless online registration is opened.
   const open = reg.data?.open ?? false;
   const ctaHref = ctaOverride ?? (open ? '/register' : (contactUrl ?? '#pricing'));
   return (
@@ -68,6 +74,7 @@ export function LandingPage({
         <main>
           <ExamAbadHero
             title={text.hero.title}
+            description={text.hero.description}
             ctaLabel={text.hero.ctaLabel}
             navItems={LANDING_LINKS.slice(0, 4)}
             logoHref={logoHref}
@@ -77,18 +84,18 @@ export function LandingPage({
             island={heroIsland}
           />
           <Marquee items={text.marquee.items} />
-          <HowItWorks />
-          <ExamRoomDemo />
+          <HowItWorks content={text.howItWorks} />
+          <ExamRoomDemo content={text.examRoom} />
           <FormatStats />
-          <ReportCardDemo />
-          <Features />
+          <ReportCardDemo content={text.results} />
+          <Features content={text.features} />
           <Pricing
             content={text.pricing}
             contactUrl={contactUrl}
             showPrices={site.flags.showPrices}
             plans={reg.data?.plans}
           />
-          <Faq items={text.faq.items} />
+          <Faq content={text.faq} />
           <FinalCta content={text.finalCta} ctaHref={ctaHref} />
         </main>
         <Footer links={LANDING_LINKS} note={text.footer.note} contact={site.contact} />

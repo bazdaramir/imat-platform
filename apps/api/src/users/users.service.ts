@@ -59,15 +59,9 @@ export class UsersService {
     return username;
   }
 
-  validatePhone(raw: string | null | undefined, role: Role): string | null {
-    if (!raw || !raw.trim()) {
-      if (role === 'CANDIDATE') {
-        throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Phone number is required.', {
-          issues: [{ path: 'phone', message: 'Required' }],
-        });
-      }
-      return null;
-    }
+  validatePhone(raw: string | null | undefined, _role?: Role): string | null {
+    // Optional since CR-03: accounts are made from a Telegram chat, where there may be no phone number.
+    if (!raw || !raw.trim()) return null;
     const phone = normalizePhone(raw);
     if (!phone) {
       throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Invalid phone number.', {
@@ -129,6 +123,7 @@ export class UsersService {
         { firstName: { contains: term, mode: 'insensitive' } },
         { lastName: { contains: term, mode: 'insensitive' } },
         { username: { contains: term.toLowerCase() } },
+        { telegramUsername: { contains: term.replace(/^@/, ''), mode: 'insensitive' } },
       ];
       if (digits.length >= 3) {
         // "0912…" should match "+98912…".
@@ -219,6 +214,7 @@ export class UsersService {
             homeRegion: input.homeRegion,
             notes: input.notes ?? null,
             universityId: input.universityId ?? null,
+            telegramUsername: input.telegramUsername || null,
             mustChangePassword: input.mustChangePassword ?? defaultMustChange(input.role),
             tags: { create: [...new Set(input.tagIds)].map((tagId) => ({ tagId })) },
           },
@@ -307,6 +303,7 @@ export class UsersService {
       'lastName',
       'notes',
       'universityId',
+      'telegramUsername',
       'homeRegion',
       'mustChangePassword',
     ] as const) {

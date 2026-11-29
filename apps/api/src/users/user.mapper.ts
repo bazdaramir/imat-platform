@@ -50,6 +50,7 @@ export function toUserDto(u: UserWithTags, viewerRole: Role): UserDto {
     dto.email = u.email;
     dto.university = u.university?.name ?? u.universityOther ?? null;
     dto.universityId = u.universityId;
+    dto.telegramUsername = u.telegramUsername;
     dto.registrationSource = u.registrationSource;
     dto.nationalIdMasked =
       u.nationalIdEnc && decryptNationalId

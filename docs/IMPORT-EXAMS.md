@@ -25,7 +25,17 @@ It is idempotent: an exam that already exists is skipped.
 
 ## Adding the answer keys
 
-Create `apps/api/data/exams/keys.json` with one string per exam, one letter per question in order (A–E):
+Put one CSV file per exam next to the JSON, named `apps/api/data/exams/mock-01.key.csv`, with the columns
+`q,answer` (every question exactly once):
+
+```csv
+q,answer
+1,B
+2,C
+```
+
+The older form also still works: `apps/api/data/exams/keys.json` with one string per exam, one letter per question in
+order (A–E). When an exam has both, the CSV file wins:
 
 ```json
 { "mock-01": "BCADE…(60 letters)", "mock-02": "…" }

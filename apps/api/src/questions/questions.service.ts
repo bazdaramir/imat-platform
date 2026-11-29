@@ -267,7 +267,13 @@ export class QuestionsService {
         newVersion = cv.version + 1;
         const versionId = await this.insertVersion(tx, id, newVersion, c, actor.auth.userId);
         await tx.question.update({ where: { id }, data: { ...meta, currentVersionId: versionId } });
-        if (input.applyToExams) touched = await this.pointExamsAt(tx, id, versionId);
+        if (input.applyToExams)
+          touched = await this.pointExamsAt(
+            tx,
+            id,
+            versionId,
+            c.options.map((o) => o.id),
+          );
       } else {
         // Metadata is not versioned (topic, source, status, difficulty, tags).
         await tx.question.update({ where: { id }, data: meta });
@@ -298,7 +304,12 @@ export class QuestionsService {
    * are kept by the editor, so answers already given stay attached to the same option. Each exam's content revision
    * is bumped; the exam room and the caches pick it up from that number.
    */
-  private async pointExamsAt(tx: Tx, questionId: string, versionId: string): Promise<string[]> {
+  private async pointExamsAt(
+    tx: Tx,
+    questionId: string,
+    versionId: string,
+    optionIds: string[],
+  ): Promise<string[]> {
     const rows = await tx.examQuestion.findMany({
       where: {
         questionVersion: { questionId },
@@ -311,6 +322,14 @@ export class QuestionsService {
     await tx.examQuestion.updateMany({
       where: { id: { in: rows.map((x) => x.id) } },
       data: { questionVersionId: versionId },
+    });
+    // A chosen option that no longer exists is cleared: the candidate sees the question as unanswered again.
+    await tx.attemptAnswer.updateMany({
+      where: {
+        examQuestionId: { in: rows.map((x) => x.id) },
+        optionId: { not: null, notIn: optionIds },
+      },
+      data: { optionId: null, answeredAt: null },
     });
     const exams = [...new Set(rows.map((x) => x.examId))];
     await tx.exam.updateMany({

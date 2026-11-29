@@ -17,3 +17,8 @@
     animation: none;
   }
 }
+
+/* a pause while pointing at it, so a subject can be read */
+.ea-marquee:hover .ea-marquee-track {
+  animation-play-state: paused;
+}

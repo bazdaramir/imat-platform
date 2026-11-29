@@ -6,6 +6,8 @@ export * from './auth';
 export * from './mfa';
 export * from './site';
 export * from './components/LangSwitch';
+export * from './components/ReportTable';
+export * from './components/AnswerGrid';
 export * from './TypographyCheck';
 export * from './components/primitives';
 export * from './components/Modal';

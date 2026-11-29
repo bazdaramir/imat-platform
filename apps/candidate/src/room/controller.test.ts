@@ -383,4 +383,35 @@ describe('a corrected question', () => {
     expect(c.answerOf('q1')?.optionId).toBe('o2');
     c.dispose();
   });
+
+  it('names the changed questions and clears an answer whose option was removed', async () => {
+    let rev = 0;
+    const content = () => {
+      const dto = startDto({ contentRev: rev });
+      if (rev) dto.exam!.sections[0]!.questions[1]!.options.splice(1, 1); // p2 is gone
+      return dto;
+    };
+    const api: RoomApi = {
+      start: async () => content(),
+      state: async () => ({ ...content(), answers: [] }),
+      save: async (_a: string, q: string, body: Parameters<RoomApi['save']>[2]) => ({
+        applied: true,
+        answer: { examQuestionId: q, ...body },
+        serverNow: iso(Date.now()),
+      }),
+      submit: vi.fn(),
+    } as unknown as RoomApi;
+    const c = new RoomController(api, new MemoryStore(), TIMERS);
+    await c.load('ex-1');
+    c.setAnswer('q1', { optionId: 'o2' });
+    c.setAnswer('q2', { optionId: 'p2' });
+    await c.flush();
+    rev = 1;
+    await c.heartbeat();
+    expect(c.getSnapshot().updatedNumbers).toEqual([2]);
+    expect(c.getSnapshot().clearedNumbers).toEqual([2]);
+    expect(c.answerOf('q1')?.optionId).toBe('o2');
+    expect(c.answerOf('q2')?.optionId).toBeNull();
+    c.dispose();
+  });
 });

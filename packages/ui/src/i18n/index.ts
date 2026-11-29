@@ -27,6 +27,8 @@ export function initLocale(): SiteLang {
   return locale;
 }
 
+export const isPersian = () => locale === 'fa';
+
 /** Remembers the choice and reloads, so every screen is rebuilt in the new language and direction. */
 export function switchLocale(next: SiteLang): void {
   try {

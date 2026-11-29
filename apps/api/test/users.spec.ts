@@ -65,9 +65,20 @@ describe('user management', () => {
     expect(bad.status).toBe(400);
     const noPhone = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
-      body: newCandidate({ phone: '' }),
+      body: newCandidate({ phone: '', username: 'no.phone' }),
     });
-    expect(noPhone.status).toBe(400);
+    // optional since CR-03: accounts are created from a Telegram chat
+    expect(noPhone.status).toBe(201);
+    const badTelegram = await call(ctx, 'POST', '/api/v1/admin/users', {
+      cookie: admin,
+      body: newCandidate({ username: 'tg.bad', telegramUsername: 'no spaces!' }),
+    });
+    expect(badTelegram.status).toBe(400);
+    const tg = await call(ctx, 'POST', '/api/v1/admin/users', {
+      cookie: admin,
+      body: newCandidate({ username: 'tg.ok', telegramUsername: 'https://t.me/Mani_R99' }),
+    });
+    expect(tg.body.user.telegramUsername).toBe('Mani_R99');
     const badUser = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
       body: newCandidate({ username: 'a b' }),

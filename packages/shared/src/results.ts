@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ReportRow } from './report';
 import './zod-config';
 
 /** Results, report cards, archive, review and exports (Stage 5). */
@@ -46,6 +47,9 @@ export interface RankDto {
 export interface ReportCardDto {
   examId: string;
   title: string;
+  candidateName: string;
+  /** When this candidate started the exam. */
+  startedAt: string;
   submittedAt: string;
   totalScore: number;
   /** +1.5 / −0.4 / 0 from the counts, whatever the exam mode is. */
@@ -71,6 +75,12 @@ export interface ReportCardDto {
   average: number | null;
   highest: number | null;
   participants: number;
+  /** CR-03 §6.2: one row per subject and a Total row. Rank and tarāz are null while they are not final. */
+  table: ReportTableRowDto[];
+  /** 90 for 60 questions. */
+  imatMax: number;
+  /** True while the exam window is still open: the comparison with others can still change. */
+  figuresProvisional: boolean;
   /** Best and worst of all participants (like the report card of the previous platform). */
   extremes: {
     highestScore: number | null;
@@ -141,10 +151,34 @@ export interface ReviewDto {
   media: { attempt: string; expires: number; signature: string };
 }
 
+export type ReportTableRowDto = Omit<ReportRow, 'rank' | 'standing'> & {
+  rank: number | null;
+  standing: number | null;
+};
+
+/** The answer-sheet grid: what was chosen, and (only when allowed) what was right. Options are A, B, C… */
+export interface AnswerGridDto {
+  examId: string;
+  title: string;
+  /** False while the answer key is not released: `correct` and `status` are then null. */
+  keyAvailable: boolean;
+  questions: {
+    number: number;
+    section: string;
+    options: number;
+    chosen: number | null;
+    correct: number | null;
+    status: 'correct' | 'wrong' | 'blank' | null;
+    answeredAt: string | null;
+  }[];
+}
+
 // ───────────── admin ─────────────
 
 /** A candidate's full answer sheet as the Super Admin sees it. */
-export type AdminAnswerSheetDto = Pick<ReviewDto, 'examId' | 'title' | 'questions'>;
+export type AdminAnswerSheetDto = Pick<ReviewDto, 'examId' | 'title'> & {
+  questions: (ReviewQuestionDto & { answeredAt: string | null })[];
+};
 
 export interface AdminResultRowDto {
   attemptId: string;
@@ -156,8 +190,13 @@ export interface AdminResultRowDto {
   homeRegion: string;
   universityId: string | null;
   university: string | null;
-  /** Position among the filtered group (university filter on). */
+  /** Position among the filtered candidates (tag filter on). */
   groupRank: number | null;
+  tags: { id: string; name: string }[];
+  /** Total percentage and tarāz by the report-card rules; per subject by subject id. */
+  percent: number | null;
+  standing: number | null;
+  subjectPercents: Record<string, number>;
   submittedAt: string | null;
   submitReason: string | null;
   score: number | null;
@@ -188,18 +227,28 @@ export interface AdminResultsDto {
     lowest: number | null;
   };
   items: AdminResultRowDto[];
-  /** Universities that have participants in this exam (for the filter). */
-  universities: { id: string; name: string; participants: number }[];
+  /** Tags carried by participants of this exam (for the filter). */
+  tags: { id: string; name: string; participants: number }[];
   total: number;
   page: number;
   pageSize: number;
 }
 
+export const RANKING_SORTS = ['score', 'imat', 'percent', 'name'] as const;
+export type RankingSort = (typeof RANKING_SORTS)[number];
+
+const tagIdList = z
+  .union([z.string(), z.array(z.string())])
+  .transform((v) => (Array.isArray(v) ? v : v.split(',')).filter(Boolean))
+  .pipe(z.array(z.string().uuid()).max(50));
+
 export const adminResultsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
   q: z.string().trim().max(100).optional(),
-  universityId: z.string().uuid().optional(),
+  /** Only candidates with at least one of these tags (comma-separated ids). */
+  tagIds: tagIdList.optional(),
+  sort: z.enum(RANKING_SORTS).default('score'),
 });
 export type AdminResultsQuery = z.infer<typeof adminResultsQuerySchema>;
 
@@ -216,8 +265,9 @@ export const exportCreateSchema = z.object({
   withAnswers: z.boolean().default(false),
   /** REPORTCARD_PDF: one candidate; omitted = every candidate in one file. */
   attemptId: z.string().uuid().optional(),
-  /** RESULTS_XLSX and RANKING_PDF: only the candidates of this university. */
-  universityId: z.string().uuid().optional(),
+  /** RESULTS_XLSX and RANKING_PDF: the same tag filter and order as on screen. */
+  tagIds: z.array(z.string().uuid()).max(50).optional(),
+  sort: z.enum(RANKING_SORTS).optional(),
 });
 export type ExportCreateInput = z.infer<typeof exportCreateSchema>;
 
@@ -229,4 +279,14 @@ export interface ExportJobDto {
   bytes: number | null;
   error: string | null;
   createdAt: string;
+}
+
+export interface RecalculationDto {
+  state: 'IDLE' | 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
+  done: number;
+  total: number;
+  /** How many attempts got a different score. */
+  changed: number | null;
+  republished: boolean | null;
+  finishedAt: string | null;
 }

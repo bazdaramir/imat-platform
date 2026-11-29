@@ -94,12 +94,16 @@ export class RegistrationService {
           : plans.length === 0
             ? 'NO_PLANS'
             : null;
+    // While sign-up is closed the plans (and their prices) stay private, unless the team chose to show prices.
+    const site = await this.prisma.setting.findUnique({ where: { key: 'site.settings' } });
+    const showPrices =
+      (site?.value as { flags?: { showPrices?: boolean } } | null)?.flags?.showPrices === true;
     return {
       open: reason === null,
       reason,
       cardAvailable: rate !== null,
       peerUrl: this.cfg.REGION !== 'IR' ? this.cfg.PEER_PUBLIC_URL || null : null,
-      plans: plans.map((p) => ({
+      plans: (reason === null || showPrices ? plans : []).map((p) => ({
         id: p.id,
         title: p.title,
         description: p.description,

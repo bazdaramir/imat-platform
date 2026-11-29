@@ -77,6 +77,15 @@ function AvailBadge({ state }: { state: Avail }) {
   return null;
 }
 
+function ToPricing() {
+  useEffect(() => window.location.replace('/#pricing'), []);
+  return (
+    <Shell>
+      <Spinner />
+    </Shell>
+  );
+}
+
 export function RegisterPage() {
   useDocumentTitle(t('reg.title'), t('app.candidateDocTitle'));
   const navigate = useNavigate();
@@ -168,6 +177,8 @@ export function RegisterPage() {
       </Shell>
     );
   const d = info.data;
+  // CR-03: while sign-up is closed this address leads to the pricing section (accounts are made on Telegram)
+  if (d && !d.open && d.reason !== 'OTHER_REGION') return <ToPricing />;
   if (!d || !d.open) {
     return (
       <Shell>

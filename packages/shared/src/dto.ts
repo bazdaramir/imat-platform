@@ -26,6 +26,7 @@ export interface UserDto {
   email?: string | null;
   university?: string | null;
   universityId?: string | null;
+  telegramUsername?: string | null;
   registrationSource?: 'ADMIN' | 'SELF';
   tags: TagDto[];
   createdAt: string;
@@ -69,6 +70,8 @@ export interface ImportPreviewRow {
   phone: string;
   username: string;
   hasPassword: boolean;
+  /** Telegram username without @ (empty = none). */
+  telegram: string;
   tags: string[];
   homeRegion: Region;
   errors: ImportRowError[];

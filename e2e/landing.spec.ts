@@ -9,6 +9,8 @@ import {
   NON_LATIN_DIGITS,
 } from './env';
 
+const TELEGRAM = 'https://t.me/examabadsupport';
+
 async function signIn(page: Page, user: string, audience: 'candidate' | 'admin') {
   await page.goto(`${CANDIDATE_URL}/login`);
   await page.getByTestId(`audience-${audience}`).click();
@@ -25,11 +27,12 @@ test.describe('landing page (CR-02) and sign-in', () => {
     await expect(page.getByTestId('landing')).toBeVisible();
     await expect(page).toHaveTitle(/Exam Abad — IMAT mock exams online/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Exam Abad');
-    // Online sign-up is closed: the button leads to the admin (or to the pricing section until a link is set).
-    await expect(page.getByRole('link', { name: /Join the mocks/ }).first()).toHaveAttribute(
-      'href',
-      /^(#pricing|https:\/\/t\.me\/.+|mailto:.+)$/,
-    );
+    // Online sign-up is closed (CR-03): "Get an account" opens the team's Telegram in a new tab.
+    const cta = page.getByTestId('hero-cta');
+    await expect(cta).toHaveText('Get an account');
+    await expect(cta).toHaveAttribute('href', TELEGRAM);
+    await expect(cta).toHaveAttribute('target', '_blank');
+    await expect(page.getByTestId('final-cta')).toHaveAttribute('href', TELEGRAM);
     await expect(page.getByRole('link', { name: 'Log in' }).first()).toHaveAttribute(
       'href',
       '/login',
@@ -64,7 +67,7 @@ test.describe('landing page (CR-02) and sign-in', () => {
       await page.evaluate(() => window.scrollTo(0, 1400));
       const bar = page.getByRole('navigation', { name: 'Sticky' });
       await expect(bar).toBeVisible();
-      const register = bar.getByRole('link', { name: /Join the mocks/ });
+      const register = bar.getByRole('link', { name: /Get an account/ });
       await expect(register).toBeVisible();
       await expect(async () => {
         const box = (await register.boundingBox())!;
@@ -75,18 +78,45 @@ test.describe('landing page (CR-02) and sign-in', () => {
     }
   });
 
-  test('pricing shows no fixed price: prices vary, pay in euro or Toman, video analysis included', async ({
+  test('pricing shows no price: message on Telegram, video analysis of each mock', async ({
     page,
   }) => {
     await page.goto(`${CANDIDATE_URL}/`);
     const pricing = page.locator('#pricing');
     await pricing.scrollIntoViewIfNeeded();
     await expect(page.getByTestId('price-varies')).toBeVisible();
-    await expect(page.getByTestId('pay-note')).toContainText('euro or in Toman');
-    await expect(pricing).toContainText('Video analysis');
-    await expect(pricing).not.toContainText('€');
+    await expect(page.getByTestId('pricing-contact')).toHaveText('Message us on Telegram');
+    await expect(page.getByTestId('pricing-contact')).toHaveAttribute('href', TELEGRAM);
+    await expect(pricing).toContainText('Video analysis of each mock');
+    await expect(page.locator('#how')).toContainText('we create your account');
     await expect(page.locator('#faq')).toContainText('I live outside Iran');
     await expect(page.locator('#features')).not.toContainText('Persian digits');
+  });
+
+  test('no price, euro or Toman anywhere public; /register leads to pricing (CR-03)', async ({
+    page,
+  }) => {
+    for (const path of ['/', '/login', '/terms', '/privacy']) {
+      await page.goto(CANDIDATE_URL + path);
+      await expect(page.locator(path === '/' ? '#faq' : 'h1, h2').first()).toBeAttached();
+      expect(await page.locator('body').textContent()).not.toMatch(/€|toman|تومان/i);
+    }
+    await page.goto(`${CANDIDATE_URL}/register`);
+    await expect(page).toHaveURL(`${CANDIDATE_URL}/#pricing`);
+    await expect(page.locator('#pricing')).toBeInViewport();
+
+    await page.goto(`${CANDIDATE_URL}/login`);
+    await expect(page.getByTestId('login-help')).toContainText('@examabadsupport');
+    // no self-service reset and no sign-up: "Forgot password" only says whom to message
+    await expect(page.getByTestId('create-account')).toHaveCount(0);
+    await expect(page.getByTestId('forgot-help')).toHaveCount(0);
+    await page.getByTestId('forgot-password').click();
+    const help = page.getByTestId('forgot-help');
+    await expect(help).toContainText('Message us on Telegram');
+    await expect(help.getByRole('link', { name: '@examabadsupport' })).toHaveAttribute(
+      'href',
+      TELEGRAM,
+    );
   });
 
   test('candidate signs in from /login and lands on My Exams; "/" then shows My Exams', async ({

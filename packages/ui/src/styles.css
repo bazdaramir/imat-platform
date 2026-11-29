@@ -142,3 +142,11 @@ img.ProseMirror-separator {
 .ProseMirror-focused .ProseMirror-gapcursor {
   display: block;
 }
+
+/* Persian interface: Vazirmatn for the site's own words; English content (exam questions) keeps Inter. */
+html:lang(fa) body {
+  font-family: 'Vazirmatn Variable', 'Inter Variable', system-ui, sans-serif;
+}
+html:lang(fa) [lang='en'] {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+}

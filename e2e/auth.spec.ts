@@ -152,7 +152,7 @@ test.describe('super admin', () => {
     await page.goto(`${ADMIN_URL}/users/new`);
     await page.getByLabel('First name').fill('Playwright');
     await page.getByLabel('Last name').fill('Tester');
-    await page.getByLabel('Username').fill(`pw.${Date.now().toString(36)}`);
+    await page.getByLabel('Username', { exact: true }).fill(`pw.${Date.now().toString(36)}`);
     await page.getByLabel('Phone').fill('۰۹۱۲ ۱۲۳ ۴۵۶۷');
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByTestId('secret-value')).toHaveText(/^[A-Za-z0-9]{10}$/);

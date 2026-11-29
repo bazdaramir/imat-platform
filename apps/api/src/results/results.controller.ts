@@ -22,6 +22,7 @@ import { clientIp, type AppRequest, type AuthContext } from '../common/http';
 import { zod } from '../common/zod.pipe';
 import { ExportsService } from '../exports/exports.service';
 import { ResultsService } from './results.service';
+import { RecalculateService } from './recalculate.service';
 
 /** Results table, release, and exports — Super Admin only (A8: admin only; designers never see candidate data). */
 @Controller('admin')
@@ -30,6 +31,7 @@ export class ResultsAdminController {
   constructor(
     private readonly results: ResultsService,
     private readonly exports: ExportsService,
+    private readonly recalc: RecalculateService,
   ) {}
 
   @Get('exams/:id/results')
@@ -64,18 +66,24 @@ export class ResultsAdminController {
     return this.results.adminUserAnswers(id, examId);
   }
 
-  /** Manual release, or recompute ranking and statistics. */
   /** After correcting an answer key: score, percentage, percentile and rank for the whole exam again. */
   @Post('exams/:id/recalculate')
-  @HttpCode(200)
+  @HttpCode(202)
   recalculate(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentAuth() auth: AuthContext,
     @Req() req: AppRequest,
   ) {
-    return this.results.recalculate(id, { userId: auth.userId, ip: clientIp(req) });
+    return this.recalc.start({ examId: id, userId: auth.userId, ip: clientIp(req) });
   }
 
+  /** Progress of the running (or last) recalculation. */
+  @Get('exams/:id/recalculate')
+  recalculation(@Param('id', ParseUUIDPipe) id: string) {
+    return this.recalc.status(id);
+  }
+
+  /** Manual release, or recompute ranking and statistics. */
   @Post('exams/:id/results/publish')
   @HttpCode(200)
   async publish(
@@ -84,7 +92,7 @@ export class ResultsAdminController {
   ) {
     // force = "treat the ranking as final now" (WAIT_FOR_ALL_REGIONS, §7)
     await this.results.adminPublish(id, body?.force === true);
-    return this.results.adminResults(id, { page: 1, pageSize: 50 });
+    return this.results.adminResults(id, { page: 1, pageSize: 50, sort: 'score' });
   }
 
   @Post('exams/:id/exports')

@@ -6,6 +6,12 @@ import {
   rankScores,
   releaseState,
   scoreAttempt,
+  buildCohort,
+  rankAmong,
+  type Cohort,
+  type ResultsRules,
+  type AnswerGridDto,
+  type ReportTableRowDto,
   imatScore,
   type AdminResultsDto,
   type AdminResultsQuery,
@@ -23,6 +29,7 @@ import {
 } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { ResultsRulesService } from './rules.service';
 import { RedisConnections } from '../redis/redis.module';
 import { apiError } from '../common/http';
 import { AttemptsService } from '../attempts/attempts.service';
@@ -66,6 +73,8 @@ const toRelease = (e: Prisma.ExamGetPayload<{ select: typeof RELEASE_SELECT }>):
     e.windowEnd,
   ),
 });
+/** How long one process reuses the figures of an exam. */
+const COHORT_TTL_MS = 10_000;
 const toNum = (d: Prisma.Decimal | number | null | undefined): number => Number(d ?? 0);
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 
@@ -81,6 +90,7 @@ export class ResultsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly rules: ResultsRulesService,
     private readonly redis: RedisConnections,
     private readonly attempts: AttemptsService,
     private readonly syncState: SyncStateService,
@@ -249,7 +259,7 @@ export class ResultsService {
   }
 
   /** Scores every submitted, not yet scored attempt of an exam. Returns how many it scored. */
-  async scoreExam(examId: string): Promise<number> {
+  async scoreExam(examId: string, onChunk?: (done: number) => Promise<void>): Promise<number> {
     const keys = await this.examKeys(examId);
     let done = 0;
     for (;;) {
@@ -264,6 +274,7 @@ export class ResultsService {
         batch.map((b) => ({ attemptId: b.id, score: this.computeFor(keys, b.answers) })),
       );
       done += batch.length;
+      await onChunk?.(done);
     }
     return done;
   }
@@ -367,6 +378,7 @@ export class ResultsService {
   async recalculate(
     examId: string,
     actor: { userId: string; ip: string },
+    onProgress?: (done: number, total: number) => Promise<void>,
   ): Promise<{ attempts: number; changed: number; republished: boolean }> {
     const exam = await this.prisma.exam.findFirst({
       where: { id: examId, deletedAt: null },
@@ -383,7 +395,11 @@ export class ResultsService {
       where: { examId, submittedAt: { not: null } },
       data: { score: null },
     });
-    const attempts = await this.scoreExam(examId);
+    await onProgress?.(0, before.length);
+    const attempts = await this.scoreExam(examId, (done) =>
+      onProgress ? onProgress(done, before.length) : Promise.resolve(),
+    );
+    await this.dropCohort(examId);
     const after = new Map(
       (
         await this.prisma.attempt.findMany({
@@ -412,6 +428,14 @@ export class ResultsService {
       ip: actor.ip,
     });
     return { attempts, changed, republished };
+  }
+
+  async assertExam(examId: string): Promise<void> {
+    const e = await this.prisma.exam.findFirst({
+      where: { id: examId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!e) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Exam not found.');
   }
 
   /** The last moment anyone (in any region) may still be taking the exam. */
@@ -623,6 +647,52 @@ export class ResultsService {
     return [...groups.values()];
   }
 
+  /**
+   * The figures of everybody who finished this exam, by the report-card rules. Kept for a few seconds per process (a
+   * result day means many report cards of the same exam); a recalculation or a rule change gives a new key.
+   */
+  private readonly cohorts = new Map<string, { at: number; key: string; cohort: Cohort }>();
+
+  private async cohort(keys: ExamKeys, rules?: ResultsRules): Promise<Cohort> {
+    const r = rules ?? (await this.rules.get());
+    const version = (await this.redis.main.get(`cohortv:${keys.id}`)) ?? '0';
+    const questions = new Map<string, number>();
+    for (const q of keys.questions)
+      questions.set(q.sectionId, (questions.get(q.sectionId) ?? 0) + 1);
+    const subjects = keys.sections.map((s) => ({
+      id: s.id,
+      title: s.title,
+      weight: s.weight,
+      questions: questions.get(s.id) ?? 0,
+    }));
+    const count = await this.prisma.attempt.count({
+      where: { examId: keys.id, submittedAt: { not: null }, score: { not: null } },
+    });
+    const key = JSON.stringify([version, count, r, subjects]);
+    const hit = this.cohorts.get(keys.id);
+    if (hit && hit.key === key && Date.now() - hit.at < COHORT_TTL_MS) return hit.cohort;
+    const rows = await this.prisma.attempt.findMany({
+      where: { examId: keys.id, submittedAt: { not: null }, score: { not: null } },
+      select: {
+        id: true,
+        sectionResults: { select: { sectionId: true, correct: true, wrong: true, blank: true } },
+      },
+    });
+    const cohort = buildCohort(
+      rows.map((a) => ({ attemptId: a.id, sections: a.sectionResults })),
+      subjects,
+      r,
+    );
+    this.cohorts.set(keys.id, { at: Date.now(), key, cohort });
+    return cohort;
+  }
+
+  /** Scores changed (recalculation): every process must rebuild its figures. */
+  private async dropCohort(examId: string): Promise<void> {
+    this.cohorts.delete(examId);
+    await this.redis.main.incr(`cohortv:${examId}`);
+  }
+
   private async buildReportCard(
     attemptId: string,
     keys: ExamKeys,
@@ -637,6 +707,8 @@ export class ResultsService {
       where: { id: attemptId },
       select: {
         submittedAt: true,
+        startedAt: true,
+        user: { select: { firstName: true, lastName: true } },
         score: true,
         correct: true,
         wrong: true,
@@ -675,9 +747,21 @@ export class ResultsService {
     // WAIT_FOR_ALL_REGIONS: no rank until every region's attempts are merged (§7).
     const hidden = rk0?.status === 'PROVISIONAL' && keys.rankingPolicy === 'WAIT_FOR_ALL_REGIONS';
     const rk = hidden ? undefined : rk0;
+    const cohort = await this.cohort(keys);
+    const ranksShown = !hidden;
+    const table: ReportTableRowDto[] = (cohort.table(attemptId) ?? []).map((row) => ({
+      ...row,
+      rank: ranksShown ? row.rank : null,
+      standing: ranksShown ? row.standing : null,
+    }));
     return {
+      table,
+      imatMax: Math.round(keys.questions.length * 1.5 * 100) / 100,
+      figuresProvisional: keys.release.windowEnd > now,
       examId: keys.id,
       title: keys.title,
+      candidateName: `${a.user.firstName} ${a.user.lastName}`,
+      startedAt: a.startedAt.toISOString(),
       submittedAt: a.submittedAt!.toISOString(),
       totalScore: toNum(a.score),
       imatScore: imatScore(a.correct ?? 0, a.wrong ?? 0),
@@ -883,7 +967,7 @@ export class ResultsService {
         RESULTS_ERROR_CODES.KEY_NOT_RELEASED,
         'The answer key is not available.',
       );
-    const questions = await this.answerSheet(examId, a.id);
+    const questions = (await this.answerSheet(examId, a.id)).map(({ answeredAt: _t, ...q }) => q);
     const exp = Math.floor(now.getTime() / 1000) + 2 * 3600;
     return {
       examId,
@@ -894,7 +978,10 @@ export class ResultsService {
   }
 
   /** Every question of the exam with what this attempt chose and what was right, in exam order. */
-  private async answerSheet(examId: string, attemptId: string): Promise<ReviewDto['questions']> {
+  private async answerSheet(
+    examId: string,
+    attemptId: string,
+  ): Promise<AdminAnswerSheetDto['questions']> {
     const rows = await this.prisma.examQuestion.findMany({
       where: { examId },
       orderBy: [{ section: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { id: 'asc' }],
@@ -904,13 +991,14 @@ export class ResultsService {
         questionVersion: {
           select: { stem: true, options: true, correctOptionId: true, explanation: true },
         },
-        answers: { where: { attemptId }, select: { optionId: true } },
+        answers: { where: { attemptId }, select: { optionId: true, answeredAt: true } },
       },
     });
     return rows.map((r, i) => {
       const chosen = r.answers[0]?.optionId ?? null;
       const correct = r.questionVersion.correctOptionId;
       return {
+        answeredAt: iso(r.answers[0]?.answeredAt),
         number: i + 1,
         section: r.section.title,
         stem: r.questionVersion.stem,
@@ -926,6 +1014,51 @@ export class ResultsService {
               : ('wrong' as const),
       };
     });
+  }
+
+  private async gridOf(
+    examId: string,
+    attemptId: string,
+    title: string,
+    keyAvailable: boolean,
+  ): Promise<AnswerGridDto> {
+    const rows = await this.answerSheet(examId, attemptId);
+    return {
+      examId,
+      title,
+      keyAvailable,
+      questions: rows.map((q) => {
+        const index = (id: string | null) => {
+          const i = q.options.findIndex((o) => o.id === id);
+          return i < 0 ? null : i;
+        };
+        return {
+          number: q.number,
+          section: q.section,
+          options: q.options.length,
+          chosen: index(q.chosenOptionId),
+          // nothing that gives the key away leaves the server before the key is released
+          correct: keyAvailable ? index(q.correctOptionId) : null,
+          status: keyAvailable ? q.status : null,
+          answeredAt: q.answeredAt,
+        };
+      }),
+    };
+  }
+
+  /** The candidate's answer-sheet grid: from the moment results are out; correct answers once the key is. */
+  async answerGrid(userId: string, examId: string, now = new Date()): Promise<AnswerGridDto> {
+    const a = await this.myAttempt(userId, examId);
+    const keys = await this.examKeys(examId);
+    const state = this.gate(keys, a.submittedAt, now);
+    if (!state.results)
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        RESULTS_ERROR_CODES.NOT_RELEASED,
+        'Results are not released yet.',
+        { releaseAt: iso(keys.release.resultsReleaseAt) },
+      );
+    return this.gridOf(examId, a.id, keys.title, state.answerKey);
   }
 
   /**
@@ -988,60 +1121,68 @@ export class ResultsService {
     if (!exam) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Exam not found.');
     await this.attempts.sweepExpired();
     await this.scoreExam(examId);
-    const participants = await this.prisma.attempt.findMany({
-      where: { examId, user: { universityId: { not: null } } },
-      select: { user: { select: { university: { select: { id: true, name: true } } } } },
-    });
-    const uni = new Map<string, { id: string; name: string; participants: number }>();
-    for (const p of participants) {
-      const u = p.user.university;
-      if (!u) continue;
-      const cur = uni.get(u.id) ?? { id: u.id, name: u.name, participants: 0 };
-      cur.participants += 1;
-      uni.set(u.id, cur);
-    }
-    // Position inside the chosen university (the overall rank stays as it is).
-    const groupRanks = new Map<string, number>();
-    if (q.universityId) {
-      const group = await this.prisma.attempt.findMany({
-        where: {
-          examId,
-          submittedAt: { not: null },
-          score: { not: null },
-          user: { universityId: q.universityId },
+    const keys = await this.examKeys(examId);
+    const cohort = await this.cohort(keys);
+    const everybody = await this.prisma.attempt.findMany({
+      where: { examId },
+      select: {
+        id: true,
+        score: true,
+        startedAt: true,
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            username: true,
+            tags: { select: { tag: { select: { id: true, name: true } } } },
+          },
         },
-        select: { id: true, score: true },
-      });
-      for (const g of rankScores(group.map((x) => ({ id: x.id, score: toNum(x.score) }))))
-        groupRanks.set(g.id, g.rank);
-    }
-    const where: Prisma.AttemptWhereInput = {
-      examId,
-      ...(q.universityId ? { user: { universityId: q.universityId } } : {}),
-      ...(q.q
-        ? {
-            user: {
-              ...(q.universityId ? { universityId: q.universityId } : {}),
-              OR: [
-                { username: { contains: q.q, mode: 'insensitive' } },
-                { firstName: { contains: q.q, mode: 'insensitive' } },
-                { lastName: { contains: q.q, mode: 'insensitive' } },
-              ],
-            },
-          }
-        : {}),
+      },
+    });
+    const tagCounts = new Map<string, { id: string; name: string; participants: number }>();
+    for (const a of everybody)
+      for (const { tag } of a.user.tags) {
+        const cur = tagCounts.get(tag.id) ?? { ...tag, participants: 0 };
+        cur.participants += 1;
+        tagCounts.set(tag.id, cur);
+      }
+    const wanted = new Set(q.tagIds ?? []);
+    const tagged = wanted.size
+      ? everybody.filter((a) => a.user.tags.some((x) => wanted.has(x.tag.id)))
+      : everybody;
+    const needle = q.q?.toLowerCase();
+    const matching = needle
+      ? tagged.filter((a) =>
+          [a.user.username, a.user.firstName, a.user.lastName].some((v) =>
+            v.toLowerCase().includes(needle),
+          ),
+        )
+      : tagged;
+    // the whole order is decided here, so that pages (and the exports, which walk the pages) agree
+    const value = (a: (typeof everybody)[number]): number => {
+      const f = cohort.byId.get(a.id);
+      if (q.sort === 'imat') return f?.imat ?? -Infinity;
+      if (q.sort === 'percent') return f?.percent ?? -Infinity;
+      return a.score === null ? -Infinity : toNum(a.score);
     };
-    const liveRanks = new Map<string, number>();
-    if (exam.rankingEnabled && exam.resultsRelease !== 'INSTANT_AFTER_SUBMIT') {
-      const all = await this.prisma.attempt.findMany({
-        where: { examId, submittedAt: { not: null }, score: { not: null } },
-        select: { id: true, score: true },
-      });
-      for (const r of rankScores(all.map((x) => ({ id: x.id, score: toNum(x.score) }))))
-        liveRanks.set(r.id, r.rank);
-    }
+    const nameOf = (a: (typeof everybody)[number]) => `${a.user.lastName} ${a.user.firstName}`;
+    const ordered = [...matching].sort((a, b) => {
+      if (q.sort === 'name') return nameOf(a).localeCompare(nameOf(b), 'en');
+      const x = value(a);
+      const y = value(b);
+      if (x !== y) return x > y ? -1 : 1;
+      return a.startedAt.getTime() - b.startedAt.getTime();
+    });
+    const pageIds = ordered.slice((q.page - 1) * q.pageSize, q.page * q.pageSize).map((a) => a.id);
+    const scored = (list: typeof everybody) =>
+      list.filter((a) => a.score !== null).map((a) => toNum(a.score));
+    const overall = scored(everybody);
+    const inFilter = scored(tagged);
+    const ranked = exam.rankingEnabled && exam.resultsRelease !== 'INSTANT_AFTER_SUBMIT';
+    const scoreOf = new Map(everybody.map((a) => [a.id, a.score === null ? null : toNum(a.score)]));
+    const where: Prisma.AttemptWhereInput = { id: { in: pageIds } };
     const [total, started, submitted, agg, rows] = await Promise.all([
-      this.prisma.attempt.count({ where }),
+      Promise.resolve(ordered.length),
       this.prisma.attempt.count({ where: { examId } }),
       this.prisma.attempt.count({ where: { examId, submittedAt: { not: null } } }),
       this.prisma.attempt.aggregate({
@@ -1053,9 +1194,6 @@ export class ResultsService {
       }),
       this.prisma.attempt.findMany({
         where,
-        orderBy: [{ score: { sort: 'desc', nulls: 'last' } }, { startedAt: 'asc' }],
-        skip: (q.page - 1) * q.pageSize,
-        take: q.pageSize,
         select: {
           id: true,
           submittedAt: true,
@@ -1074,6 +1212,7 @@ export class ResultsService {
               universityId: true,
               universityOther: true,
               university: { select: { name: true } },
+              tags: { select: { tag: { select: { id: true, name: true } } } },
             },
           },
           sectionResults: {
@@ -1102,33 +1241,48 @@ export class ResultsService {
         highest: agg._max.score === null ? null : toNum(agg._max.score),
         lowest: agg._min.score === null ? null : toNum(agg._min.score),
       },
-      universities: [...uni.values()].sort((a, b) => a.name.localeCompare(b.name, 'en')),
-      items: rows.map((r) => ({
-        attemptId: r.id,
-        rank: liveRanks.get(r.id) ?? null,
-        userId: r.user.id,
-        username: r.user.username,
-        firstName: r.user.firstName,
-        lastName: r.user.lastName,
-        homeRegion: r.user.homeRegion,
-        universityId: r.user.universityId,
-        university: r.user.university?.name ?? r.user.universityOther ?? null,
-        groupRank: groupRanks.get(r.id) ?? null,
-        imatScore: r.score === null ? null : imatScore(r.correct ?? 0, r.wrong ?? 0),
-        submittedAt: iso(r.submittedAt),
-        submitReason: r.submitReason,
-        score: r.score === null ? null : toNum(r.score),
-        correct: r.correct,
-        wrong: r.wrong,
-        blank: r.blank,
-        sections: r.sectionResults.map((s) => ({
-          sectionId: s.sectionId,
-          score: toNum(s.score),
-          correct: s.correct,
-          wrong: s.wrong,
-          blank: s.blank,
-        })),
-      })),
+      tags: [...tagCounts.values()].sort((a, b) => a.name.localeCompare(b.name, 'en')),
+      items: pageIds
+        .map((pid) => rows.find((x) => x.id === pid)!)
+        .map((r) => {
+          const figures = cohort.byId.get(r.id);
+          const total = cohort.table(r.id)?.at(-1);
+          const score = scoreOf.get(r.id) ?? null;
+          return {
+            attemptId: r.id,
+            rank: ranked && score !== null ? rankAmong(score, overall) : null,
+            userId: r.user.id,
+            username: r.user.username,
+            firstName: r.user.firstName,
+            lastName: r.user.lastName,
+            homeRegion: r.user.homeRegion,
+            universityId: r.user.universityId,
+            university: r.user.university?.name ?? r.user.universityOther ?? null,
+            groupRank: wanted.size && score !== null ? rankAmong(score, inFilter) : null,
+            tags: r.user.tags.map((x) => x.tag).sort((a, b) => a.name.localeCompare(b.name, 'en')),
+            percent: total?.percent ?? null,
+            standing: total?.standing ?? null,
+            subjectPercents: Object.fromEntries(
+              keys.sections.flatMap((s, i) =>
+                figures ? [[s.id, Math.round(figures.subjects[i]!.percent * 100) / 100]] : [],
+              ),
+            ),
+            imatScore: r.score === null ? null : imatScore(r.correct ?? 0, r.wrong ?? 0),
+            submittedAt: iso(r.submittedAt),
+            submitReason: r.submitReason,
+            score: r.score === null ? null : toNum(r.score),
+            correct: r.correct,
+            wrong: r.wrong,
+            blank: r.blank,
+            sections: r.sectionResults.map((s) => ({
+              sectionId: s.sectionId,
+              score: toNum(s.score),
+              correct: s.correct,
+              wrong: s.wrong,
+              blank: s.blank,
+            })),
+          };
+        }),
       total,
       page: q.page,
       pageSize: q.pageSize,

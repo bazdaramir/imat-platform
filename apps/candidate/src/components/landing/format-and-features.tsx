@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import type { SiteContent } from '@imat/shared';
 import { Smartphone, ShieldCheck, Globe2, Clock, ListChecks } from 'lucide-react';
 import { CountUp, Eyebrow, Reveal, SplitHeading, SpotlightCard } from './motion-kit';
 
@@ -207,69 +208,50 @@ function PhoneBob() {
   );
 }
 
-const FEATURES = [
+const LOOKS = [
   {
     icon: ShieldCheck,
-    title: 'Never lose an answer',
-    text: 'Instant server saves with an offline queue. Close the tab, come back, continue.',
     art: SyncDots,
     span: 'md:col-span-2',
   },
-  {
-    icon: Globe2,
-    title: 'No VPN needed',
-    text: 'Main server in Iran on a .ir address, plus an international address for candidates abroad.',
-    art: TwoServers,
-    span: '',
-  },
-  {
-    icon: Clock,
-    title: 'Fair, synced timing',
-    text: 'The server is the clock. Everyone gets the same window and the same minutes.',
-    art: ClockRing,
-    span: '',
-  },
-  {
-    icon: ListChecks,
-    title: 'Review every question',
-    text: 'Your answer, the correct one and the explanation — once results are out.',
-    art: ReviewList,
-    span: 'md:col-span-2',
-  },
-  {
-    icon: Smartphone,
-    title: 'Phone, tablet, laptop',
-    text: 'Responsive from 375 px up, so you can check results anywhere.',
-    art: PhoneBob,
-    span: 'md:col-span-2',
-  },
+  { icon: Globe2, art: TwoServers, span: '' },
+  { icon: Clock, art: ClockRing, span: '' },
+  { icon: ListChecks, art: ReviewList, span: 'md:col-span-2' },
+  { icon: Smartphone, art: PhoneBob, span: 'md:col-span-2' },
 ];
 
-export function Features() {
+export function Features({ content }: { content: SiteContent['features'] }) {
+  if (!content.cards.length) return null;
   return (
     <section id="features" className="relative scroll-mt-24 px-5 py-28 md:px-10 md:py-36">
       <div className="mx-auto max-w-6xl">
         <Reveal>
-          <Eyebrow>Why Exam Abad</Eyebrow>
+          <Eyebrow>{content.eyebrow}</Eyebrow>
         </Reveal>
         <SplitHeading
-          text="Built for IMAT candidates. Not a generic quiz site."
-          accent={['IMAT']}
+          text={content.title}
+          accent={content.accent ? content.accent.split(' ') : []}
           className="max-w-4xl text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-fg md:text-6xl"
         />
         <div className="mt-14 grid gap-4 md:grid-cols-4">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={(i % 3) * 0.08} className={f.span}>
-              <SpotlightCard className="h-full p-5">
-                <f.art />
-                <div className="mt-5 flex items-center gap-2">
-                  <f.icon className="h-4 w-4 text-accent-strong" aria-hidden />
-                  <h3 className="m-0 text-lg font-medium tracking-[-0.02em] text-fg">{f.title}</h3>
-                </div>
-                <p className="mb-0 mt-2 text-sm leading-relaxed text-fg/70">{f.text}</p>
-              </SpotlightCard>
-            </Reveal>
-          ))}
+          {content.cards.map((card, i) => {
+            // the drawings and the grid shape repeat in a fixed order; the words come from the admin panel
+            const f = LOOKS[i % LOOKS.length]!;
+            return (
+              <Reveal key={card.title} delay={(i % 3) * 0.08} className={f.span}>
+                <SpotlightCard className="h-full p-5">
+                  <f.art />
+                  <div className="mt-5 flex items-center gap-2">
+                    <f.icon className="h-4 w-4 text-accent-strong" aria-hidden />
+                    <h3 className="m-0 text-lg font-medium tracking-[-0.02em] text-fg">
+                      {card.title}
+                    </h3>
+                  </div>
+                  <p className="mb-0 mt-2 text-sm leading-relaxed text-fg/70">{card.text}</p>
+                </SpotlightCard>
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>

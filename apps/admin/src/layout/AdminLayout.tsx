@@ -12,6 +12,7 @@ import {
   Menu,
   ScrollText,
   FileText,
+  MessageSquareWarning,
   Settings,
   ShieldCheck,
   RefreshCcw,
@@ -54,6 +55,7 @@ export const NAV: NavItem[] = [
   { to: '/exams', label: 'nav.exams', icon: ClipboardList, roles: ALL },
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },
   { to: '/site', label: 'nav.siteContent', icon: FileText, roles: SUPER },
+  { to: '/reports', label: 'nav.reports', icon: MessageSquareWarning, roles: SUPER },
   { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },
   { to: '/tags', label: 'nav.tags', icon: Tags, roles: SUPER },
   { to: '/videos', label: 'nav.videos', icon: Clapperboard, roles: SUPER },
@@ -99,6 +101,13 @@ export function AdminLayout() {
     refetchInterval: 30_000,
   });
   const pending = waiting.data?.total ?? 0;
+  const reports = useQuery({
+    queryKey: ['admin-reports', 'OPEN'],
+    queryFn: () => api<{ open: number }>('/admin/reports?status=OPEN'),
+    enabled: role === 'SUPER_ADMIN',
+    refetchInterval: 60_000,
+  });
+  const openReports = reports.data?.open ?? 0;
 
   useEffect(() => setOpen(false), [loc.pathname]);
 
@@ -127,6 +136,14 @@ export function AdminLayout() {
               title={t('reg.admin.waitingTitle', { n: pending })}
             >
               {pending}
+            </span>
+          ) : null}
+          {n.to === '/reports' && openReports > 0 ? (
+            <span
+              className="tabular rounded-full bg-warning px-2 py-0.5 text-xs font-semibold text-black"
+              data-testid="open-reports-badge"
+            >
+              {openReports}
             </span>
           ) : null}
           {n.stage ? (

@@ -118,6 +118,7 @@ export function App() {
           <Route path="/login" element={<CandidateLoginPage />} />
           <Route path="/typography" element={<TypographyCheck />} />
           <Route path="/theme-preview" element={<ThemePreviewPage />} />
+          <Route path="/preview/site" element={<LandingPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

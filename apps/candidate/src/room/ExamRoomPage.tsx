@@ -270,7 +270,12 @@ export function ExamRoomPage() {
   const data = snap.data;
   const toast = useToast();
   useEffect(() => {
-    if (snap.correctedAt) toast.success(t('room.corrected'));
+    if (!snap.correctedAt) return;
+    const updated = snap.updatedNumbers ?? [];
+    if (updated.length === 1) toast.success(t('room.updatedOne', { n: updated[0]! }));
+    else if (updated.length > 1) toast.success(t('room.updatedMany', { n: updated.join(', ') }));
+    else toast.success(t('room.corrected'));
+    for (const n of snap.clearedNumbers ?? []) toast.error(t('room.cleared', { n }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap.correctedAt]);
   const [cur, setCur] = useState(0);

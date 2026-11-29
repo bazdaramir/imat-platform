@@ -50,6 +50,7 @@ interface FormState {
   tagIds: string[];
   /** '' = none */
   universityId: string;
+  telegramUsername: string;
   notes: string;
   password: string;
   generatePassword: boolean;
@@ -65,6 +66,7 @@ const empty = (scope: Scope): FormState => ({
   homeRegion: 'IR',
   tagIds: [],
   universityId: '',
+  telegramUsername: '',
   notes: '',
   password: '',
   generatePassword: true,
@@ -154,6 +156,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         homeRegion: u.homeRegion,
         tagIds: u.tags.map((x) => x.id),
         universityId: u.universityId ?? '',
+        telegramUsername: u.telegramUsername ?? '',
         notes: u.notes ?? '',
         mustChangePassword: u.mustChangePassword,
       }));
@@ -181,6 +184,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         tagIds: form.tagIds,
         notes: form.notes || null,
         universityId: form.universityId || null,
+        telegramUsername: form.telegramUsername.trim() || null,
         mustChangePassword: form.mustChangePassword,
       };
       return isNew
@@ -483,6 +487,21 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               onChange={(e) => up('mustChangePassword', e.target.checked)}
             />
           </div>
+
+          {scope === 'candidates' ? (
+            <Field label={t('users.telegram')} error={err('telegramUsername')} optional>
+              {(fid) => (
+                <Input
+                  id={fid}
+                  dir="ltr"
+                  placeholder="@username"
+                  value={form.telegramUsername}
+                  onChange={(e) => up('telegramUsername', e.target.value)}
+                  data-testid="user-telegram"
+                />
+              )}
+            </Field>
+          ) : null}
 
           {scope === 'candidates' ? (
             <Field label={t('reg.university')} optional className="md:col-span-2">

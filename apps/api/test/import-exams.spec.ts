@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { importExams } from '../src/import-exams';
+import { importExams, parseKeyCsv } from '../src/import-exams';
 import { retireDemo, DEMO_EXAM_TITLES } from '../src/retire-demo';
 import { QuestionsService } from '../src/questions/questions.service';
 import { call, createUser, login, resetDb, startApp, TestCtx } from './helpers';
@@ -47,6 +47,16 @@ beforeEach(async () => {
 });
 
 const qs = () => ctx.app.get(QuestionsService) as never;
+
+describe('answer key as CSV', () => {
+  it('reads q,answer pairs in any order and refuses gaps, repeats and unknown lines', () => {
+    expect(parseKeyCsv('q,answer\r\n2,c\r\n1,B\r\n"3";"D"\r\n', 3, 'mock-01')).toBe('BCD');
+    expect(() => parseKeyCsv('1,A\n3,B', 3, 'mock-01')).toThrow(/question\(s\) 2/);
+    expect(() => parseKeyCsv('1,A\n1,B', 2, 'mock-01')).toThrow(/twice/);
+    expect(() => parseKeyCsv('1,Z', 1, 'mock-01')).toThrow(/line 1/);
+    expect(() => parseKeyCsv('5,A', 4, 'mock-01')).toThrow(/no question 5/);
+  });
+});
 
 describe('importing the previous platform’s exams', () => {
   it('creates a draft exam with sections, questions without a key (draft, tagged) and does not run twice', async () => {

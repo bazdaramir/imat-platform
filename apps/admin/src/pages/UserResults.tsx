@@ -18,6 +18,7 @@ import {
   t,
   useDocumentTitle,
   usePublicConfig,
+  ReportTable,
 } from '@imat/ui';
 
 /** Every result of one candidate, released or not (Super Admin only). */
@@ -152,6 +153,10 @@ export function UserReportCardPage() {
               label={t('results.lowestScore')}
               value={c.extremes.lowestScore !== null ? String(c.extremes.lowestScore) : '—'}
             />
+          </Card>
+          <Card className="mt-4 p-6">
+            <h2 className="mb-3 text-base font-semibold text-ink">{t('report.table')}</h2>
+            <ReportTable rows={c.table} />
           </Card>
           <Card className="mt-4 p-6">
             <h2 className="mb-3 text-base font-semibold text-ink">{t('users.results.sections')}</h2>

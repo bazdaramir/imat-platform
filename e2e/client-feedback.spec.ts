@@ -5,7 +5,13 @@ import { ADMIN_STATE, ADMIN_URL, CANDIDATE_URL } from './env';
 /** Client feedback (Nov 2026): the team edits the public site from the admin panel, with no developer. */
 test.use({ storageState: ADMIN_STATE });
 
-const empty = { telegramUrl: '', email: '', instagramUrl: '', telegramChannelUrl: '' };
+// what a fresh installation has
+const empty = {
+  telegramUrl: 'https://t.me/examabadsupport',
+  email: '',
+  instagramUrl: '',
+  telegramChannelUrl: '',
+};
 
 async function setSettings(contact: object, flags: object) {
   const { ctx } = await apiContext(ADMIN_URL, ADMIN_STATE);
@@ -22,7 +28,7 @@ test('the admin edits a text and the Telegram link; visitors see both', async ({
   page,
   browser,
 }) => {
-  const note = `Pay in euro or in Toman (${Date.now().toString(36)}).`;
+  const note = `A new line under the pricing text (${Date.now().toString(36)}).`;
   await page.goto(`${ADMIN_URL}/site`);
   const original = await page.getByTestId('content-pricing-payNote').inputValue();
   await page.getByTestId('contact-telegramUrl').fill('https://t.me/exam_abad_admin');
@@ -42,7 +48,7 @@ test('the admin edits a text and the Telegram link; visitors see both', async ({
     'href',
     'https://t.me/exam_abad_admin',
   );
-  await expect(p.getByRole('link', { name: /Join the mocks/ }).first()).toHaveAttribute(
+  await expect(p.getByRole('link', { name: /Get an account/ }).first()).toHaveAttribute(
     'href',
     'https://t.me/exam_abad_admin',
   );
@@ -72,7 +78,8 @@ test('the Persian switch appears only when enabled; the page turns right-to-left
   await expect(p.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(p.getByRole('button', { name: 'ورود' })).toBeVisible();
   await p.goto(`${CANDIDATE_URL}/`);
-  await expect(p.getByTestId('pay-note')).toContainText('تومان');
+  await expect(p.getByTestId('pricing-contact')).toHaveText('پیام در تلگرام');
+  await expect(p.getByTestId('hero-cta')).toHaveText('دریافت حساب');
   await p.getByTestId('lang-switch').first().click();
   await expect(p.locator('html')).toHaveAttribute('dir', 'ltr');
   await visitor.close();

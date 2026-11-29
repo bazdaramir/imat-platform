@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.0",
+    "@fontsource-variable/vazirmatn": "^5.1.0",
     "@imat/content": "workspace:^",
     "@imat/shared": "workspace:*",
     "@imat/ui": "workspace:*",

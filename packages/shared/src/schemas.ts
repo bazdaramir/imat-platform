@@ -27,6 +27,19 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+/** A Telegram username, with or without the @ or the t.me/ link; '' or null = none. */
+export const telegramUsernameSchema = z
+  .string()
+  .trim()
+  .max(100)
+  .transform((v) => v.replace(/^(https?:\/\/)?(t\.me\/|@)/i, ''))
+  .refine(
+    (v) => v === '' || /^[A-Za-z0-9_]{4,32}$/.test(v),
+    'Use the Telegram username, like @name_123',
+  )
+  .nullable()
+  .optional();
+
 export const createUserSchema = z
   .object({
     firstName: trimmed(100),
@@ -37,6 +50,7 @@ export const createUserSchema = z
     homeRegion: z.enum(REGIONS).default('IR'),
     tagIds: z.array(z.string().uuid()).max(100).default([]),
     notes: z.string().max(2000).optional().nullable(),
+    telegramUsername: telegramUsernameSchema,
     /** The university the candidate applies to (used to filter and export rankings). */
     universityId: z.string().uuid().optional().nullable(),
     password: passwordSchema.optional(),
@@ -66,6 +80,7 @@ export const updateUserSchema = z.object({
   tagIds: z.array(z.string().uuid()).max(100).optional(),
   notes: z.string().max(2000).optional().nullable(),
   universityId: z.string().uuid().optional().nullable(),
+  telegramUsername: telegramUsernameSchema,
   mustChangePassword: z.boolean().optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
@@ -127,6 +142,7 @@ export const IMPORT_COLUMNS = [
   'last_name',
   'phone',
   'username',
+  'telegram',
   'password',
   'tags',
   'home_region',

@@ -27,6 +27,9 @@ const ImportPage = lazy(() =>
 );
 const TagsPage = lazy(() => import('./pages/TagsPage').then((m) => ({ default: m.TagsPage })));
 const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
 const SiteContentPage = lazy(() =>
   import('./pages/SiteContentPage').then((m) => ({ default: m.SiteContentPage })),
 );
@@ -214,6 +217,15 @@ export function App() {
               </RequireRole>
             }
           />
+          <Route
+            path="reports"
+            element={
+              <RequireRole roles={SUPER}>
+                <ReportsPage />
+              </RequireRole>
+            }
+          />
+          <Route path="content" element={<Navigate to="/site" replace />} />
           <Route
             path="site"
             element={

@@ -20,6 +20,8 @@ import {
   ExamAbadLogo,
   ThemeToggle,
   LangSwitch,
+  useSite,
+  contactHref,
 } from '@imat/ui';
 
 const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
@@ -39,6 +41,9 @@ export function CandidateLayout() {
   const me = useMe();
   const logout = useLogout();
   const cfg = usePublicConfig();
+  const site = useSite();
+  const support = contactHref(site.contact);
+  const handle = site.contact.telegramUrl.replace(/^https:\/\/t\.me\//, '@');
   return (
     <div className="min-h-screen pb-20 sm:pb-0">
       <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
@@ -98,6 +103,21 @@ export function CandidateLayout() {
           <Outlet />
         </div>
       </main>
+      {support ? (
+        <footer className="mx-auto max-w-5xl px-4 pb-6 text-sm text-ink-muted sm:px-6 print:hidden">
+          {t('candidate.support')}:{' '}
+          <a
+            href={support}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-brand-ink"
+            dir="ltr"
+            data-testid="support-line"
+          >
+            {handle || site.contact.email}
+          </a>
+        </footer>
+      ) : null}
 
       {/* Mobile bottom navigation */}
       <nav

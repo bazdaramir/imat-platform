@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ExternalLink, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
   SITE_LANGS,
+  type ResultsRules,
   type SiteContact,
   type SiteContent,
   type SiteFlags,
@@ -18,6 +19,8 @@ import {
   Field,
   Input,
   PageHeader,
+  SITE_PREVIEW_KEY,
+  SITE_PREVIEW_PATH,
   Spinner,
   Textarea,
   t,
@@ -38,6 +41,10 @@ const LANG_NAMES: Record<SiteLang, string> = { en: 'English', fa: 'فارسی (P
 const SECTIONS: Record<SiteSection, { title: string; help?: string }> = {
   hero: { title: 'Top of the home page' },
   marquee: { title: 'Moving subject strip', help: 'One item per line.' },
+  howItWorks: { title: '“How it works” steps' },
+  examRoom: { title: 'Exam room heading' },
+  results: { title: 'Report card heading' },
+  features: { title: '“Why Exam Abad” cards' },
   pricing: {
     title: 'Pricing',
     help: 'No price is shown unless the "Show plan prices" switch is on. "What you get": one line each.',
@@ -66,6 +73,9 @@ const LABELS: Record<string, string> = {
   bigText: 'Large background text',
   note: 'Line under the logo',
   greeting: 'First greeting',
+  description: 'Line under the title (optional)',
+  steps: 'Steps',
+  cards: 'Cards',
   tips: 'Tips',
   loginHelp: 'Sign-in page: how to get an account',
   accountPending: 'Account not active yet',
@@ -102,17 +112,25 @@ function LinesField({
   );
 }
 
-function FaqEditor({
+/** A list of two-field entries (questions, steps, cards): add, remove and reorder. */
+function PairEditor({
   items,
+  keys,
+  max,
+  name,
   onChange,
   dir,
 }: {
-  items: SiteContent['faq']['items'];
-  onChange: (v: SiteContent['faq']['items']) => void;
+  items: Record<string, string>[];
+  keys: [string, string];
+  max: number;
+  name: string;
+  onChange: (v: Record<string, string>[]) => void;
   dir: 'ltr' | 'rtl';
 }) {
-  const set = (i: number, patch: Partial<{ q: string; a: string }>) =>
-    onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const [a, b] = keys;
+  const set = (i: number, key: string, v: string) =>
+    onChange(items.map((x, j) => (j === i ? { ...x, [key]: v } : x)));
   const move = (i: number, d: -1 | 1) => {
     const next = [...items];
     [next[i], next[i + d]] = [next[i + d]!, next[i]!];
@@ -121,7 +139,11 @@ function FaqEditor({
   return (
     <div className="space-y-3">
       {items.map((x, i) => (
-        <div key={i} className="space-y-2 rounded-xl border border-line p-3" data-testid="faq-item">
+        <div
+          key={i}
+          className="space-y-2 rounded-xl border border-line p-3"
+          data-testid={`${name}-item`}
+        >
           <div className="flex items-center gap-2">
             <span className="mr-auto text-xs font-semibold text-ink-faint">#{i + 1}</span>
             <Button
@@ -143,23 +165,25 @@ function FaqEditor({
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Remove question"
+              aria-label={`Remove entry ${i + 1}`}
               onClick={() => onChange(items.filter((_, j) => j !== i))}
               icon={<Trash2 className="h-4 w-4" />}
             />
           </div>
           <Input
             dir={dir}
-            aria-label={`Question ${i + 1}`}
-            value={x.q}
-            onChange={(e) => set(i, { q: e.target.value })}
+            maxLength={300}
+            aria-label={`${name} ${i + 1}: first line`}
+            value={x[a]}
+            onChange={(e) => set(i, a, e.target.value)}
           />
           <Textarea
             dir={dir}
-            aria-label={`Answer ${i + 1}`}
+            maxLength={2000}
             rows={3}
-            value={x.a}
-            onChange={(e) => set(i, { a: e.target.value })}
+            aria-label={`${name} ${i + 1}: text`}
+            value={x[b]}
+            onChange={(e) => set(i, b, e.target.value)}
           />
         </div>
       ))}
@@ -167,14 +191,22 @@ function FaqEditor({
         variant="secondary"
         size="sm"
         icon={<Plus className="h-4 w-4" />}
-        onClick={() => onChange([...items, { q: '', a: '' }])}
-        data-testid="faq-add"
+        disabled={items.length >= max}
+        onClick={() => onChange([...items, { [a]: '', [b]: '' }])}
+        data-testid={`${name}-add`}
       >
         {t('common.add')}
       </Button>
     </div>
   );
 }
+
+/** section.key → the two fields of one entry and how many entries are allowed */
+const PAIRS: Record<string, { keys: [string, string]; max: number; name: string }> = {
+  'faq.items': { keys: ['q', 'a'], max: 30, name: 'faq' },
+  'howItWorks.steps': { keys: ['title', 'text'], max: 6, name: 'step' },
+  'features.cards': { keys: ['title', 'text'], max: 8, name: 'card' },
+};
 
 /** Drops empty lines and unfinished questions before the document is sent. */
 function tidy(c: SiteContent): SiteContent {
@@ -184,8 +216,91 @@ function tidy(c: SiteContent): SiteContent {
     marquee: { items: lines(c.marquee.items) },
     pricing: { ...c.pricing, includes: lines(c.pricing.includes) },
     potato: { ...c.potato, tips: lines(c.potato.tips) },
-    faq: { items: c.faq.items.filter((x) => x.q.trim() || x.a.trim()) },
+    faq: { ...c.faq, items: c.faq.items.filter((x) => x.q.trim() || x.a.trim()) },
+    howItWorks: {
+      ...c.howItWorks,
+      steps: c.howItWorks.steps.filter((x) => x.title.trim() || x.text.trim()),
+    },
+    features: {
+      ...c.features,
+      cards: c.features.cards.filter((x) => x.title.trim() || x.text.trim()),
+    },
   };
+}
+
+/** CR-03: how report cards turn answers into percentages and status words. */
+function ResultsRulesCard() {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['results-rules'],
+    queryFn: () => api<ResultsRules>('/admin/site/results-rules'),
+    refetchOnWindowFocus: false,
+  });
+  const [form, setForm] = useState<Record<keyof ResultsRules, string> | null>(null);
+  const show = (v: ResultsRules) =>
+    ({
+      negativeRatio: String(Math.round(v.negativeRatio * 10000) / 10000),
+      fairFrom: String(v.fairFrom),
+      goodFrom: String(v.goodFrom),
+      excellentFrom: String(v.excellentFrom),
+    }) as Record<keyof ResultsRules, string>;
+  useEffect(() => {
+    if (q.data) setForm(show(q.data));
+  }, [q.data]);
+  const save = useMutation<unknown, ApiError>({
+    mutationFn: () => {
+      const ratio = Number(form!.negativeRatio);
+      return api('/admin/site/results-rules', {
+        method: 'PUT',
+        body: {
+          // the rounded IMAT ratio shown in the box stays the exact 0.4 / 1.5
+          negativeRatio: Math.abs(ratio - 0.4 / 1.5) < 0.0001 ? 0.4 / 1.5 : ratio,
+          fairFrom: Number(form!.fairFrom),
+          goodFrom: Number(form!.goodFrom),
+          excellentFrom: Number(form!.excellentFrom),
+        },
+      });
+    },
+    onSuccess: () => {
+      toast.success('Saved. Report cards use these values from now on.');
+      void qc.invalidateQueries({ queryKey: ['results-rules'] });
+    },
+    onError: (e) => toast.error(e.issues[0]?.message ?? e.message),
+  });
+  if (!form) return null;
+  const field = (key: keyof ResultsRules, label: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      {(id) => (
+        <Input
+          id={id}
+          dir="ltr"
+          inputMode="decimal"
+          value={form[key]}
+          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+          data-testid={`rules-${key}`}
+        />
+      )}
+    </Field>
+  );
+  return (
+    <Card className="mb-6 space-y-4 p-5" data-testid="results-rules">
+      <h2 className="font-semibold text-ink">Report card rules</h2>
+      <p className="text-sm text-ink-muted">
+        Percentage = (correct − wrong × ratio) ÷ questions × 100. The IMAT ratio is 0.4 ÷ 1.5 ≈
+        0.2667; the old site used 0.25. The IMAT score itself does not change.
+      </p>
+      <div className="grid gap-4 md:grid-cols-4">
+        {field('negativeRatio', 'Negative ratio')}
+        {field('fairFrom', '“Fair” from %', 'Below it: Weak')}
+        {field('goodFrom', '“Good” from %')}
+        {field('excellentFrom', '“Excellent” from %')}
+      </div>
+      <Button loading={save.isPending} onClick={() => save.mutate()} data-testid="save-rules">
+        {t('common.save')}
+      </Button>
+    </Card>
+  );
 }
 
 export function SiteContentPage() {
@@ -267,7 +382,7 @@ export function SiteContentPage() {
           While both are empty the buttons are hidden.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
-          {contactField('telegramUrl', 'Admin on Telegram', 'https://t.me/admin_id')}
+          {contactField('telegramUrl', 'Admin on Telegram (link or username)', 'examabadsupport')}
           {contactField('email', 'Contact e-mail', 'team@example.com')}
           {contactField('telegramChannelUrl', 'Telegram channel', 'https://t.me/channel')}
           {contactField('instagramUrl', 'Instagram', 'https://instagram.com/page')}
@@ -296,6 +411,8 @@ export function SiteContentPage() {
           {t('common.save')}
         </Button>
       </Card>
+
+      <ResultsRulesCard />
 
       <div className="mb-4 flex gap-2" role="tablist" aria-label="Language of the texts">
         {SITE_LANGS.map((l) => (
@@ -327,56 +444,61 @@ export function SiteContentPage() {
                 {SECTIONS[section].help ? (
                   <p className="text-sm text-ink-muted">{SECTIONS[section].help}</p>
                 ) : null}
-                {section === 'faq' ? (
-                  <FaqEditor
-                    items={content.faq.items}
-                    dir={dir}
-                    onChange={(v) => setField('faq', 'items', v)}
-                  />
-                ) : (
-                  Object.entries(content[section] as Record<string, unknown>).map(
-                    ([key, value]) => {
-                      const label = LABELS[key] ?? key;
-                      const testId = `content-${section}-${key}`;
-                      if (Array.isArray(value)) {
-                        return (
-                          <LinesField
-                            key={key}
-                            label={label}
-                            value={value as string[]}
+                {Object.entries(content[section] as Record<string, unknown>).map(([key, value]) => {
+                  const label = LABELS[key] ?? key;
+                  const testId = `content-${section}-${key}`;
+                  const pair = PAIRS[`${section}.${key}`];
+                  if (pair) {
+                    return (
+                      <PairEditor
+                        key={key}
+                        {...pair}
+                        items={value as Record<string, string>[]}
+                        dir={dir}
+                        onChange={(v) => setField(section, key, v)}
+                      />
+                    );
+                  }
+                  if (Array.isArray(value)) {
+                    return (
+                      <LinesField
+                        key={key}
+                        label={label}
+                        value={value as string[]}
+                        dir={dir}
+                        testId={testId}
+                        onChange={(v) => setField(section, key, v)}
+                      />
+                    );
+                  }
+                  const long = LONG.has(key);
+                  return (
+                    <Field key={key} label={label}>
+                      {(id) =>
+                        long ? (
+                          <Textarea
+                            id={id}
                             dir={dir}
-                            testId={testId}
-                            onChange={(v) => setField(section, key, v)}
+                            rows={3}
+                            maxLength={2000}
+                            value={value as string}
+                            onChange={(e) => setField(section, key, e.target.value)}
+                            data-testid={testId}
                           />
-                        );
+                        ) : (
+                          <Input
+                            id={id}
+                            dir={dir}
+                            maxLength={300}
+                            value={value as string}
+                            onChange={(e) => setField(section, key, e.target.value)}
+                            data-testid={testId}
+                          />
+                        )
                       }
-                      return (
-                        <Field key={key} label={label}>
-                          {(id) =>
-                            LONG.has(key) ? (
-                              <Textarea
-                                id={id}
-                                dir={dir}
-                                rows={3}
-                                value={value as string}
-                                onChange={(e) => setField(section, key, e.target.value)}
-                                data-testid={testId}
-                              />
-                            ) : (
-                              <Input
-                                id={id}
-                                dir={dir}
-                                value={value as string}
-                                onChange={(e) => setField(section, key, e.target.value)}
-                                data-testid={testId}
-                              />
-                            )
-                          }
-                        </Field>
-                      );
-                    },
-                  )
-                )}
+                    </Field>
+                  );
+                })}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -399,6 +521,23 @@ export function SiteContentPage() {
               : saveContent.error.message}
           </p>
         ) : null}
+        <Button
+          variant="secondary"
+          onClick={() => {
+            try {
+              localStorage.setItem(
+                SITE_PREVIEW_KEY,
+                JSON.stringify({ lang, content: tidy(content), contact, flags }),
+              );
+              window.open(SITE_PREVIEW_PATH, 'ea-site-preview');
+            } catch {
+              toast.error('The browser did not allow the preview.');
+            }
+          }}
+          data-testid="preview-site-content"
+        >
+          Preview
+        </Button>
         <Button
           loading={saveContent.isPending}
           onClick={() => saveContent.mutate()}

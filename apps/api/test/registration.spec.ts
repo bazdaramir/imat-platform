@@ -576,6 +576,7 @@ describe('validation, uniqueness, captcha', () => {
     expect((await call(ctx, 'GET', '/api/v1/public/registration')).body).toMatchObject({
       open: false,
       reason: 'DISABLED',
+      plans: [], // no price leaves the server while sign-up is closed
     });
     expect((await register()).status).toBe(409);
     await call(ctx, 'PUT', '/api/v1/admin/settings/registration', {

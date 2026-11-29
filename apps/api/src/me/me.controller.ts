@@ -42,6 +42,12 @@ export class MeController {
     return this.results.review(auth.userId, examId);
   }
 
+  /** The answer-sheet grid; correct answers only once the key is released. */
+  @Get('results/:examId/sheet')
+  sheet(@CurrentAuth() auth: AuthContext, @Param('examId', ParseUUIDPipe) examId: string) {
+    return this.results.answerGrid(auth.userId, examId);
+  }
+
   @Get('archive')
   archive(@CurrentAuth() auth: AuthContext) {
     return this.results.archive(auth.userId);

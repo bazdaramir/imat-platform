@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  siteContentSchema,
   DEFAULT_CONTACT,
   DEFAULT_FLAGS,
   DEFAULT_SITE_CONTENT,
@@ -7,6 +8,20 @@ import {
 } from '@imat/shared';
 import { api } from './api';
 import { getLocale } from './i18n';
+
+/** Where the admin editor leaves unsaved texts for the preview page (this browser only). */
+export const SITE_PREVIEW_KEY = 'ea-site-preview';
+export const SITE_PREVIEW_PATH = '/preview/site';
+
+function previewDraft(): PublicSiteDto | null {
+  try {
+    if (window.location.pathname !== SITE_PREVIEW_PATH) return null;
+    const draft = JSON.parse(localStorage.getItem(SITE_PREVIEW_KEY) ?? 'null') as PublicSiteDto;
+    return draft && siteContentSchema.safeParse(draft.content).success ? draft : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The public texts, contact links and switches the team edits in the admin panel. Until the server answers (or if it
@@ -21,6 +36,7 @@ export function useSite(): PublicSiteDto {
     retry: 1,
   });
   return (
+    previewDraft() ??
     q.data ?? {
       lang,
       content: DEFAULT_SITE_CONTENT[lang],
