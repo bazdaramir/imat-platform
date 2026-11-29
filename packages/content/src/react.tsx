@@ -57,6 +57,7 @@ export const RichContent = memo(function RichContent({
     <div
       className={['rich-content', inline ? 'rich-content-inline' : '', className ?? ''].join(' ')}
       dir="ltr"
+      lang="en"
     >
       {clean.content.map((b, i) => {
         if (b.type === 'paragraph') {

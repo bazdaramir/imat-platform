@@ -1,0 +1,6500 @@
+{
+ "format": "exam-abad-source/1",
+ "title": "IMAT Mock Exam 2",
+ "sourceFile": "printform 2.html",
+ "durationMinutes": 100,
+ "sections": [
+  {
+   "key": "LOGIC",
+   "title": "Logical reasoning & general knowledge",
+   "from": 1,
+   "to": 9
+  },
+  {
+   "key": "BIO",
+   "title": "Biology",
+   "from": 10,
+   "to": 32
+  },
+  {
+   "key": "CHEM",
+   "title": "Chemistry",
+   "from": 33,
+   "to": 47
+  },
+  {
+   "key": "MATH",
+   "title": "Mathematics",
+   "from": 48,
+   "to": 54
+  },
+  {
+   "key": "PHYS",
+   "title": "Physics",
+   "from": 55,
+   "to": 60
+  }
+ ],
+ "questions": [
+  {
+   "n": 1,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "The Danube River flows through how many European capital cities"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "3"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "5"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "6"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 2,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Increased wealth in many regions and an ever-growing population have produced an unprecedented demand for fish. This increased demand is occurring at a time when over 70% of the world's marine fish stocks are now overfished or already fished at full capacity. One possible solution is the continued expansion of aquaculture, a long-standing means of farming fish for human consumption. Controls must be put into place, however, to manage the potential environmental risks associated with fish farming, such as water pollution and transmission of disease to adjacent wild fish populations. Moreover, the aquaculture sector has yet to devise effective methods for rearing some commercially popular predator species, such as tuna, without having to feed them wild-caught fish, which contributes to the pressure on our oceans"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which one of the following can be drawn as a conclusion from the above passage"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "We should encourage people to switch from consuming marine fish species to consuming freshwater fish species, such as those living in lakes and rivers"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Nothing can be done to make fishing in the oceans less damaging to the state of fish"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "In the long term, people may have to adopt a vegetarian diet due to the environmental problems associated with the production of all kinds of fish and meat products"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "At present, fish farms should avoid trying to rear predator fish, such as tuna"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "The farming of only some kinds of fish is likely to result in environmental damage"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 3,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Read the following passage"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " Scientific models are not intended to reproduce every detail of reality. Instead, they deliberately simplify complex systems in order to explain observations or make predictions. A model may therefore remain useful even after some of its assumptions have been shown to be inaccurate, provided that its predictions continue to agree sufficiently with experimental evidence. Consequently, replacing a scientific model does not necessarily imply that the earlier model was useless, but rather that a more comprehensive explanation has become available"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " Which of the following "
+       },
+       {
+        "type": "text",
+        "text": "cannot",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " be inferred from the passage"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A scientific model may still be useful despite containing inaccurate assumptions"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Scientific models are designed to include every detail of the systems they describe"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A new model may explain phenomena more completely than an older one"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Agreement between predictions and observations contributes to a model’s usefulness"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Scientific models simplify reality"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 4,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which sentence contains a grammatical error"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Neither of the proposed treatments were effective"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Every participant completed the questionnaire"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "The results have been carefully analysed"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Few students understood the final question"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Each candidate received a numbered booklet"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 5,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Daniel allowed "
+       },
+       {
+        "type": "text",
+        "text": "90 minutes",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " to reach a conference, planning to arrive exactly at the starting time. The bus he took arrived "
+       },
+       {
+        "type": "text",
+        "text": "12 minutes late according to his watch",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ". After leaving the bus, he spent "
+       },
+       {
+        "type": "text",
+        "text": "18 extra minutes",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " searching for the building because he went to the wrong entrance. The elevator ride to the conference floor took "
+       },
+       {
+        "type": "text",
+        "text": "10 minutes longer than expected",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " The clock inside the conference hall was showing a time "
+       },
+       {
+        "type": "text",
+        "text": "25 minutes behind Daniel’s watch",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", while Daniel’s watch was 10 "
+       },
+       {
+        "type": "text",
+        "text": "minutes ahead of the actual time",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " According to the clock inside the conference hall, when did Daniel arrive"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "He was 5 minutes early"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "He was 10 minutes late"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "He was 15 minutes late"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "He was 25 minutes late"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "He arrived exactly on time"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 6,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "A cube has one symbol printed on each face"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ★"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ▲"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ●"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ■"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ◆"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " ✚"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " The ★ face can only face opposite to a shape without sides"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " The ✚ face is left of the shape with fewer than 4 sides when ✚ faces you and ★ is facing up"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " The ◆ face cannot be opposite to shapes with shapes with 3 sides"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " If the ★ face is on top and the ■ face faces you, which symbol appear on the right-hand face"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "▲"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "◆"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "✚"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "●"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "■"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 7,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "A medical screening test for a rare disease has the following characteristics"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " 98% of people who have the disease test positive"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " 95% of people who do "
+       },
+       {
+        "type": "text",
+        "text": "not",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " have the disease test negative"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " The disease affects 1% of the population"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " A person is selected randomly and receives a "
+       },
+       {
+        "type": "text",
+        "text": "positive",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " test result"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " What is the probability that this person actually has the disease"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "98%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "50%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "16.5%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "95%"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 8,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Sourdough starter",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", an ingredient in many bread recipes, is a fermented mixture of flour and water. At 8:00 am on Monday, you start with 60g flour and 60g water. Each morning at 8:00 am, you double the weight of the starter by adding equal weights of flour and water. Water evaporates from the starter at a rate of 1.5g per hour"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " A bread recipe requires 400g of starter, and you want at least 60g left over to keep growing it for next week"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "text",
+        "text": "On which day will you first have enough starter",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Tuesday"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Wednesday"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Thursday"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Friday"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Saturday"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 9,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "A circular keyboard contains the following "
+       },
+       {
+        "type": "text",
+        "text": "12 musical notes",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", equally spaced in order"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "text",
+        "text": "C, Cb, D, Db, E, F, Fb, G, Gb, A, Ab, B",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " A musician starts on "
+       },
+       {
+        "type": "text",
+        "text": "C",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " Every minute, they move according to this rule"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " If the current note is "
+       },
+       {
+        "type": "text",
+        "text": "natural",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " (C, D, E, F, G, A, B), move "
+       },
+       {
+        "type": "text",
+        "text": "3 notes clockwise",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " If the current note is a "
+       },
+       {
+        "type": "text",
+        "text": "flat",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " (b), move "
+       },
+       {
+        "type": "text",
+        "text": "2 notes counterclockwise",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " After "
+       },
+       {
+        "type": "text",
+        "text": "100 moves",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ", which note is the musician on"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "D"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "F"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Gb"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ab"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "B"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 10,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which plasma component makes up the greatest proportion of blood plasma by amount"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Albumin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Water"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Fibrinogen"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Glucose"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ions"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 11,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which hormone is most directly responsible for increasing water permeability in the kidney collecting ducts"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Aldosterone"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Renin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Antidiuretic hormone (ADH)"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Angiotensin II"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Brain natriuretic peptide (BNP)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 12,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "A patient has an abnormally high growth hormone level that persists after the epiphyseal plates have closed. Which condition is most likely"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Gigantism"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Acromegaly"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Tetany"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Pituitary dwarfism"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Hyperthyroidism"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 13,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which cell type is primarily responsible for synthesizing collagen in connective tissue"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Neutrophil"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Fibroblast"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Mast cell"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Neuron"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Adipocyte"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 14,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which structure greatly increases the absorptive surface of the small-intestinal mucosa by forming finger-like projections"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Haustra"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Villi"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Rugae"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Crypts"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Brunner glands"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 15,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which statement best describes the Frank-Starling mechanism of the heart"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Greater ventricular filling generally produces a stronger ventricular contraction"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Heart rate rises whenever arterial pressure falls"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Contractility is determined only by sympathetic stimulation"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Systole and diastole must have equal durations"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Stroke volume decreases as ventricular filling increases"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 16,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which event marks the beginning of the common pathway of blood coagulation"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Formation of prothrombinase"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Release of tissue factor"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Conversion of fibrin into fibrinogen"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Platelet adhesion"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Conversion of plasminogen into plasmin"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 17,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which organelle contains hydrolytic enzymes and participates in intracellular digestion and recycling"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Peroxisome"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Lysosome"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Golgi apparatus"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Centriole"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ribosome"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 18,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "The immediate energy source used by primary active-transport pumps is usually"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "ATP"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Glucose directly"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A concentration gradient only"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "DNA hydrolysis"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Proton gradient alone"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 19,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which sequence correctly represents a typical reflex arc"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Receptor → afferent neuron → integration center → efferent neuron → effector"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Effector → afferent neuron → receptor → integration center → efferent neuron"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Receptor → efferent neuron → integration center → afferent neuron → effector"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Afferent neuron → receptor → effector → integration center → efferent neuron"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Integration center → receptor → afferent neuron → efferent neuron → effector"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 20,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which neuroglial cell forms myelin around axons in the peripheral nervous system"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Oligodendrocyte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Astrocyte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Schwann cell"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Microglial cell"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Satellite cell"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 21,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which hormone stimulates gallbladder contraction and promotes release of bile into the small intestine"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Secretin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Gastrin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Cholecystokinin (CCK)"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Insulin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Motilin"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 22,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "The myenteric (Auerbach) plexus is located primarily"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Within the mucosa"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Between the muscle layers of the muscularis externa"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Inside the serosa"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Within the lamina propria"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Within the submucosa"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 23,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which nitrogen-containing waste is the major form excreted by humans"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ammonia"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Urea"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Uric acid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Nitrogen gas"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Creatinine"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 24,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "What normally happens to the heme portion of hemoglobin after aged erythrocytes are broken down"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is converted to biliverdin and then bilirubin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is converted directly into amino acids"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It returns intact to the bone marrow"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It becomes transferrin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is converted directly into glucose"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 25,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which leukocyte is especially important for rapid phagocytosis of bacteria during acute inflammation"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Neutrophil"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "B lymphocyte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Basophil"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Plasma cell"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Eosinophil"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 26,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which of the following is NOT a classic sign of acute inflammation"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Heat"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Redness"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Swelling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Cyanosis"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Pain"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 27,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which statement about p53 is correct"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is normally an oncogene that accelerates proliferation"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is a tumor-suppressor protein and is mutated in many cancers"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is a membrane receptor for growth hormone"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It functions only during meiosis"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "It is a membrane channel for insulin"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 28,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Mendel's F1 offspring from a classic monohybrid cross between true-breeding parents typically"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Show an intermediate phenotype in complete dominance"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "All have the same heterozygous genotype"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Contain only recessive alleles"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Display two phenotypes in a 3:1 ratio"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "All F1 offspring are homozygous recessive"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 29,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Why are most cells microscopic in size"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Their surface area increases faster than volume"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Their volume increases faster than surface area as size increases"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Volume and surface area decrease together"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "DNA cannot function in large cells"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "DNA is unable to replicate in large cells"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 30,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which substance released from an axon terminal carries a signal across a chemical synapse"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Neurotransmitter"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Action potential"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Sodium-potassium pump"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Myelin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Acetylcholinesterase"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 31,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "A color-blind man ("
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "X^{b}Y"
+        }
+       },
+       {
+        "type": "text",
+        "text": ") and a carrier woman ("
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "X^{B}X^{b}"
+        }
+       },
+       {
+        "type": "text",
+        "text": ") have two children. What is the probability that the first is a color-blind boy AND the second is a girl who is not color-blind"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/8"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/16"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/32"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/2"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 32,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which statement best describes energy transfer through trophic levels"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Available energy generally increases at higher levels"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Energy and usually biomass decrease as one moves to higher trophic levels"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Biomass always increases while energy decreases"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "No energy is lost between trophic levels"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Energy is completely recycled at each trophic level"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 33,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which option has the highest lattice enthalpy"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "LiCl"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "NaF"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "CaS"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "MgO"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "K2O"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 34,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Evaluate the most likely bond angle at nitrogen atom in"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "NO^{-}_{2}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "107"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "180"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "177"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "120"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "117"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 35,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "the raction pathway for a reversible reaction is shown below"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "[Figure missing: upload the image \"6032846368776326881.jpg\"]",
+        "marks": [
+         {
+          "type": "italic"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the enthalpy change for the forward reaction is +70KJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the enthalpy change for the reverse reaction is +30KJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the enthalpy change for the reverse reaction is +100KJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the activation energy for the reverse reaction is +100KJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the activation energy for the forward reaction is -100KJ"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": [
+    "6032846368776326881.jpg"
+   ]
+  },
+  {
+   "n": 36,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "following equations describe how sulfuric acid dissolves"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "H_{2}SO_{4} + H_{2}O \\rightarrow H_{3}O^{+} + HSO_{4}^{-}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "HSO_{4}^{-} + H_{2}O \\rightleftharpoons H_{3}O^{+} + SO_{4}^{2-}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "which statement about these two reactions is correct"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "H_{2}SO_{4}"
+         }
+        },
+        {
+         "type": "text",
+         "text": " acts as oxidizing agent"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "HSO_{4}^{-}"
+         }
+        },
+        {
+         "type": "text",
+         "text": " acts as oxidizing agent"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "HSO_{4}^{-}"
+         }
+        },
+        {
+         "type": "text",
+         "text": " acts as reducing agent"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "SO_{4}^{2-}"
+         }
+        },
+        {
+         "type": "text",
+         "text": " acts as a base"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "HSO_{4}^{-}"
+         }
+        },
+        {
+         "type": "text",
+         "text": " acts as strong acid"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 37,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "which reaction is impossible to occur in standard condition"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Al(s) + 3Cu^{+}(aq) \\xrightarrow[]{} 3Cu(s) + Al^{3+}(aq)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Mg(s) + Zn^{2+}(aq) \\xrightarrow[]{} Mg^{2+}(aq) + Zn(s)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Na(s) + K^{+}(aq) \\xrightarrow[]{} Na^{+}(aq) + K(s)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Fe(s) + Ni^{3+}(aq) \\xrightarrow[]{} Fe^{3+}(aq) + Ni(s)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Ca(s) + 2Na^{+}(aq) \\xrightarrow[]{} Ca^{2+}(aq) + 2Na(s)"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 38,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "The atoms A&B electronic configuration is shown below which compound are they likely to form"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " A:1s2 2s2 2p6 3s2 3p6 3d7 4s2"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " B:1s2 2s2 2p3"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A3B"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "AB3"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A2B3"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "A2B"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "AB"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 39,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which of the following esterification reactions below could give rise to propyl butanoat"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Methanol & hexanoic acid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Butanol & propanoic acid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ethanol & pentanoic acid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Butanol & butanoic acid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Propanol & butanoic acid"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 40,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "How many of the following acids are weak"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "HF"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "H_{2}SO_{4}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "H_{2}CO_{3}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "HNO_{3}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "NH_{4}^{+}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "HCOOH"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "HCN"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "3"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "5"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 41,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which option can make the equilibrium constant of"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "N_{2} + 3H_{2} \\rightarrow 2NH_{3}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "increase"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "ΔH = -92"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "increase N2 concentration"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "increase pressure"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "decrease temperature"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "adding catalyst"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "increase temperature"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 42,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which of the following is a property of a system at equilibrium"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the rate of forward reaction is minimum and rate of reverse reaction is maximum"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the rate of the both reactions are maximum"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the concentration of products and reactant is equal"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the rate of forward reaction and reverse reaction are zero"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the rate of forward reaction is equal to the rate of reverse reaction"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 43,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "In which reaction does a single nitrogen atom have the gratest change in oxidation number"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "3NO_{2} +H_{2}O \\xrightarrow[]{} 2HNO_{3} +NO"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "4NH_{3} + 5O_{2} \\xrightarrow[]{} 4NO + 6H_{2}O"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "2NO + O_{2} \\xrightarrow[]{} 2NO_{2}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "N_{2} + 3H_{2} \\xrightarrow[]{} 2NH_{3}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "4NH_{3} + 6NO \\xrightarrow[]{} 5N_{2} + 6H_{2}O"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 44,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "How many of the compounds below has the shape of bent(v shape)"
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "ClF_{2}^{+}"
+        }
+       },
+       {
+        "type": "hardBreak"
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "XeO_{4}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "H_{3} O^{+}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "NO^{-}_{3}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "NO^{-}_{2}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "ClO^{-}_{3}"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "H_{2}O"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "SO^{}_{2}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "3"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "6"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 45,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which equation defines the lattice enthalpy of the NaCl"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "NaCl_{(s)} \\longrightarrow Na^{+}_{(aq)}+Cl_{2(g)}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "NaCl_{(s)} \\longrightarrow Na^{}_{(g)}+Cl_{2(g)}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "NaCl_{(s)} \\longrightarrow Na^{}_{(s)}+Cl_{2(g)}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "NaCl_{(s)} \\longrightarrow Na^{+}_{(g)}+Cl^{-} _{(g)}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "NaCl_{(s)} \\longrightarrow Na^{+}_{(aq)}+Cl^{-} _{(aq)}"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 46,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which of the following elements has the greatest second ionizations energy"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "K"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "S"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Cl"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Ar"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Na"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 47,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "Which species represented by the following formulae has the largest radius"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "N^{3-}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "F^{-}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Ne"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "Na^{+}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "O^{2-}"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 48,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "if"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "A=\\sqrt[5]{4\\sqrt[3]{16} } \\times (\\frac{1}{2})^{-\\frac{4}{3} }"
+        }
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "what is the value of"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "(2A)^{-\\frac{1}{3} }"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "0.25"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "0.5"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "0.75"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 49,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "given that log5=0.7 what is the value of log16"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1.2"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1.4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1.6"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1.8"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 50,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "in a bag there are 4 blue balls and 6 yellow balls, indistinguishable by touch. two draws are made with replacement. what is the probability of drawing two yellow balls"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "49/100"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "9/25"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "3/10"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "30/45"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "1/3"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 51,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "what is the solution set of the inequality"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "x^{5}\\lt x^{}\\lt x^{4}"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "A)(-\\infty,-1)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "B)(-1,0)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "(-1,1)-{0}"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "(0,1)"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "E)(2,+\\infty )"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 52,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "at point (p) on a circle, a tangent is drawn. the tangent makes an acute angle (x) with the chord (PQ). considering any point (R) on the larger of the arcs (PQ), denoted by (y) as the angle (PRQ), what relationship exists between the angles x and y"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "they are explementary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "there is no relationship between two angles"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "they are equal"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "they are complementary"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "they are supplementary"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 53,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a cylinder has a volume of "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "350\\pi cm^{3}"
+        }
+       },
+       {
+        "type": "text",
+        "text": " . its height is 7cm. what is the radius of its base"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "5cm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "\\sqrt{50}"
+         }
+        },
+        {
+         "type": "text",
+         "text": "cm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "\\sqrt{10}"
+         }
+        },
+        {
+         "type": "text",
+         "text": "cm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "10cm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "the radius can not be determined"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 54,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "in the right triangle ABC, the legs are "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "AB=3\\sqrt{5},AC=6"
+        }
+       },
+       {
+        "type": "text",
+        "text": ". if the altitude (AH) and the median (AM) are drawn, how many times larger is the area of triangle ABC compared to the area of triangle AHM"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "16"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "10"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "18"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "15"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "12"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 55,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "the engine of a car is developing a power of 120KW when it is moving on a horizontal road at a constant speed of 80km/h. estimate the total horizontal force opposing the motion of the car"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "5.4\\times 10^{3}"
+         }
+        },
+        {
+         "type": "text",
+         "text": "N"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "5.4N"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "2.7\\times 10^{3}"
+         }
+        },
+        {
+         "type": "text",
+         "text": "N"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2.7N"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "none of the above"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 56,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "an ideal gas is kept at a constant temperature (T). initially it has pressure (P) and volume (V). the gas is then compressed isothermally so that its pressure becomes four times greater. what is the new volume of the gas and by what percentage has the volume changed compared to the initial volume"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2V,100%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "2V,200%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "V/4,75%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "V/4,25%"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "none of the above"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 57,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a resistor of resistance "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "8 Ω"
+        }
+       },
+       {
+        "type": "text",
+        "text": " is connected to a power supply. the current increases linearly from 1A to 3A over a period of 2 minutes assuming the change in current is uniform, how much total electrical energy is dissipated in the resistor during these 2 minutes"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "A)7.2\\times 10^{3} J"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "B)3.84\\times 10^{3}J"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "C)1.44\\times 10^{2}J"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "D)2.16\\times 10^{4}J"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "E)3.6\\times 10^{4}J"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 58,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a particle with electric charge q=-1mC is moving horizontally towards the west with a speed of "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "10^{5}"
+        }
+       },
+       {
+        "type": "text",
+        "text": "m/s. if earth's magnetic field has a magnitude of 0.5 gauss and is horizontal, what is the magnitude and direction of the magnetic force acting on the particle"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "(1T=10000G)"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "A)6\\times 10^{-3} upward"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "B)6\\times 10^{-4} upward"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "C)6\\times 10^{-3} downward"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "D)6\\times 10^{-4} downward"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "E)5\\times 10^{-3} upward"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 59,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a particle moves along a circle of radius "
+       },
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "\\frac{1}{2}"
+        }
+       },
+       {
+        "type": "text",
+        "text": "m with constant angular speed 3rad/s. determine the centrepetal acceleration of the particle"
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "A)4.5m/s^{2}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "B)9m/s^{2}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "C)18m/s^{2}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "D)36m/s^{2}"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "mathInline",
+         "attrs": {
+          "latex": "E)72m/s^{2}"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  },
+  {
+   "n": 60,
+   "stem": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "text",
+        "text": "a 500-gram mass is attached to the end of a light spring and set into small-amplitude vertical simple harmonic motion. if the spring constant is 20N/m, how many complete oscillations per minute does the mass perform"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "content": [
+       {
+        "type": "mathInline",
+        "attrs": {
+         "latex": "use\\pi^{2}=10"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": [
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "12"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "18"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "30"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "60"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "doc",
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "6"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "missingFigures": []
+  }
+ ]
+}

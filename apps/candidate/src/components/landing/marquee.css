@@ -1,0 +1,24 @@
+/* Constant-speed subject ticker; the track holds two identical halves and moves exactly one of them. */
+.ea-marquee-track {
+  animation-name: ea-marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes ea-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ea-marquee-track {
+    animation: none;
+  }
+}
+
+/* a pause while pointing at it, so a subject can be read */
+.ea-marquee:hover .ea-marquee-track {
+  animation-play-state: paused;
+}

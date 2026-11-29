@@ -8,3 +8,4 @@ docs/BUILD_PROMPT.md
 apps/api/prisma/migrations
 storage
 docs/cr-02-landing/
+apps/api/data/

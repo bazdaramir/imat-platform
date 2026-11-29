@@ -15,6 +15,8 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { apiError, AuthContext } from '../common/http';
 import { toUserDto, userInclude } from '../users/user.mapper';
 import { PasswordService } from './password.service';
+import { MfaService } from './mfa.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { SessionService } from './session.service';
 
 // A lockout is per username AND address, so someone typing wrong passwords for a victim's username cannot lock
@@ -31,6 +33,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
+    private readonly mfa: MfaService,
+    private readonly alerts: SecurityAlertService,
     private readonly limiter: RateLimitService,
     private readonly audit: AuditService,
     @Inject(REDIS) private readonly redis: Redis,
@@ -82,9 +86,10 @@ export class AuthService {
       where: { username, deletedAt: null },
       include: userInclude,
     });
-    const ok = user
-      ? await this.passwords.verify(user.passwordHash, input.password)
-      : await this.passwords.verifyDummy(input.password);
+    const check = user
+      ? await this.passwords.verifyDetailed(user.passwordHash, input.password)
+      : { ok: await this.passwords.verifyDummy(input.password), rehash: false };
+    const ok = check.ok;
 
     await this.prisma.loginAttempt.create({
       data: { username, ip: meta.ip, success: ok && !!user },
@@ -110,8 +115,6 @@ export class AuthService {
       );
     }
 
-    await this.redis.del(failKey(username, meta.ip));
-
     if (
       user.status !== 'ACTIVE' &&
       !(user.status === 'PENDING_PAYMENT' && user.role === 'CANDIDATE')
@@ -132,6 +135,51 @@ export class AuthService {
       );
     }
 
+    // Two-step sign-in (staff). The failure counters are cleared only AFTER this step, so a right password cannot be
+    // used to reset the lockout while guessing codes.
+    if (user.role !== 'CANDIDATE' && user.totpEnabledAt) {
+      if (!input.totpCode) {
+        throw apiError(
+          HttpStatus.UNAUTHORIZED,
+          ErrorCodes.MFA_REQUIRED,
+          'Enter the 6-digit code from your authenticator app.',
+        );
+      }
+      if (!(await this.mfa.verifyCode(user, input.totpCode))) {
+        await this.registerFailure(username, meta.ip);
+        await this.audit.log({
+          actorId: user.id,
+          action: 'auth.mfa_failed',
+          entity: 'session',
+          diff: { app: input.app },
+          ip: meta.ip,
+        });
+        throw apiError(
+          HttpStatus.UNAUTHORIZED,
+          ErrorCodes.MFA_INVALID,
+          'That code is not right or was already used. Wait for the next code and try again.',
+        );
+      }
+    }
+    await this.redis.del(failKey(username, meta.ip));
+    if (user.role !== 'CANDIDATE' && user.totpEnabledAt) {
+      // a recovery code may just have been spent: report the real number left
+      const fresh = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { totpRecoveryHashes: true },
+      });
+      if (fresh) user.totpRecoveryHashes = fresh.totpRecoveryHashes;
+    }
+
+    if (check.rehash) {
+      // Pepper added after this password was set: store it in the new form now that we know the password.
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await this.passwords.hash(input.password) },
+      });
+    }
+    if (user.role !== 'CANDIDATE') await this.alertIfNewAddress(user, meta.ip);
+
     const session = await this.sessions.create(user, meta);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await this.audit.log({
@@ -143,8 +191,33 @@ export class AuthService {
       ip: meta.ip,
     });
 
-    const me: MeDto = { user: toUserDto(user, user.role), region: this.cfg.REGION };
+    const me: MeDto = {
+      user: toUserDto(user, user.role),
+      region: this.cfg.REGION,
+      mfa: this.mfa.statusOf(user),
+    };
     return { session, me };
+  }
+
+  /** A staff member signing in from an address none of their recent sessions used. */
+  private async alertIfNewAddress(
+    user: { id: string; username: string; role: string },
+    ip: string,
+  ): Promise<void> {
+    const recent = await this.prisma.session.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+      select: { ip: true },
+    });
+    // The very first sign-in has nothing to compare with.
+    if (recent.length > 0 && !recent.some((s) => s.ip === ip)) {
+      await this.alerts.raise(
+        'staff_new_ip',
+        { username: user.username, role: user.role },
+        { actorId: user.id, ip, subject: `${user.id}:${ip}` },
+      );
+    }
   }
 
   private async registerFailure(username: string, ip: string): Promise<void> {
@@ -152,6 +225,16 @@ export class AuthService {
     const n = await this.redis.incr(failKey(username, ip));
     if (n === 1) await this.redis.expire(failKey(username, ip), window * 3);
     if (n >= this.cfg.LOCKOUT_FAILURES) {
+      const staff = await this.prisma.user.findFirst({
+        where: { username, deletedAt: null, role: { not: 'CANDIDATE' } },
+        select: { id: true },
+      });
+      if (staff)
+        await this.alerts.raise(
+          'staff_lockout',
+          { username },
+          { actorId: staff.id, ip, subject: username },
+        );
       await this.redis.set(lockKey(username, ip), '1', 'EX', window);
       await this.redis.del(failKey(username, ip));
     }
@@ -179,7 +262,11 @@ export class AuthService {
       where: { id: auth.userId },
       include: userInclude,
     });
-    return { user: toUserDto(user, user.role), region: this.cfg.REGION };
+    return {
+      user: toUserDto(user, user.role),
+      region: this.cfg.REGION,
+      mfa: this.mfa.statusOf(user),
+    };
   }
 
   async changePassword(
@@ -195,6 +282,7 @@ export class AuthService {
         'Current password is incorrect.',
       );
     }
+    this.passwords.assertPolicy(user.role, input.newPassword, user.username);
     if (input.currentPassword === input.newPassword) {
       throw apiError(
         HttpStatus.BAD_REQUEST,

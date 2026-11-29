@@ -4,6 +4,7 @@ import { ErrorCodes, type Role } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { SessionService } from '../auth/session.service';
 import {
+  ALLOW_PENDING_MFA,
   ALLOW_PENDING_PASSWORD,
   ALLOW_PENDING_PAYMENT,
   IS_PUBLIC,
@@ -26,6 +27,7 @@ export class CsrfGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AppRequest>();
     if (!MUTATING.has(req.method)) return true;
     if (String(req.headers.authorization ?? '').startsWith('Bearer ')) return true;
+    if (req.url.startsWith('/api/v1/public/csp-report')) return true; // browser-sent violation reports, log-only
     if (req.url.startsWith('/internal/')) return true; // peer-to-peer, HMAC-authenticated (Stage 6)
     if (!req.headers['x-requested-with']) {
       throw apiError(HttpStatus.FORBIDDEN, ErrorCodes.CSRF, 'Missing X-Requested-With header.');
@@ -69,6 +71,14 @@ export class AuthGuard implements CanActivate {
         HttpStatus.FORBIDDEN,
         ErrorCodes.PASSWORD_CHANGE_REQUIRED,
         'You must change your password before continuing.',
+      );
+    }
+    const allowMfa = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_MFA, targets);
+    if (req.auth.mfaSetupRequired && !allowMfa) {
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        ErrorCodes.MFA_SETUP_REQUIRED,
+        'Set up two-step sign-in before continuing.',
       );
     }
     return true;

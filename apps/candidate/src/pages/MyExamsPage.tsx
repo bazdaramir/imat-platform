@@ -31,6 +31,7 @@ import {
   t,
   useDocumentTitle,
 } from '@imat/ui';
+import { TakenExams } from '../reports/TakenExams';
 
 /** Re-render every 30 s so "opens in / closes in" stays current. */
 function useNow(ms = 30_000): number {
@@ -182,6 +183,9 @@ export function MyExamsPage() {
             title={t('candidate.myExamsEmpty')}
             body={t('candidate.myExamsEmptyBody')}
           />
+          <div className="px-4 pb-4">
+            <TakenExams />
+          </div>
         </Card>
       ) : (
         <>
@@ -271,6 +275,7 @@ export function MyExamsPage() {
               </div>
             ) : null}
           </Group>
+          {needle ? null : <TakenExams />}
           {needle && !open.some(hit) && !upcoming.some(hit) && !done.some(hit) ? (
             <p className="py-10 text-center text-sm text-ink-muted">
               {t('candidate.exams.noMatch')}

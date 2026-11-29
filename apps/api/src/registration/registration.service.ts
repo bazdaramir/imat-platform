@@ -28,6 +28,7 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { CryptoService } from '../common/crypto.service';
 import { CaptchaService } from '../captcha/captcha.service';
 import { RatesService } from '../rates/rates.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { MediaService } from '../media/media.service';
 import { apiError, AuthContext } from '../common/http';
 import { RegistrationSettingsService } from './settings.service';
@@ -55,6 +56,7 @@ export class RegistrationService {
     private readonly rates: RatesService,
     private readonly settings: RegistrationSettingsService,
     private readonly media: MediaService,
+    private readonly alerts: SecurityAlertService,
     @Inject(ENV) private readonly cfg: Env,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
@@ -92,12 +94,16 @@ export class RegistrationService {
           : plans.length === 0
             ? 'NO_PLANS'
             : null;
+    // While sign-up is closed the plans (and their prices) stay private, unless the team chose to show prices.
+    const site = await this.prisma.setting.findUnique({ where: { key: 'site.settings' } });
+    const showPrices =
+      (site?.value as { flags?: { showPrices?: boolean } } | null)?.flags?.showPrices === true;
     return {
       open: reason === null,
       reason,
       cardAvailable: rate !== null,
       peerUrl: this.cfg.REGION !== 'IR' ? this.cfg.PEER_PUBLIC_URL || null : null,
-      plans: plans.map((p) => ({
+      plans: (reason === null || showPrices ? plans : []).map((p) => ({
         id: p.id,
         title: p.title,
         description: p.description,
@@ -597,7 +603,11 @@ export class RegistrationService {
           ErrorCodes.CONFLICT,
           'This payment was already reviewed.',
         );
-      await tx.user.update({ where: { id: o.userId }, data: { status: 'ACTIVE' } });
+      // Only a person still waiting for payment is activated; an account that staff disabled stays disabled.
+      await tx.user.updateMany({
+        where: { id: o.userId, status: 'PENDING_PAYMENT' },
+        data: { status: 'ACTIVE' },
+      });
       const tags = await tx.tag.findMany({
         where: { id: { in: o.plan.grantsTagIds } },
         select: { id: true },
@@ -620,7 +630,22 @@ export class RegistrationService {
       );
     });
     await this.sessions.invalidateUserCache(o.userId);
+    await this.watchDecisionRate(actor);
     return this.paymentDetail(id);
+  }
+
+  /** More than 20 approvals by one person within 10 minutes is unusual (a stolen account, or a mistake): tell someone. */
+  private async watchDecisionRate(actor: { userId: string; ip: string }): Promise<void> {
+    const key = `pay:decisions:${actor.userId}`;
+    const n = await this.redis.incr(key);
+    if (n === 1) await this.redis.expire(key, 600);
+    if (n > 20) {
+      await this.alerts.raise(
+        'payment_burst',
+        { approvals: n, windowMinutes: 10 },
+        { actorId: actor.userId, ip: actor.ip },
+      );
+    }
   }
 
   async reject(

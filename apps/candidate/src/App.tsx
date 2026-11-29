@@ -6,6 +6,7 @@ import {
   RequireSession,
   Spinner,
   EasterEggProvider,
+  useSite,
   TypographyCheck,
   useMe,
   usePublicConfig,
@@ -99,8 +100,13 @@ export function App() {
   const cfg = usePublicConfig();
   const routeOff = useRouteEggsDisabled();
   const disabled = routeOff || cfg.data?.easterEggsEnabled === false;
+  const site = useSite();
   return (
-    <EasterEggProvider disabled={disabled}>
+    <EasterEggProvider
+      disabled={disabled}
+      greeting={site.content.potato.greeting}
+      tips={site.content.potato.tips}
+    >
       <Suspense
         fallback={
           <div className="flex min-h-[40vh] items-center justify-center">
@@ -112,6 +118,7 @@ export function App() {
           <Route path="/login" element={<CandidateLoginPage />} />
           <Route path="/typography" element={<TypographyCheck />} />
           <Route path="/theme-preview" element={<ThemePreviewPage />} />
+          <Route path="/preview/site" element={<LandingPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

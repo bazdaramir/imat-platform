@@ -8,6 +8,7 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
+import './hero-island.css';
 import { CloudStack, lightningAt, type CloudLook } from './cloud-shader';
 import { useRef } from 'react';
 
@@ -42,6 +43,11 @@ export interface IslandLayers {
 
 const pct = (v: number) => `${v}%`;
 
+/** Phones and touch screens: no pointer or scroll parallax and fewer particles — scrolling must stay smooth. */
+const LITE =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+
 function useDepth() {
   const px = useMotionValue(0),
     py = useMotionValue(0);
@@ -73,9 +79,8 @@ function Layer({
   className?: string;
 }) {
   const x = useTransform(d.sx, (v) => -v * depth);
-  const y = useTransform(
-    [d.sy, d.scrollY] as MotionValue<number>[],
-    ([p, s]: number[]) => -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
+  const y = useTransform([d.sy, d.scrollY] as MotionValue<number>[], ([p, s]: number[]) =>
+    LITE ? 0 : -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
   );
   return (
     <motion.div className={`absolute inset-0 ${className}`} style={{ x, y }}>
@@ -206,7 +211,7 @@ const STARS = Array.from({ length: 50 }, (_, i) => ({
 function Stars() {
   return (
     <>
-      {STARS.map((s, i) => (
+      {(LITE ? STARS.slice(0, 20) : STARS).map((s, i) => (
         <span
           key={i}
           aria-hidden
@@ -318,7 +323,7 @@ function Motes({ mood }: { mood: 'day' | 'dusk' }) {
     mood === 'dusk' ? '0 0 12px 3px rgba(255,214,120,0.55)' : '0 0 8px 2px rgba(255,240,200,0.4)';
   return (
     <>
-      {MOTES.map((m, i) => (
+      {(LITE ? MOTES.slice(0, 8) : MOTES).map((m, i) => (
         <span
           key={i}
           aria-hidden
@@ -422,36 +427,23 @@ export function HeroIsland({
   const d = useDepth();
   const L = layers;
   const dusk = L.mood === 'dusk';
+  // +112px overscan: the deepest layer moves ±40px with the pointer, so no plate or canvas edge is ever revealed
   // cover on landscape; on tall phones cap the zoom (≤ 2.5× width) and let the sky gradient fill above/below
   // `zoom` < 1 shows more of the still than a plain cover crop; the gaps above/below are filled
   // with a gradient sampled from the still's own top/bottom edges (and the edges are feathered).
-  const box = `max(100cqw, min(calc(100cqh * ${L.aspect} * ${zoom}), 250cqw))`;
+  const box = `max(calc(100cqw + 112px), min(calc(100cqh * ${L.aspect} * ${zoom}), 250cqw))`;
   const skyFill =
     L.mood === 'dusk'
       ? 'linear-gradient(to bottom, #00133A 0%, #0B2560 30%, #22458E 60%, #203E82 100%)'
       : 'linear-gradient(to bottom, #76A3CB 0%, #A9B9CF 30%, #DABEB7 60%, #BAA5AB 100%)';
   return (
     <div
-      className="absolute inset-0 overflow-hidden [container-type:size]"
-      style={{ background: skyFill }}
+      className="ea-hi absolute inset-0 overflow-hidden [container-type:size]"
+      style={{ background: skyFill, ['--ea-box' as string]: box }}
       aria-hidden={!alt}
       role={alt ? 'img' : undefined}
       aria-label={alt || undefined}
     >
-      <style>{`
-        .ea-isail{left:100%;animation-name:ea-isail;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}
-        @keyframes ea-isail{from{transform:translateX(0)}to{transform:translateX(calc(-100% - ${box}))}}
-        .ea-float{animation:ea-float 9s ease-in-out infinite}
-        .ea-star{animation:ea-twk 3s ease-in-out infinite;will-change:opacity}
-        @keyframes ea-twk{0%,100%{opacity:.2}50%{opacity:1}}
-        .ea-shoot{opacity:0;rotate:-22deg;animation:ea-shoot 10s ease-in infinite}
-        @keyframes ea-shoot{0%,88%{transform:translate(0,0);opacity:0}90%{opacity:1}100%{transform:translate(-300%,800%);opacity:0}}
-        .ea-mote{animation:ea-mote 6s ease-in-out infinite;will-change:transform,opacity}
-        .ea-mote-day{--mo:.6}
-        @keyframes ea-mote{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(14px,-36px);opacity:var(--mo,1)}60%{transform:translate(-8px,-8px);opacity:calc(var(--mo,1)*.5)}}
-        @keyframes ea-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-1.4%) rotate(-0.35deg)}}
-        @media (prefers-reduced-motion: reduce){.ea-isail{animation:none;left:30%}.ea-float,.ea-star,.ea-shoot,.ea-mote{animation:none}}
-      `}</style>
       <AnimatePresence initial={false}>
         <motion.div
           key={L.island}

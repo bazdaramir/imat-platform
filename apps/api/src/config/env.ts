@@ -38,7 +38,7 @@ const envSchema = z.object({
   BONBAST_API_URL: z.string().default('https://bonbast.com/webservice/rates'),
   /** Bonbast quotes Toman; we store IRR. */
   BONBAST_UNIT: z.enum(['TOMAN', 'IRR']).default('TOMAN'),
-  RATE_REFRESH_MINUTES: int(15),
+  RATE_REFRESH_MINUTES: int(5),
   /** IR → INTL sync cycle (ms) and rows per batch. */
   SYNC_INTERVAL_MS: int(5000),
   SYNC_BATCH: int(200),
@@ -57,7 +57,24 @@ const envSchema = z.object({
   VIDEO_MAX_MB: int(2048),
   VIDEO_TOKEN_TTL_S: int(300),
   SESSION_TTL_HOURS: int(12),
+  /** A session ends this long after sign-in however active it is (the 12 h above is the idle limit). */
+  SESSION_ABSOLUTE_HOURS: int(168),
+  /** Newest N sessions per account stay valid; signing in on one more device ends the oldest. */
+  SESSION_MAX_PER_USER: int(10),
   COOKIE_SECURE: bool(true),
+  /**
+   * A secret mixed into every password hash (Argon2 "secret"/pepper), kept in the environment instead of the database:
+   * a stolen database alone cannot be cracked offline. Losing it makes all passwords unusable: back it up with the
+   * other keys. Empty = no pepper (development). Passwords hashed before it was set are upgraded at their next sign-in.
+   */
+  PASSWORD_PEPPER: z.string().default(''),
+  /** Security alerts are also POSTed here (Telegram sendMessage URL, Slack/Discord/Mattermost webhook). Optional. */
+  ALERT_WEBHOOK_URL: z.string().default(''),
+  /** ClamAV daemon for uploaded files (the "av" compose profile). Empty = no scan. */
+  CLAMAV_HOST: z.string().default(''),
+  CLAMAV_PORT: int(3310),
+  /** Staff must set up two-step sign-in (authenticator app) before they can use the panel. Required in production. */
+  MFA_ENFORCE: bool(false),
   RATE_LIMIT_LOGIN_USER_PER_MIN: int(5),
   RATE_LIMIT_LOGIN_IP_PER_MIN: int(20),
   RATE_LIMIT_GENERIC_PER_MIN: int(100),
@@ -114,6 +131,14 @@ export function productionProblems(c: Env): string[] {
       'SIGNING_SECRET, NATIONAL_ID_KEY, NATIONAL_ID_HMAC_KEY and CAPTCHA_SECRET must all be different',
     );
   if (c.PEER_URL || c.REGION === 'INTL') strong('SYNC_SHARED_SECRET', c.SYNC_SHARED_SECRET);
+  if (!c.MFA_ENFORCE)
+    out.push(
+      'MFA_ENFORCE must be true (staff need two-step sign-in); the owner account can reach everything',
+    );
+  if (c.PASSWORD_PEPPER.length < 32 || PLACEHOLDER.test(c.PASSWORD_PEPPER))
+    out.push(
+      'PASSWORD_PEPPER must be set to at least 32 random characters (openssl rand -base64 48)',
+    );
   if (!c.COOKIE_SECURE) out.push('COOKIE_SECURE must be true (serve the site over HTTPS)');
   if (c.SEED_DEMO && !c.SHOWCASE)
     out.push(

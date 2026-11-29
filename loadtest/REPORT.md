@@ -53,3 +53,40 @@ Postgres saw at most 36 connections (7 active) thanks to PgBouncer. The load is 
 - **Repeat this test on the real IR server (8 vCPU / 16 GB) before exam day**, with k6 run from a second machine.
 - Images are not part of this run (their links are signed and cached by the browser; the room preloads them).
 - Login rate limit per IP was raised for the test, because all virtual users share one IP.
+
+## Re-run on 2026-11-25 (current code: scrolling room, admin features, live-rate worker)
+
+Same machine and the same script as above, **4 API processes**. Everything passed.
+
+| request                     | p50 ms | p95 ms | p99 ms | max ms |
+| --------------------------- | -----: | -----: | -----: | -----: |
+| login                       |     54 |     76 |     91 |    145 |
+| start / resume (whole exam) |     28 |     52 |     69 |     96 |
+| save answer                 |    5.4 |     11 |     17 |     97 |
+| heartbeat                   |    7.3 |     14 |     19 |     92 |
+| submit                      |     12 |     24 |     35 |     95 |
+| all requests                |    5.6 |     13 |     40 |    145 |
+
+131,020 requests, failed 0.000%, checks 100%, 120,000 saves, 0 failed. `loadtest.js verify`: **60,000 expected,
+60,000 stored, 0 lost, 0 stale, 0 wrong, 0 duplicates**, 1,000 of 1,000 attempts submitted. Peak CPU: API 49 to 115%
+per process, Postgres 90%, PgBouncer 37%, nginx 19%; at most 36 Postgres connections.
+
+### Browsing load (`loadtest/browse.js`): 600 visitors/candidates + a few admins at once, 2 minutes
+
+Landing page, public config and plans, candidate sign-in, "my exams / results / archive", and admin lists (dashboard,
+exams, users, question bank, payments, rates, topics). About 83,000 requests.
+
+| kind                                         | p50 ms | p95 ms | p99 ms |
+| -------------------------------------------- | -----: | -----: | -----: |
+| pages (nginx)                                |      1 |      9 |     28 |
+| candidate API (me/exams, results, …)         |     38 |    318 |    772 |
+| admin lists                                  |      2 |     24 |    605 |
+| login (600 users signing in again and again) |    270 |  1,576 |  2,271 |
+
+There were **no 5xx errors**. The failures that remain (about 1%) are all `429 Too Many Requests`: the anti-bot limits
+(plans lookup per IP, five logins a minute per account) trip because every virtual user shares one IP and the admin
+users share one account. That is the limiter working, not a fault; in the first run (limits as in production) the same
+limiter produced 43,752 `429`s and zero `5xx`. Login p95 is high only because the test signs 600 people in again every
+~30 s (about 20 a second); the exam-day pattern (1,000 in 3 minutes) gives p95 76 ms.
+
+Still to do before exam day: repeat on the real server with k6 on a second machine (see "Honest limits").

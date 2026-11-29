@@ -25,7 +25,7 @@
 pnpm dev:infra && pnpm db:migrate && pnpm db:seed && pnpm dev
 ```
 
-- http://localhost:5174/login → `leila.moradi` / `Demo12345` → Exams → New exam.
+- http://localhost:5174/login → `leila.moradi` / `SEED_DEMO_PASSWORD` (local development only) → Exams → New exam.
 - Candidates: `sara.ahmadi` (eligible), `hossein.mohammadi` (tagged Debtor), `giulia.bianchi` (abroad).
 - `pnpm test` (shared 37, ui 4, content 27, API 97) · `pnpm e2e` (24, incl. `e2e/exams.spec.ts`).
 

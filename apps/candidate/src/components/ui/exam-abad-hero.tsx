@@ -1,3 +1,4 @@
+import { externalLink } from '../landing/links';
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useRef, type CSSProperties } from 'react';
@@ -120,6 +121,8 @@ export interface NavItem {
 
 export interface ExamAbadHeroProps {
   title?: string;
+  /** Optional short line under the title. */
+  description?: string;
   ctaLabel?: string;
   ctaHref?: string;
   loginHref?: string;
@@ -145,8 +148,9 @@ const DEFAULT_NAV: NavItem[] = [
 
 export function ExamAbadHero({
   title = 'Exam Abad',
-  ctaLabel = 'Register now',
-  ctaHref = '/register',
+  description,
+  ctaLabel = 'Get an account',
+  ctaHref = '#pricing',
   loginHref = '/login',
   logoHref = '/',
   navItems = DEFAULT_NAV,
@@ -229,6 +233,11 @@ export function ExamAbadHero({
           className="absolute bottom-0 left-0 right-0 px-4 pb-2 sm:px-6 md:px-10"
           style={{ y: contentY, opacity: contentOpacity }}
         >
+          {description ? (
+            <p className="mb-3 max-w-xl text-sm sm:text-lg" style={{ color: 'var(--ea-fg)' }}>
+              {description}
+            </p>
+          ) : null}
           <div className="flex flex-col items-start justify-between gap-5 pb-6 sm:flex-row sm:items-end md:pb-8">
             <h1
               aria-label={title}
@@ -239,6 +248,8 @@ export function ExamAbadHero({
             </h1>
             <motion.a
               href={ctaHref}
+              {...externalLink(ctaHref)}
+              data-testid="hero-cta"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.6, ease: EASE }}

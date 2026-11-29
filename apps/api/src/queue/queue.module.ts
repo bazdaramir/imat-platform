@@ -7,6 +7,7 @@ export const QUEUE_IMPORTS = 'imports';
 export const QUEUE_ATTEMPTS = 'attempts';
 export const QUEUE_EXPORTS = 'exports';
 export const QUEUE_VIDEO = 'video';
+export const QUEUE_RECALCULATE = 'recalculate';
 
 @Injectable()
 export class Queues implements OnModuleDestroy {
@@ -14,6 +15,7 @@ export class Queues implements OnModuleDestroy {
   readonly attempts: Queue;
   readonly exports: Queue;
   readonly video: Queue;
+  readonly recalculate: Queue;
   readonly prefix: string;
 
   constructor(redis: RedisConnections, @Inject(ENV) cfg: Env) {
@@ -38,6 +40,11 @@ export class Queues implements OnModuleDestroy {
       prefix: this.prefix,
       defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 },
     });
+    this.recalculate = new Queue(QUEUE_RECALCULATE, {
+      connection: redis.createBullConnection(),
+      prefix: this.prefix,
+      defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 },
+    });
     this.attempts = new Queue(QUEUE_ATTEMPTS, {
       connection: redis.createBullConnection(),
       prefix: this.prefix,
@@ -54,6 +61,7 @@ export class Queues implements OnModuleDestroy {
     await this.attempts.close();
     await this.exports.close();
     await this.video.close();
+    await this.recalculate.close();
   }
 }
 

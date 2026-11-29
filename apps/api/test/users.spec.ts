@@ -65,9 +65,20 @@ describe('user management', () => {
     expect(bad.status).toBe(400);
     const noPhone = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
-      body: newCandidate({ phone: '' }),
+      body: newCandidate({ phone: '', username: 'no.phone' }),
     });
-    expect(noPhone.status).toBe(400);
+    // optional since CR-03: accounts are created from a Telegram chat
+    expect(noPhone.status).toBe(201);
+    const badTelegram = await call(ctx, 'POST', '/api/v1/admin/users', {
+      cookie: admin,
+      body: newCandidate({ username: 'tg.bad', telegramUsername: 'no spaces!' }),
+    });
+    expect(badTelegram.status).toBe(400);
+    const tg = await call(ctx, 'POST', '/api/v1/admin/users', {
+      cookie: admin,
+      body: newCandidate({ username: 'tg.ok', telegramUsername: 'https://t.me/Mani_R99' }),
+    });
+    expect(tg.body.user.telegramUsername).toBe('Mani_R99');
     const badUser = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
       body: newCandidate({ username: 'a b' }),
@@ -92,7 +103,12 @@ describe('user management', () => {
   it('admins default to a forced password change', async () => {
     const r = await call(ctx, 'POST', '/api/v1/admin/users', {
       cookie: admin,
-      body: newCandidate({ username: 'designer2', role: 'QUESTION_DESIGNER', phone: null }),
+      body: newCandidate({
+        username: 'designer2',
+        role: 'QUESTION_DESIGNER',
+        phone: null,
+        password: 'Gentle-Falcon-42',
+      }),
     });
     expect(r.status).toBe(201);
     expect(r.body.user.mustChangePassword).toBe(true);
@@ -248,5 +264,105 @@ describe('user management', () => {
     ).toBe(200);
     const after = (await call(ctx, 'GET', `/api/v1/admin/users/${u.id}`, { cookie: admin })).body;
     expect(after.tags).toEqual([]);
+  });
+});
+
+describe('admin full control of accounts (launch)', () => {
+  const mk = async () =>
+    (
+      await call(ctx, 'POST', '/api/v1/admin/users', {
+        cookie: admin,
+        body: newCandidate(),
+      })
+    ).body.user as { id: string };
+
+  it('the admin can choose the new password; weak ones are refused', async () => {
+    const u = await mk();
+    const weak = await call(ctx, 'POST', `/api/v1/admin/users/${u.id}/reset-password`, {
+      cookie: admin,
+      body: { password: 'short' },
+    });
+    expect(weak.status).toBe(400);
+    const ok = await call(ctx, 'POST', `/api/v1/admin/users/${u.id}/reset-password`, {
+      cookie: admin,
+      body: { password: 'Chosen-By-Admin-42' },
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.password).toBe('Chosen-By-Admin-42');
+    expect(ok.body.user.mustChangePassword).toBe(true);
+    await login(ctx, 'mani.r', 'candidate', 'Chosen-By-Admin-42');
+  });
+
+  it('deleting an account: no more sign-in, hidden from the list, username and phone freed, audited', async () => {
+    const u = await mk();
+    const cookie = await login(ctx, 'mani.r', 'candidate', 'Secret123');
+    const del = await call(ctx, 'DELETE', `/api/v1/admin/users/${u.id}`, { cookie: admin });
+    expect(del.status).toBe(200);
+    expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie })).status).toBe(401);
+    expect((await call(ctx, 'GET', `/api/v1/admin/users/${u.id}`, { cookie: admin })).status).toBe(
+      404,
+    );
+    const list = await call(ctx, 'GET', '/api/v1/admin/users?role=CANDIDATE', { cookie: admin });
+    expect(JSON.stringify(list.body)).not.toContain(u.id);
+    expect(
+      (
+        await call(ctx, 'POST', '/api/v1/auth/login', {
+          body: { username: 'mani.r', password: 'Secret123', audience: 'candidate' },
+        })
+      ).status,
+    ).toBe(401);
+    // the same person can be created again with the same username and phone
+    const again = await call(ctx, 'POST', '/api/v1/admin/users', {
+      cookie: admin,
+      body: newCandidate(),
+    });
+    expect(again.status).toBe(201);
+    const audit = await ctx.prisma.auditLog.findFirst({
+      where: { action: 'user.delete', entityId: u.id },
+    });
+    expect(audit?.actorId).toBe(adminId);
+  });
+
+  it('you cannot delete yourself or the last Super Admin; designers cannot delete anyone', async () => {
+    const self = await call(ctx, 'DELETE', `/api/v1/admin/users/${adminId}`, { cookie: admin });
+    expect(self.status).toBe(409);
+    const u = await mk();
+    await createUser(ctx, { username: 'des', role: 'QUESTION_DESIGNER' });
+    const designer = await login(ctx, 'des', 'admin');
+    expect(
+      (await call(ctx, 'DELETE', `/api/v1/admin/users/${u.id}`, { cookie: designer })).status,
+    ).toBe(403);
+  });
+
+  it("the admin sees a candidate's results list and gets 404 for a report card that does not exist", async () => {
+    const u = await mk();
+    const list = await call(ctx, 'GET', `/api/v1/admin/users/${u.id}/results`, { cookie: admin });
+    expect(list.status).toBe(200);
+    expect(list.body.items).toEqual([]);
+    const card = await call(
+      ctx,
+      'GET',
+      `/api/v1/admin/users/${u.id}/results/01a1f560-8f2f-73b0-9567-1d3279c9e749`,
+      { cookie: admin },
+    );
+    expect(card.status).toBe(404);
+    const cand = await login(ctx, 'mani.r', 'candidate', 'Secret123');
+    expect(
+      (await call(ctx, 'GET', `/api/v1/admin/users/${u.id}/results`, { cookie: cand })).status,
+    ).toBe(403);
+  });
+});
+
+describe('role change', () => {
+  it('ends the sessions of the person whose role changed', async () => {
+    const v = await createUser(ctx, { username: 'promoted', role: 'QUESTION_DESIGNER' });
+    const vCookie = await login(ctx, 'promoted', 'admin');
+    expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie: vCookie })).status).toBe(200);
+    const r = await call(ctx, 'PATCH', `/api/v1/admin/users/${v.id}`, {
+      cookie: admin,
+      body: { role: 'SUPER_ADMIN' },
+    });
+    expect(r.status).toBe(200);
+    expect((await call(ctx, 'GET', '/api/v1/auth/me', { cookie: vCookie })).status).toBe(401);
   });
 });

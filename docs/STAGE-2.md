@@ -22,7 +22,7 @@
 pnpm dev:infra && pnpm db:migrate && pnpm db:seed && pnpm dev
 ```
 
-- Open http://localhost:5174/login → `designer` / `Demo12345` → Question Bank → New question.
+- Open http://localhost:5174/login → `designer` / `SEED_DEMO_PASSWORD` (local development only) → Question Bank → New question.
 - `pnpm test` (shared 15, ui 4, content 27, API 87) · `pnpm e2e` (19, incl. `e2e/question-bank.spec.ts`).
 
 | Done-when                                               | Proof                                                                         |

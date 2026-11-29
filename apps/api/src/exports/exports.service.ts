@@ -1,7 +1,8 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import ExcelJS from 'exceljs';
-import { renderHtml, type ContentDoc } from '@imat/content';
+import { mediaIds, renderHtml, type ContentDoc } from '@imat/content';
 import {
+  type RankingSort,
   ErrorCodes,
   optionLabelAt,
   type ExportCreateInput,
@@ -16,6 +17,8 @@ import { Queues } from '../queue/queue.module';
 import { ResultsService } from '../results/results.service';
 import { apiError, AuthContext } from '../common/http';
 import { PdfService } from './pdf.service';
+import { AuditService } from '../audit/audit.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,6 +31,17 @@ interface FileInfo {
   bytes: number;
 }
 
+/**
+ * Text that a candidate controls (names) lands in a spreadsheet that staff open. A cell starting with = + - @ (or a
+ * tab / carriage return) is read as a FORMULA by Excel and LibreOffice (data theft, HYPERLINK phishing), so it gets a
+ * leading apostrophe. Numbers and dates are not touched.
+ */
+export function safeCell(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
+type RankingPick = { tagIds?: string[]; sort?: RankingSort };
+
 @Injectable()
 export class ExportsService {
   private readonly log = new Logger(ExportsService.name);
@@ -39,12 +53,19 @@ export class ExportsService {
     private readonly queues: Queues,
     private readonly results: ResultsService,
     private readonly pdf: PdfService,
+    private readonly audit: AuditService,
+    private readonly alerts: SecurityAlertService,
     @Inject(ENV) private readonly cfg: Env,
   ) {}
 
   // ───────────── jobs ─────────────
 
-  async create(examId: string, input: ExportCreateInput, auth: AuthContext): Promise<ExportJobDto> {
+  async create(
+    examId: string,
+    input: ExportCreateInput,
+    auth: AuthContext,
+    ip?: string,
+  ): Promise<ExportJobDto> {
     const exam = await this.prisma.exam.findFirst({
       where: { id: examId, deletedAt: null },
       select: { id: true },
@@ -62,8 +83,28 @@ export class ExportsService {
         kind: input.kind,
         status: 'QUEUED',
         createdById: auth.userId,
-        params: { examId, withAnswers: input.withAnswers, attemptId: input.attemptId ?? null },
+        params: {
+          examId,
+          withAnswers: input.withAnswers,
+          attemptId: input.attemptId ?? null,
+          tagIds: input.tagIds ?? [],
+          sort: input.sort ?? 'score',
+        },
       },
+    });
+    // Exports carry candidate data: who asked for what is recorded.
+    await this.audit.log({
+      actorId: auth.userId,
+      action: 'export.create',
+      entity: 'export',
+      entityId: job.id,
+      diff: {
+        kind: input.kind,
+        examId,
+        withAnswers: input.withAnswers,
+        attemptId: input.attemptId ?? null,
+      },
+      ip,
     });
     // In production the worker service picks it up; in dev/tests there is no worker, so run here.
     if (this.cfg.NODE_ENV !== 'production' && !this.cfg.RUN_WORKER) void this.run(job.id);
@@ -77,13 +118,29 @@ export class ExportsService {
     return this.toDto(job);
   }
 
-  async download(jobId: string): Promise<{ data: Buffer; name: string; mime: string }> {
+  async download(
+    jobId: string,
+    auth: AuthContext,
+    ip?: string,
+  ): Promise<{ data: Buffer; name: string; mime: string }> {
     const job = await this.prisma.exportJob.findUnique({ where: { id: jobId } });
     const file = (job?.params as { file?: FileInfo } | null)?.file;
     if (!job || job.status !== 'COMPLETED' || !file)
       throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'The file is not ready.');
     const data = await this.storage.get(file.key);
     if (!data) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'The file is gone.');
+    await this.audit.log({
+      actorId: auth.userId,
+      action: 'export.download',
+      entity: 'export',
+      entityId: jobId,
+      ip,
+    });
+    await this.alerts.raise(
+      'export_download',
+      { file: file.name, by: auth.username },
+      { actorId: auth.userId, ip, subject: jobId },
+    );
     return { data, name: file.name, mime: file.mime };
   }
 
@@ -112,13 +169,21 @@ export class ExportsService {
   async run(jobId: string): Promise<void> {
     const job = await this.prisma.exportJob.findUnique({ where: { id: jobId } });
     if (!job || job.status === 'COMPLETED') return;
-    const params = job.params as { examId: string; withAnswers: boolean; attemptId: string | null };
+    const params = job.params as {
+      examId: string;
+      withAnswers: boolean;
+      attemptId: string | null;
+      tagIds?: string[];
+      sort?: RankingSort;
+    };
     await this.prisma.exportJob.update({ where: { id: jobId }, data: { status: 'RUNNING' } });
     try {
       let file: { data: Buffer; name: string; mime: string };
-      if (job.kind === 'RESULTS_XLSX') file = await this.resultsXlsx(params.examId);
+      if (job.kind === 'RESULTS_XLSX') file = await this.resultsXlsx(params.examId, params);
+      else if (job.kind === 'RANKING_PDF') file = await this.rankingPdf(params.examId, params);
       else if (job.kind === 'QUESTIONS_PDF')
         file = await this.questionsPdf(params.examId, params.withAnswers);
+      else if (job.kind === 'EXAM_JSON') file = await this.examJson(params.examId);
       else file = await this.reportCardsPdf(params.examId, params.attemptId);
       const key = `exports/${jobId}/${file.name}`;
       await this.storage.put(key, file.data);
@@ -146,30 +211,91 @@ export class ExportsService {
 
   // ───────────── Excel ─────────────
 
-  private async resultsXlsx(examId: string) {
-    const first = await this.results.adminResults(examId, { page: 1, pageSize: 200 });
+  /** Every result row of an exam in the order and with the tag filter chosen on screen. */
+  private async allRows(examId: string, pick: RankingPick) {
+    const tagIds = pick.tagIds?.length ? pick.tagIds : undefined;
+    const page = (p: number) =>
+      this.results.adminResults(examId, {
+        page: p,
+        pageSize: 200,
+        tagIds,
+        sort: pick.sort ?? 'score',
+      });
+    const first = await page(1);
     const rows = [...first.items];
-    for (let p = 2; rows.length < first.total; p++) {
-      rows.push(...(await this.results.adminResults(examId, { page: p, pageSize: 200 })).items);
-    }
+    for (let p = 2; rows.length < first.total; p++) rows.push(...(await page(p)).items);
+    const tagNames = tagIds
+      ? (
+          await this.prisma.tag.findMany({
+            where: { id: { in: tagIds } },
+            orderBy: { name: 'asc' },
+            select: { name: true },
+          })
+        ).map((x) => x.name)
+      : [];
+    // ranking-<exam>-<tag|all>-<date>
+    const stem = `ranking-${slug(first.exam.title)}-${tagNames.length ? slug(tagNames.join('-')) : 'all'}-${new Date().toISOString().slice(0, 10)}`;
+    return { first, rows, tagNames, stem, filtered: !!tagIds };
+  }
+
+  private async rankingPdf(examId: string, pick: RankingPick) {
+    const { first, rows, tagNames, stem, filtered } = await this.allRows(examId, pick);
+    const ranked = rows.filter((r) => r.score !== null);
+    const secs = first.exam.sections;
+    const cell = (v: unknown) => `<td>${esc(String(v ?? '–'))}</td>`;
+    const head = [
+      ...(filtered ? ['#'] : []),
+      'Rank',
+      'Name',
+      'Tags',
+      ...secs.map((s) => `${s.title} %`),
+      'Total %',
+      'Score',
+      'IMAT score',
+      'Tarāz',
+    ];
+    const body = `<h1>${esc(first.exam.title)}: ranking</h1>
+<p class="meta">${tagNames.length ? `Tags: ${esc(tagNames.join(', '))} · ` : ''}${ranked.length} candidates</p>
+<table class="ranking"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
+${ranked
+  .map(
+    (r) =>
+      `<tr>${filtered ? cell(r.groupRank) : ''}${cell(r.rank)}${cell(`${r.firstName} ${r.lastName}`)}${cell(r.tags.map((x) => x.name).join(', '))}${secs.map((s) => cell(r.subjectPercents[s.id])).join('')}${cell(r.percent)}${cell(r.score)}${cell(r.imatScore)}${cell(r.standing)}</tr>`,
+  )
+  .join('')}
+</tbody></table>
+<style>.ranking{width:100%;border-collapse:collapse;font-size:9px}.ranking th,.ranking td{border:1px solid #d1d5db;padding:3px 4px;text-align:left}.ranking th{background:#f3f4f6}.meta{color:#4b5563}</style>`;
+    const { pdf } = await this.pdf.render(`${first.exam.title} ranking`, body);
+    return { data: pdf, name: `${stem}.pdf`, mime: 'application/pdf' };
+  }
+
+  private async resultsXlsx(examId: string, pick: RankingPick) {
+    const { first, rows, tagNames, stem, filtered } = await this.allRows(examId, pick);
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Exam Abad';
     const ws = wb.addWorksheet('Results');
     const secs = first.exam.sections;
     ws.columns = [
       { header: 'Rank', key: 'rank', width: 7 },
+      ...(filtered ? [{ header: 'Rank in filter', key: 'groupRank', width: 14 }] : []),
       { header: 'Username', key: 'username', width: 18 },
       { header: 'First name', key: 'first', width: 16 },
       { header: 'Last name', key: 'last', width: 18 },
+      { header: 'Tags', key: 'tags', width: 24 },
+      { header: 'University', key: 'university', width: 24 },
       { header: 'Region', key: 'region', width: 8 },
       { header: 'Submitted (UTC)', key: 'submitted', width: 20 },
       { header: 'How it ended', key: 'reason', width: 14 },
       { header: 'Score', key: 'score', width: 9 },
+      { header: 'IMAT score', key: 'imat', width: 11 },
+      { header: 'Total %', key: 'percent', width: 9 },
+      { header: 'Tarāz', key: 'standing', width: 8 },
       { header: 'Correct', key: 'correct', width: 9 },
       { header: 'Wrong', key: 'wrong', width: 8 },
       { header: 'Blank', key: 'blank', width: 8 },
       ...secs.flatMap((s, i) => [
         { header: `${s.title} score`, key: `ss${i}`, width: 14 },
+        { header: `${s.title} %`, key: `sp${i}`, width: 12 },
         { header: `${s.title} correct`, key: `sc${i}`, width: 14 },
       ]),
     ];
@@ -177,9 +303,15 @@ export class ExportsService {
       const byId = new Map(r.sections.map((s) => [s.sectionId, s]));
       ws.addRow({
         rank: r.rank,
-        username: r.username,
-        first: r.firstName,
-        last: r.lastName,
+        groupRank: r.groupRank,
+        tags: safeCell(r.tags.map((x) => x.name).join(', ')),
+        percent: r.percent,
+        standing: r.standing,
+        university: safeCell(r.university ?? ''),
+        imat: r.imatScore,
+        username: safeCell(r.username),
+        first: safeCell(r.firstName),
+        last: safeCell(r.lastName),
         region: r.homeRegion,
         submitted: r.submittedAt ? r.submittedAt.replace('T', ' ').slice(0, 19) : '',
         reason: r.submitReason ?? 'In progress',
@@ -190,6 +322,7 @@ export class ExportsService {
         ...Object.fromEntries(
           secs.flatMap((s, i) => [
             [`ss${i}`, byId.get(s.id)?.score ?? null],
+            [`sp${i}`, r.subjectPercents[s.id] ?? null],
             [`sc${i}`, byId.get(s.id)?.correct ?? null],
           ]),
         ),
@@ -202,7 +335,8 @@ export class ExportsService {
     ws.getColumn('score').numFmt = '0.00';
     const sum = wb.addWorksheet('Summary');
     sum.addRows([
-      ['Exam', first.exam.title],
+      ['Exam', safeCell(first.exam.title)],
+      ...(tagNames.length ? [['Tag filter', safeCell(tagNames.join(', '))]] : []),
       ['Started', first.stats.started],
       ['Submitted', first.stats.submitted],
       ['Average score', first.stats.average],
@@ -215,7 +349,7 @@ export class ExportsService {
     const data = Buffer.from(await wb.xlsx.writeBuffer());
     return {
       data,
-      name: `results-${slug(first.exam.title)}.xlsx`,
+      name: `${stem}.xlsx`,
       mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     };
   }
@@ -238,6 +372,92 @@ export class ExportsService {
 
   private doc(d: unknown): string {
     return renderHtml(d as ContentDoc, { mediaUrl: (id) => `media-ref:${id}` });
+  }
+
+  /**
+   * The whole exam as one JSON file: settings, sections, every question (stem, options, correct answer,
+   * explanation, topic) and the images it uses (base64), so it can be archived, reviewed or re-imported elsewhere.
+   * Candidate data is NOT included.
+   */
+  private async examJson(examId: string) {
+    const exam = await this.prisma.exam.findUniqueOrThrow({
+      where: { id: examId },
+      include: {
+        sections: {
+          orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+          include: {
+            questions: {
+              orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+              include: {
+                questionVersion: {
+                  select: {
+                    stem: true,
+                    options: true,
+                    correctOptionId: true,
+                    explanation: true,
+                    questionId: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const mediaIdSet = new Set<string>();
+    let n = 0;
+    const sections = exam.sections.map((s) => ({
+      title: s.title,
+      sortOrder: s.sortOrder,
+      questions: s.questions.map((q) => {
+        const v = q.questionVersion;
+        const options = (v.options as { id: string; body: unknown }[]).map((o, i) => {
+          mediaIds(o.body as ContentDoc).forEach((m) => mediaIdSet.add(m));
+          return { label: optionLabelAt(i), id: o.id, body: o.body };
+        });
+        mediaIds(v.stem as unknown as ContentDoc).forEach((m) => mediaIdSet.add(m));
+        mediaIds(v.explanation as unknown as ContentDoc).forEach((m) => mediaIdSet.add(m));
+        const correct = (v.options as { id: string }[]).findIndex(
+          (o) => o.id === v.correctOptionId,
+        );
+        n += 1;
+        return {
+          number: n,
+          questionId: v.questionId,
+          stem: v.stem,
+          options,
+          correctLabel: correct >= 0 ? optionLabelAt(correct) : null,
+          explanation: v.explanation,
+        };
+      }),
+    }));
+    const media: Record<string, { mime: string; base64: string }> = {};
+    for (const id of mediaIdSet) {
+      const m = await this.media.read(id).catch(() => null);
+      if (m) media[id] = { mime: m.mime, base64: m.data.toString('base64') };
+    }
+    const {
+      createdById: _createdById,
+      deletedAt: _deletedAt,
+      sections: _sections,
+      ...settings
+    } = exam as typeof exam & { createdById: string };
+    void _createdById;
+    void _deletedAt;
+    void _sections;
+    const out = {
+      format: 'exam-abad-exam/1',
+      exportedAt: new Date().toISOString(),
+      exam: settings,
+      questionCount: n,
+      sections,
+      media,
+    };
+    return {
+      data: Buffer.from(JSON.stringify(out, null, 2), 'utf8'),
+      name: `exam-${slug(exam.title)}.json`,
+      mime: 'application/json',
+    };
   }
 
   private async questionsPdf(examId: string, withAnswers: boolean) {
@@ -305,7 +525,7 @@ export class ExportsService {
 <p><b>${esc(name)}</b> <span class="muted">(${esc(username)})</span></p>
 <div class="score">${fmt(c.totalScore)} <span class="muted">/ ${fmt(c.maxScore)}</span></div>
 <div class="kpis"><div class="kpi"><b>${c.correct}</b>correct</div><div class="kpi"><b>${c.wrong}</b>wrong</div><div class="kpi"><b>${c.blank}</b>blank</div>
-<div class="kpi"><b>${c.rank ? `${c.rank.rank} / ${c.rank.participants}` : '–'}</b>rank</div><div class="kpi"><b>${fmt(c.average)}</b>average score</div></div>
+<div class="kpi"><b>${c.rank ? `${c.rank.rank} / ${c.rank.participants}` : '–'}</b>rank</div><div class="kpi"><b>${fmt(c.average)}</b>average score</div><div class="kpi"><b>${fmt(c.imatScore)}</b>IMAT score</div><div class="kpi"><b>${fmt(c.extremes.highestScore)} / ${fmt(c.extremes.lowestScore)}</b>highest / lowest</div></div>
 <table><thead><tr><th>Section</th><th class="n">Correct</th><th class="n">Wrong</th><th class="n">Blank</th><th class="n">Score</th><th class="n">%</th><th>Performance</th><th class="n">Avg %</th></tr></thead><tbody>${secRows}</tbody></table>
 <p class="muted">Scoring: +${c.scoring.correct} correct, ${c.scoring.wrong} wrong, ${c.scoring.blank} blank.</p></section>`;
   }

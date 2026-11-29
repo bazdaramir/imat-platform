@@ -1,32 +1,12 @@
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { useRef } from 'react';
-import { UserPlus, CreditCard, Timer, BarChart3 } from 'lucide-react';
+import { Eye, MessageCircle, Timer, BarChart3 } from 'lucide-react';
+import type { SiteContent } from '@imat/shared';
 import { Eyebrow, Reveal, SplitHeading } from './motion-kit';
 
-const STEPS = [
-  {
-    icon: UserPlus,
-    title: 'Create your account',
-    text: 'Pick a username, choose your target university and a plan. Takes two minutes.',
-  },
-  {
-    icon: CreditCard,
-    title: 'Pay card-to-card',
-    text: "We show the exact amount in Toman at today's EUR rate. Upload your receipt; we confirm it and your account opens.",
-  },
-  {
-    icon: Timer,
-    title: 'Sit a real-format mock',
-    text: 'Same sections, timing and scoring as the official IMAT. Your answers save instantly — even if the internet drops.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Get your report card',
-    text: 'Score per subject, your rank among all candidates, and a full review with explanations.',
-  },
-];
+const ICONS = [Eye, MessageCircle, Timer, BarChart3];
 
-export function HowItWorks() {
+export function HowItWorks({ content }: { content: SiteContent['howItWorks'] }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 75%', 'end 55%'] });
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
@@ -37,11 +17,11 @@ export function HowItWorks() {
       className="relative mx-auto max-w-6xl scroll-mt-24 px-5 py-28 md:px-10 md:py-36"
     >
       <Reveal>
-        <Eyebrow>How it works</Eyebrow>
+        <Eyebrow>{content.eyebrow}</Eyebrow>
       </Reveal>
       <SplitHeading
-        text="From sign-up to your rank in four steps."
-        accent={['rank']}
+        text={content.title}
+        accent={content.accent ? content.accent.split(' ') : []}
         className="max-w-3xl text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-fg md:text-6xl"
       />
 
@@ -75,7 +55,8 @@ export function HowItWorks() {
         </svg>
 
         <ol className="m-0 flex list-none flex-col gap-14 p-0 md:gap-20">
-          {STEPS.map((s, i) => {
+          {content.steps.map((s, i) => {
+            const Icon = ICONS[i % ICONS.length]!;
             const right = i % 2 === 1;
             return (
               <li
@@ -89,7 +70,7 @@ export function HowItWorks() {
                   viewport={{ once: true, margin: '-20% 0px' }}
                   transition={{ type: 'spring', stiffness: 220, damping: 16 }}
                 >
-                  <s.icon className="h-6 w-6 text-accent-strong" aria-hidden />
+                  <Icon className="h-6 w-6 text-accent-strong" aria-hidden />
                 </motion.div>
                 <motion.div
                   className={`md:pt-1 ${right ? 'md:col-start-2 md:pl-14' : 'md:col-start-1 md:pr-14 md:text-right'}`}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 
 /** Exam-taking engine (Stage 4). The server is the only time authority (§3.4). */
 
@@ -35,6 +36,8 @@ export interface AttemptStateDto {
   graceSeconds: number;
   submittedAt: string | null;
   submitReason: 'MANUAL' | 'TIMEOUT' | 'WINDOW_CLOSED' | 'ADMIN' | null;
+  /** Changes when a question of this exam was corrected: the room then reloads the exam content. */
+  contentRev: number;
   answers: AttemptAnswerDto[];
 }
 

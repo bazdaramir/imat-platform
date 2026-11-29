@@ -38,6 +38,12 @@ export interface RoomSnapshot {
   phase: 'loading' | 'ready' | 'finished' | 'error';
   error: string | null;
   data: AttemptStartDto | null;
+  /** Set when the content was reloaded because a question was corrected. */
+  correctedAt?: number;
+  /** Numbers of the questions that correction changed. */
+  updatedNumbers?: number[];
+  /** Numbers whose answer was cleared because the chosen option no longer exists. */
+  clearedNumbers?: number[];
   answers: ReadonlyMap<string, LocalAnswer>;
   pending: number;
   saveStatus: SaveStatus;
@@ -51,7 +57,7 @@ export interface RoomTimers {
   heartbeatMs: number;
   maxBackoffMs: number;
 }
-const DEFAULT_TIMERS: RoomTimers = { debounceMs: 300, heartbeatMs: 30_000, maxBackoffMs: 15_000 };
+const DEFAULT_TIMERS: RoomTimers = { debounceMs: 300, heartbeatMs: 15_000, maxBackoffMs: 15_000 };
 
 const asFailure = (e: unknown): ApiFailure => {
   const x = e as { status?: number; code?: string; body?: Record<string, unknown> };
@@ -313,12 +319,46 @@ export class RoomController {
       }
       this.mergeServerAnswers(s.answers);
       this.emit({ deadlineAtMs: Date.parse(s.deadlineAt) });
+      if (this.snap.data && s.contentRev > this.snap.data.contentRev) await this.reloadContent();
     } catch (e) {
       if (asFailure(e).status === 0) {
         this.offline = true;
         this.emit();
       }
     }
+  }
+
+  /**
+   * The exam team corrected a question while the exam runs: fetch the new texts and keep the answers. An answer
+   * whose option was removed is cleared (the server has already done the same).
+   */
+  private async reloadContent(): Promise<void> {
+    const fresh = await this.api.start(this.snap.data!.examId);
+    if (this.disposed || fresh.submittedAt || !fresh.exam) return;
+    const questionsOf = (d: AttemptStartDto) => d.exam?.sections.flatMap((s) => s.questions) ?? [];
+    const before = new Map(questionsOf(this.snap.data!).map((q) => [q.id, JSON.stringify(q)]));
+    const updatedNumbers: number[] = [];
+    const clearedNumbers: number[] = [];
+    for (const q of questionsOf(fresh)) {
+      if (before.get(q.id) === JSON.stringify(q)) continue;
+      updatedNumbers.push(q.number);
+      const mine = this.answers.get(q.id);
+      if (!mine?.optionId || q.options.some((o) => o.id === mine.optionId)) continue;
+      mine.optionId = null;
+      clearedNumbers.push(q.number);
+      if (mine.dirty) {
+        // still queued (a flag change, say): keep it queued without the removed option
+        void this.store.put({
+          attemptId: this.attemptId,
+          examQuestionId: q.id,
+          optionId: null,
+          flagged: mine.flagged,
+          clientSeq: mine.seq,
+        });
+      }
+    }
+    this.snap = { ...this.snap, data: fresh };
+    this.emit({ correctedAt: Date.now(), updatedNumbers, clearedNumbers });
   }
 
   /** Answers saved by another tab/device with a higher sequence number win. */

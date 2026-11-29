@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 import { APP_AUDIENCES, REGIONS, ROLES, USER_STATUSES } from './enums';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './username';
 
@@ -14,6 +15,8 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   /** Optional: when given, the role must match that section. The unified sign-in page omits it. */
   app: z.enum(APP_AUDIENCES).optional(),
+  /** Staff with two-step sign-in: the 6-digit code from the authenticator app, or a recovery code. */
+  totpCode: z.string().trim().min(6).max(32).optional(),
   /** Non-browser clients (future Telegram/Bale Mini App) may request the token in the body. */
   issueBearerToken: z.boolean().optional(),
 });
@@ -23,6 +26,19 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   newPassword: passwordSchema,
 });
+
+/** A Telegram username, with or without the @ or the t.me/ link; '' or null = none. */
+export const telegramUsernameSchema = z
+  .string()
+  .trim()
+  .max(100)
+  .transform((v) => v.replace(/^(https?:\/\/)?(t\.me\/|@)/i, ''))
+  .refine(
+    (v) => v === '' || /^[A-Za-z0-9_]{4,32}$/.test(v),
+    'Use the Telegram username, like @name_123',
+  )
+  .nullable()
+  .optional();
 
 export const createUserSchema = z
   .object({
@@ -34,6 +50,9 @@ export const createUserSchema = z
     homeRegion: z.enum(REGIONS).default('IR'),
     tagIds: z.array(z.string().uuid()).max(100).default([]),
     notes: z.string().max(2000).optional().nullable(),
+    telegramUsername: telegramUsernameSchema,
+    /** The university the candidate applies to (used to filter and export rankings). */
+    universityId: z.string().uuid().optional().nullable(),
     password: passwordSchema.optional(),
     generatePassword: z.boolean().optional(),
     mustChangePassword: z.boolean().optional(),
@@ -44,6 +63,13 @@ export const createUserSchema = z
   });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+/** Reset a password: leave it out to get a generated temporary one, or choose the new password. */
+export const resetPasswordSchema = z
+  .object({ password: passwordSchema.optional() })
+  .strict()
+  .default({});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 export const updateUserSchema = z.object({
   firstName: trimmed(100).optional(),
   lastName: trimmed(100).optional(),
@@ -53,6 +79,8 @@ export const updateUserSchema = z.object({
   homeRegion: z.enum(REGIONS).optional(),
   tagIds: z.array(z.string().uuid()).max(100).optional(),
   notes: z.string().max(2000).optional().nullable(),
+  universityId: z.string().uuid().optional().nullable(),
+  telegramUsername: telegramUsernameSchema,
   mustChangePassword: z.boolean().optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
@@ -114,7 +142,15 @@ export const IMPORT_COLUMNS = [
   'last_name',
   'phone',
   'username',
+  'telegram',
   'password',
   'tags',
   'home_region',
 ] as const;
+
+/** Confirms a 6-digit code (setup, disabling). */
+export const mfaCodeSchema = z.object({ code: z.string().trim().min(6).max(32) });
+export const mfaDisableSchema = z.object({
+  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  code: z.string().trim().min(6).max(32),
+});

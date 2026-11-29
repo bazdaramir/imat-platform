@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BookOpenCheck,
@@ -10,6 +11,8 @@ import {
   LogOut,
   Menu,
   ScrollText,
+  FileText,
+  MessageSquareWarning,
   Settings,
   ShieldCheck,
   RefreshCcw,
@@ -20,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Role } from '@imat/shared';
 import {
+  api,
   Badge,
   Button,
   cn,
@@ -50,6 +54,8 @@ export const NAV: NavItem[] = [
   { to: '/topics', label: 'nav.topics', icon: FolderTree, roles: ALL },
   { to: '/exams', label: 'nav.exams', icon: ClipboardList, roles: ALL },
   { to: '/users', label: 'nav.users', icon: Users, roles: SUPER },
+  { to: '/site', label: 'nav.siteContent', icon: FileText, roles: SUPER },
+  { to: '/reports', label: 'nav.reports', icon: MessageSquareWarning, roles: SUPER },
   { to: '/registration', label: 'nav.registration', icon: CreditCard, roles: SUPER },
   { to: '/tags', label: 'nav.tags', icon: Tags, roles: SUPER },
   { to: '/videos', label: 'nav.videos', icon: Clapperboard, roles: SUPER },
@@ -87,6 +93,21 @@ export function AdminLayout() {
   const [open, setOpen] = useState(false);
   const role = me.data?.user.role;
   const items = NAV.filter((n) => role && n.roles.includes(role));
+  // payments waiting for the exam team (same query key as the dashboard card, so it is fetched once)
+  const waiting = useQuery({
+    queryKey: ['dashboard', 'payments'],
+    queryFn: () => api<{ total: number }>('/admin/payments?status=SUBMITTED&pageSize=1'),
+    enabled: role === 'SUPER_ADMIN',
+    refetchInterval: 30_000,
+  });
+  const pending = waiting.data?.total ?? 0;
+  const reports = useQuery({
+    queryKey: ['admin-reports', 'OPEN'],
+    queryFn: () => api<{ open: number }>('/admin/reports?status=OPEN'),
+    enabled: role === 'SUPER_ADMIN',
+    refetchInterval: 60_000,
+  });
+  const openReports = reports.data?.open ?? 0;
 
   useEffect(() => setOpen(false), [loc.pathname]);
 
@@ -108,6 +129,23 @@ export function AdminLayout() {
         >
           <n.icon className="h-4 w-4 shrink-0" aria-hidden />
           <span className="flex-1">{t(n.label)}</span>
+          {n.to === '/registration' && pending > 0 ? (
+            <span
+              className="tabular rounded-full bg-warning px-2 py-0.5 text-xs font-semibold text-black"
+              data-testid="pending-payments-badge"
+              title={t('reg.admin.waitingTitle', { n: pending })}
+            >
+              {pending}
+            </span>
+          ) : null}
+          {n.to === '/reports' && openReports > 0 ? (
+            <span
+              className="tabular rounded-full bg-warning px-2 py-0.5 text-xs font-semibold text-black"
+              data-testid="open-reports-badge"
+            >
+              {openReports}
+            </span>
+          ) : null}
           {n.stage ? (
             <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
               S{n.stage}

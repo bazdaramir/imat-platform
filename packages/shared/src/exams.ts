@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 import type { Region, Role, UserStatus } from './enums';
 import { isValidTimeZone } from './tz';
 import type { TopicRefDto } from './topics';

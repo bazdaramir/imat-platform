@@ -112,6 +112,10 @@ test.describe('logo easter eggs (CR-02 §3)', () => {
   });
 
   test('disabled on the sign-up page and in the exam room', async ({ page, browser }) => {
+    // closed sign-up would lead away to pricing; the "use the other site" notice stays on the page
+    await page.route('**/api/v1/public/registration', (route) =>
+      route.fulfill({ json: { open: false, reason: 'OTHER_REGION', peerUrl: null, plans: [] } }),
+    );
     await page.goto(`${CANDIDATE_URL}/register`);
     await page.waitForTimeout(1500);
     await page.keyboard.type('potato');

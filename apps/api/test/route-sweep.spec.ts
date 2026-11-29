@@ -90,10 +90,12 @@ const PUBLIC_ALLOWED = new Set([
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/logout',
   'GET /api/v1/public/config',
+  'GET /api/v1/public/site',
   'GET /api/v1/public/registration',
   'GET /api/v1/public/captcha',
   'GET /api/v1/public/availability',
   'POST /api/v1/public/register',
+  'POST /api/v1/public/csp-report', // browser-sent CSP violation reports: log only, 30/min/IP
   'GET /healthz',
   'GET /readyz',
   'GET /metrics', // blocked by nginx; 404 in single-service mode

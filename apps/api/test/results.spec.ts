@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import ExcelJS from 'exceljs';
 import { chromium } from 'playwright-core';
 import { textDoc } from '@imat/content';
-import { call, createUser, login, resetDb, startApp, TestCtx } from './helpers';
+import { call, createUser, login, resetDb, startApp, TestCtx, waitFor } from './helpers';
 
 let ctx: TestCtx;
 let admin: string;
@@ -402,7 +402,9 @@ describe('admin results and exports (A8)', () => {
     expect(header.slice(0, 3)).toEqual(['Rank', 'Username', 'First name']);
     expect(header).toContain('Physics score');
     const body = ws.getRows(2, 2)!.map((row) => (row.values as unknown[]).slice(1));
-    expect(body.map((x) => [x[0], x[1], x[7]])).toEqual([
+    const col = (h: string) => header.indexOf(h);
+    expect(header).toEqual(expect.arrayContaining(['University', 'IMAT score']));
+    expect(body.map((x) => [x[col('Rank')], x[col('Username')], x[col('Score')]])).toEqual([
       [1, 'ann', 4.5],
       [2, 'ben', 2.6],
     ]);
@@ -413,6 +415,33 @@ describe('admin results and exports (A8)', () => {
         await call(ctx, 'POST', `/api/v1/admin/exams/${examId}/exports`, {
           cookie: designer,
           body: { kind: 'RESULTS_XLSX' },
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  it('whole exam as JSON: settings, sections, questions, correct answers, explanations, no candidate data; not for designers', async () => {
+    const examId = await openExam();
+    await play('ann', examId, [1, 1, 1]);
+    const r = await exportOf(examId, { kind: 'EXAM_JSON', withAnswers: true });
+    expect(r.status, JSON.stringify(r.job)).toBe('COMPLETED');
+    expect(r.file!.headers['content-type']).toContain('application/json');
+    expect(r.file!.headers['content-disposition']).toContain('.json');
+    const j = JSON.parse(r.file!.raw.toString('utf8'));
+    expect(j.format).toBe('exam-abad-exam/1');
+    expect(j.questionCount).toBeGreaterThan(0);
+    const q = j.sections[0].questions[0];
+    expect(q.number).toBe(1);
+    expect(q.options.length).toBeGreaterThanOrEqual(2);
+    expect(q.correctLabel).toMatch(/^[A-G]$/);
+    expect(j.exam.durationMinutes).toBeGreaterThan(0);
+    // no candidate data and no internal ownership fields
+    expect(JSON.stringify(j)).not.toMatch(/"(username|phone|nationalId|createdById)"/);
+    expect(
+      (
+        await call(ctx, 'POST', `/api/v1/admin/exams/${examId}/exports`, {
+          cookie: designer,
+          body: { kind: 'EXAM_JSON' },
         })
       ).status,
     ).toBe(403);
@@ -445,4 +474,355 @@ describe('admin results and exports (A8)', () => {
     },
     120_000,
   );
+});
+
+describe('client feedback: live correction, recalculate, IMAT score, universities', () => {
+  type Q = { id: string; options: { id: string }[] };
+  const roomQuestions = async (user: string, examId: string) => {
+    const r = await call(ctx, 'POST', `/api/v1/me/exams/${examId}/attempt`, {
+      cookie: cands[user]!,
+    });
+    return {
+      s: r.body,
+      qs: r.body.exam.sections.flatMap((x: { questions: Q[] }) => x.questions) as Q[],
+    };
+  };
+  /** The bank question behind an exam-room question id, as the editor loads it. */
+  const sourceOf = async (examQuestionId: string) => {
+    const row = await ctx.prisma.examQuestion.findUniqueOrThrow({
+      where: { id: examQuestionId },
+      select: { questionVersion: { select: { questionId: true } } },
+    });
+    const r = await call(ctx, 'GET', `/api/v1/admin/questions/${row.questionVersion.questionId}`, {
+      cookie: admin,
+    });
+    return r.body;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const editBody = (q: any, over: object) => ({
+    topicId: q.topic.id,
+    status: 'READY',
+    stem: q.currentVersion.stem,
+    options: q.currentVersion.options,
+    correctOptionId: q.currentVersion.correctOptionId,
+    explanation: q.currentVersion.explanation,
+    baseVersion: q.currentVersion.version,
+    ...over,
+  });
+  const patchQuestion = (id: string, body: object) =>
+    call(ctx, 'PUT', `/api/v1/admin/questions/${id}`, { cookie: admin, body });
+  const stateOf = async (user: string, attemptId: string) =>
+    (await call(ctx, 'GET', `/api/v1/attempts/${attemptId}`, { cookie: cands[user]! })).body;
+
+  it('a correction reaches candidates already in the room; their answers stay attached', async () => {
+    const examId = await openExam();
+    const { s, qs } = await roomQuestions('ann', examId);
+    const first = qs[0]!;
+    const answerUrl = `/api/v1/attempts/${s.attemptId}/answers/${first.id}`;
+    await call(ctx, 'PUT', answerUrl, {
+      cookie: cands.ann!,
+      body: { optionId: first.options[2]!.id, flagged: false, clientSeq: 1 },
+    });
+
+    // without the switch exams keep the old version
+    const q = await sourceOf(first.id);
+    expect((await patchQuestion(q.id, editBody(q, { stem: textDoc('Quiet change') }))).status).toBe(
+      200,
+    );
+    expect((await stateOf('ann', s.attemptId)).contentRev).toBe(s.contentRev);
+
+    const row = await ctx.prisma.examQuestion.findUniqueOrThrow({
+      where: { id: first.id },
+      select: { questionVersion: { select: { questionId: true } } },
+    });
+    const latest = (
+      await call(ctx, 'GET', `/api/v1/admin/questions/${row.questionVersion.questionId}`, {
+        cookie: admin,
+      })
+    ).body;
+    const applied = await patchQuestion(
+      latest.id,
+      editBody(latest, { stem: textDoc('CORRECTED STEM'), applyToExams: true }),
+    );
+    expect(applied.status).toBe(200);
+    const state = await stateOf('ann', s.attemptId);
+    expect(state.contentRev).toBeGreaterThan(s.contentRev);
+    expect(state.answers).toHaveLength(1);
+    const after = await roomQuestions('ann', examId);
+    expect(JSON.stringify(after.s.exam)).toContain('CORRECTED STEM');
+    expect(after.qs[0]!.id).toBe(first.id);
+    expect(after.qs[0]!.options.map((o) => o.id)).toEqual(first.options.map((o) => o.id));
+    const save = await call(ctx, 'PUT', answerUrl, {
+      cookie: cands.ann!,
+      body: { optionId: first.options[1]!.id, flagged: false, clientSeq: 2 },
+    });
+    expect(save.status).toBe(200);
+  });
+
+  it('fixing the key and recalculating updates scores, ranks and the report card', async () => {
+    const examId = await openExam();
+    await play('ann', examId, [1, 1, 1]); // all "B" = the original key
+    await play('ben', examId, [2, 1, 1]);
+    await finish(examId);
+    const before = (await card('ann', examId)).body;
+    expect(before.correct).toBe(3);
+    expect(before.imatScore).toBe(4.5);
+    expect(before.extremes).toMatchObject({ highestScore: 4.5, lowestScore: 2.6 });
+    expect(before.sections[0].highestPercent).toBe(100);
+    expect((await card('ben', examId)).body.rank.rank).toBe(2);
+
+    // the right answer of the first question was really C
+    const row = await ctx.prisma.examQuestion.findFirstOrThrow({
+      where: { examId },
+      orderBy: [{ section: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
+    });
+    const q = await sourceOf(row.id);
+    await patchQuestion(
+      q.id,
+      editBody(q, { correctOptionId: q.currentVersion.options[2].id, applyToExams: true }),
+    );
+    const url = `/api/v1/admin/exams/${examId}/recalculate`;
+    const re = await call(ctx, 'POST', url, { cookie: admin });
+    expect(re.status).toBe(202);
+    const job = await waitFor(
+      async () => (await call(ctx, 'GET', url, { cookie: admin })).body,
+      (j) => j.state === 'DONE' || j.state === 'FAILED',
+    );
+    expect(job).toMatchObject({ state: 'DONE', done: 2, total: 2, changed: 2, republished: true });
+    const ben = (await card('ben', examId)).body;
+    const ann = (await card('ann', examId)).body;
+    expect(ben.correct).toBe(3);
+    expect(ben.rank.rank).toBe(1);
+    expect(ann.correct).toBe(2);
+    expect(ann.imatScore).toBe(2.6);
+    expect(ann.rank.rank).toBe(2);
+    const audit = await ctx.prisma.auditLog.findFirst({ where: { action: 'exam.recalculate' } });
+    expect(audit?.entityId).toBe(examId);
+    expect((await call(ctx, 'POST', url, { cookie: designer })).status).toBe(403);
+  });
+
+  it('the Super Admin sees every answer of an attempt even before release; others cannot', async () => {
+    const examId = await openExam();
+    await play('ann', examId, [1, 2, null]);
+    const ann = await ctx.prisma.user.findUniqueOrThrow({ where: { username: 'ann' } });
+    const url = `/api/v1/admin/users/${ann.id}/results/${examId}/answers`;
+    const r = await call(ctx, 'GET', url, { cookie: admin });
+    expect(r.status).toBe(200);
+    expect(r.body.questions.map((q: { status: string }) => q.status)).toEqual([
+      'correct',
+      'wrong',
+      'blank',
+    ]);
+    expect(r.body.questions[1].chosenOptionId).not.toBe(r.body.questions[1].correctOptionId);
+    expect((await call(ctx, 'GET', url, { cookie: designer })).status).toBe(403);
+    expect((await call(ctx, 'GET', url, { cookie: cands.ann! })).status).toBe(403);
+  });
+
+  it('the ranking filters by tags, sorts, and the exports hold exactly those rows', async () => {
+    const examId = await openExam();
+    const tag = async (name: string) =>
+      (await ctx.prisma.tag.create({ data: { name: `${name} ${Date.now()}` } })).id;
+    const fede = await tag('Federico II');
+    const bologna = await tag('Bologna');
+    const give = async (username: string, tagId: string) => {
+      const u = await ctx.prisma.user.findUniqueOrThrow({ where: { username } });
+      await ctx.prisma.userTag.create({ data: { userId: u.id, tagId } });
+    };
+    await give('ann', bologna);
+    await give('ben', fede);
+    await play('ann', examId, [1, 1, 1]);
+    await play('ben', examId, [1, 1, 0]);
+    await finish(examId);
+    const base = `/api/v1/admin/exams/${examId}/results`;
+    const list = async (query = '') =>
+      (await call(ctx, 'GET', `${base}${query}`, { cookie: admin })).body;
+    const all = await list();
+    expect(all.tags.map((u: { id: string }) => u.id).sort()).toEqual([bologna, fede].sort());
+    const one = await list(`?tagIds=${fede}`);
+    expect(one.items).toHaveLength(1);
+    expect(one.total).toBe(1);
+    expect(one.items[0]).toMatchObject({ username: 'ben', groupRank: 1, rank: 2, imatScore: 2.6 });
+    expect(one.items[0].standing).toBeLessThan(5000);
+    expect((await list(`?tagIds=${fede},${bologna}`)).items).toHaveLength(2);
+    const byName = await list('?sort=name');
+    const names = byName.items.map(
+      (x: { lastName: string; firstName: string }) => `${x.lastName} ${x.firstName}`,
+    );
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
+
+    const runExport = async (kind: string) => {
+      const c = await call(ctx, 'POST', `/api/v1/admin/exams/${examId}/exports`, {
+        cookie: admin,
+        body: { kind, tagIds: [fede], sort: 'imat' },
+      });
+      expect(c.status).toBe(202);
+      const job = await waitFor(
+        async () =>
+          (await call(ctx, 'GET', `/api/v1/admin/exports/${c.body.id}`, { cookie: admin })).body,
+        (j) => j.status === 'COMPLETED' || j.status === 'FAILED',
+      );
+      expect(job.status).toBe('COMPLETED');
+      return { id: c.body.id as string, job };
+    };
+    const xlsx = await runExport('RESULTS_XLSX');
+    expect(xlsx.job.fileName).toMatch(
+      /^ranking-results-test-federico-ii-\d+-\d{4}-\d{2}-\d{2}\.xlsx$/,
+    );
+    const file = await call(ctx, 'GET', `/api/v1/admin/exports/${xlsx.id}/download`, {
+      cookie: admin,
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(file.raw as never);
+    const ws = wb.getWorksheet('Results')!;
+    expect(ws.rowCount).toBe(2);
+    expect(JSON.stringify(ws.getRow(2).values)).toContain('ben');
+    if (hasChromium) {
+      const pdf = await runExport('RANKING_PDF');
+      expect(pdf.job.fileName).toMatch(/^ranking-.*\.pdf$/);
+    }
+  });
+
+  it('the report card has the per-subject table with the other participants, and follows the rules', async () => {
+    const examId = await openExam();
+    await play('ann', examId, [1, 1, 1]); // 3 right
+    await play('ben', examId, [1, 0, null]); // 1 right, 1 wrong, 1 blank
+    await finish(examId);
+    const mine = (await card('ben', examId)).body;
+    expect(mine.imatMax).toBe(4.5);
+    expect(mine.table.map((x: { title: string }) => x.title)).toEqual([
+      'Physics',
+      'Biology',
+      'Total',
+    ]);
+    const [physics, biology, total] = mine.table;
+    // r = 0.4/1.5: physics (1 − 0.2667) / 2 = 36.67 %, biology blank = 0 %
+    expect(physics).toMatchObject({
+      percent: 36.67,
+      outOf20: 7.33,
+      rank: 2,
+      standing: 4000,
+      status: 'FAIR',
+      imatPoints: 1.1,
+    });
+    expect(physics.others).toEqual({ lowest: 36.67, highest: 100, average: 68.33 });
+    expect(biology).toMatchObject({ percent: 0, rank: 2, status: 'WEAK', blank: 1 });
+    expect(total).toMatchObject({
+      sectionId: null,
+      questions: 3,
+      correct: 1,
+      wrong: 1,
+      blank: 1,
+      percent: 24.44,
+      rank: 2,
+      status: 'WEAK',
+    });
+
+    // the old platform's ratio, set by the admin
+    const rules = { negativeRatio: 0.25, fairFrom: 25, goodFrom: 50, excellentFrom: 75 };
+    const put = await call(ctx, 'PUT', '/api/v1/admin/site/results-rules', {
+      cookie: admin,
+      body: rules,
+    });
+    expect(put.status).toBe(200);
+    const after = (await card('ben', examId)).body.table;
+    expect(after[0].percent).toBe(37.5);
+    expect(after[2]).toMatchObject({ percent: 25, status: 'FAIR' });
+    expect(
+      (
+        await call(ctx, 'PUT', '/api/v1/admin/site/results-rules', {
+          cookie: admin,
+          body: { ...rules, goodFrom: 10 },
+        })
+      ).status,
+    ).toBe(400);
+    await call(ctx, 'PUT', '/api/v1/admin/site/results-rules', {
+      cookie: admin,
+      body: { ...rules, negativeRatio: 0.4 / 1.5 },
+    });
+  });
+
+  it('the answer-sheet grid gives nothing of the key away before the key is released', async () => {
+    const examId = await openExam({}, { answerKeyRelease: 'NEVER' });
+    await play('ann', examId, [1, 2, null]);
+    const url = `/api/v1/me/results/${examId}/sheet`;
+    expect((await call(ctx, 'GET', url, { cookie: cands.ann! })).status).toBe(403);
+    await finish(examId);
+    const hidden = (await call(ctx, 'GET', url, { cookie: cands.ann! })).body;
+    expect(hidden.keyAvailable).toBe(false);
+    expect(hidden.questions.map((q: { chosen: number | null }) => q.chosen)).toEqual([1, 2, null]);
+    expect(
+      hidden.questions.every(
+        (q: { correct: unknown; status: unknown }) => q.correct === null && q.status === null,
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(hidden)).not.toMatch(/correctOptionId/);
+    await ctx.prisma.exam.update({
+      where: { id: examId },
+      data: { answerKeyRelease: 'WITH_RESULTS' },
+    });
+    // another process-wide cache may hold the release fields for a moment: they are read fresh each time
+    const shown = (await call(ctx, 'GET', url, { cookie: cands.ann! })).body;
+    expect(shown.keyAvailable).toBe(true);
+    expect(shown.questions.map((q: { correct: number }) => q.correct)).toEqual([1, 1, 1]);
+    expect(shown.questions.map((q: { status: string }) => q.status)).toEqual([
+      'correct',
+      'wrong',
+      'blank',
+    ]);
+    expect(shown.questions[0].answeredAt).toBeTruthy();
+  });
+
+  it('removing a chosen option clears that answer and keeps the others', async () => {
+    const examId = await openExam();
+    const { s, qs } = await roomQuestions('ann', examId);
+    for (const i of [0, 1])
+      await call(ctx, 'PUT', `/api/v1/attempts/${s.attemptId}/answers/${qs[i]!.id}`, {
+        cookie: cands.ann!,
+        body: { optionId: qs[i]!.options[3]!.id, flagged: false, clientSeq: 1 },
+      });
+    const q = await sourceOf(qs[0]!.id);
+    const r = await patchQuestion(
+      q.id,
+      editBody(q, { options: q.currentVersion.options.slice(0, 3), applyToExams: true }),
+    );
+    expect(r.status).toBe(200);
+    const state = await stateOf('ann', s.attemptId);
+    const chosen = new Map(
+      state.answers.map((a: { examQuestionId: string; optionId: string | null }) => [
+        a.examQuestionId,
+        a.optionId,
+      ]),
+    );
+    expect(chosen.get(qs[0]!.id)).toBeNull();
+    expect(chosen.get(qs[1]!.id)).toBe(qs[1]!.options[3]!.id);
+  });
+
+  it('"Report a problem": the candidate asks, the Super Admin answers, the candidate sees it', async () => {
+    const examId = await openExam();
+    const post = (user: string, body: object) =>
+      call(ctx, 'POST', `/api/v1/me/exams/${examId}/reports`, { cookie: cands[user]!, body });
+    // not while the exam is still being taken, nor by someone who did not take it
+    await play('ann', examId, [1], false);
+    expect((await post('ann', { questionNumber: 1, message: 'Something' })).status).toBe(404);
+    expect((await post('ben', { questionNumber: 1, message: 'Something' })).status).toBe(404);
+    await play('ben', examId, [1, 1, 1]);
+    expect((await post('ben', { questionNumber: 99, message: 'Something' })).status).toBe(400);
+    const made = await post('ben', { questionNumber: 2, message: 'Option B looks wrong' });
+    expect(made.status).toBe(201);
+    const inbox = (await call(ctx, 'GET', '/api/v1/admin/reports', { cookie: admin })).body;
+    expect(inbox.open).toBe(1);
+    expect(inbox.items[0]).toMatchObject({ username: 'ben', questionNumber: 2, status: 'OPEN' });
+    expect((await call(ctx, 'GET', '/api/v1/admin/reports', { cookie: designer })).status).toBe(
+      403,
+    );
+    await call(ctx, 'PATCH', `/api/v1/admin/reports/${made.body.id}`, {
+      cookie: admin,
+      body: { status: 'ANSWERED', reply: 'You are right, fixed.' },
+    });
+    const mine = (await call(ctx, 'GET', '/api/v1/me/reports', { cookie: cands.ben! })).body;
+    expect(mine.items[0]).toMatchObject({ status: 'ANSWERED', reply: 'You are right, fixed.' });
+    expect(
+      (await call(ctx, 'GET', '/api/v1/me/reports', { cookie: cands.ann! })).body.items,
+    ).toHaveLength(0);
+  });
 });

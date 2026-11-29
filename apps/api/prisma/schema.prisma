@@ -156,6 +156,14 @@ enum ExportKind {
   RESULTS_XLSX
   QUESTIONS_PDF
   REPORTCARD_PDF
+  EXAM_JSON
+  RANKING_PDF
+}
+
+enum ReportStatus {
+  OPEN
+  ANSWERED
+  CLOSED
 }
 
 enum SyncOp {
@@ -176,7 +184,15 @@ model User {
   status             UserStatus         @default(ACTIVE)
   homeRegion         Region             @default(IR) @map("home_region")
   mustChangePassword Boolean            @default(false) @map("must_change_password")
-  lastLoginAt        DateTime?          @map("last_login_at") @db.Timestamptz(3)
+  /// Two-step sign-in for staff: base32 secret encrypted with AES-GCM; on once the first code was confirmed.
+  /** Telegram username without @: how the team reaches the candidate. */
+  telegramUsername   String?            @map("telegram_username")
+  problemReports     ProblemReport[]
+  totpSecretEnc      Bytes?             @map("totp_secret_enc")
+  totpEnabledAt      DateTime?          @map("totp_enabled_at") @db.Timestamptz(3)
+  /// SHA-256 of each unused one-time recovery code.
+  totpRecoveryHashes String[]           @default([]) @map("totp_recovery_hashes")
+  lastLoginAt       DateTime?          @map("last_login_at") @db.Timestamptz(3)
   notes              String?
   nationalIdEnc      Bytes?             @map("national_id_enc")
   nationalIdHmac     Bytes?             @unique @map("national_id_hmac")
@@ -537,6 +553,7 @@ model ExamTemplate {
 }
 
 model Exam {
+  problemReports  ProblemReport[]
   id                        String           @id @default(uuid(7)) @db.Uuid
   title                     String
   description               String?
@@ -563,6 +580,8 @@ model Exam {
   rankingEnabled            Boolean          @default(true) @map("ranking_enabled")
   maxAttempts               Int              @default(1) @map("max_attempts")
   excludeParentParticipants Boolean          @default(false) @map("exclude_parent_participants")
+  /// Bumped when a question in this exam is corrected; the exam room reloads the content when it changes.
+  contentRev      Int      @default(0) @map("content_rev")
   navigation                ExamNavigation   @default(FREE)
   shuffleQuestions          Boolean          @default(false) @map("shuffle_questions")
   shuffleOptions            Boolean          @default(false) @map("shuffle_options")
@@ -910,4 +929,26 @@ model SyncInboxDedup {
 
   @@id([entity, entityId, version])
   @@map("sync_inbox_dedup")
+}
+
+/// "Report a problem": a candidate's message about one question of a finished exam, with the team's answer.
+model ProblemReport {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  examId         String       @map("exam_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  questionNumber Int          @map("question_number")
+  message        String
+  status         ReportStatus @default(OPEN)
+  reply          String?
+  repliedById    String?      @map("replied_by") @db.Uuid
+  repliedAt      DateTime?    @map("replied_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, examId])
+  @@map("problem_reports")
 }

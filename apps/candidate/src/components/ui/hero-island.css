@@ -1,0 +1,94 @@
+/* Hero island animations (moved out of an inline <style> so the CSP can drop style-src unsafe-inline). */
+.ea-hi .ea-isail {
+  left: 100%;
+  animation-name: eai-isail;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes eai-isail {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--ea-box)));
+  }
+}
+.ea-hi .ea-float {
+  animation: eai-float 9s ease-in-out infinite;
+}
+.ea-hi .ea-star {
+  animation: eai-twk 3s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes eai-twk {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ea-hi .ea-shoot {
+  opacity: 0;
+  rotate: -22deg;
+  animation: eai-shoot 10s ease-in infinite;
+}
+@keyframes eai-shoot {
+  0%,
+  88% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-300%, 800%);
+    opacity: 0;
+  }
+}
+.ea-hi .ea-mote {
+  animation: eai-mote 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.ea-hi .ea-mote-day {
+  --mo: 0.6;
+}
+@keyframes eai-mote {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.2;
+  }
+  30% {
+    transform: translate(14px, -36px);
+    opacity: var(--mo, 1);
+  }
+  60% {
+    transform: translate(-8px, -8px);
+    opacity: calc(var(--mo, 1) * 0.5);
+  }
+}
+@keyframes eai-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1.4%) rotate(-0.35deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ea-hi .ea-isail {
+    animation: none;
+    left: 30%;
+  }
+  .ea-hi .ea-float,
+  .ea-hi .ea-star,
+  .ea-hi .ea-shoot,
+  .ea-hi .ea-mote {
+    animation: none;
+  }
+}

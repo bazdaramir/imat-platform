@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 
 /** Exam-analysis videos (CR-01 §8). HLS + AES-128, personal moving watermark. */
 
@@ -40,7 +41,7 @@ export const videoMetaSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   description: z.string().trim().max(2000).nullable().optional(),
   accessExamId: z.string().uuid().nullable().optional(),
-  accessTagIds: z.array(z.string().uuid()).max(50).default([]),
+  accessTagIds: z.array(z.string().uuid()).max(50).optional(),
   /** Overrides the global template for this video; null = use the global one. */
   watermarkTemplate: watermarkTemplateSchema.nullable().optional(),
   published: z.boolean().optional(),

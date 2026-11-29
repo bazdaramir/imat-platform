@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
@@ -25,6 +25,7 @@ import {
   type ResultListItemDto,
   type ReviewDto,
   type ReviewQuestionDto,
+  type AnswerGridDto,
 } from '@imat/shared';
 import { RichContent } from '@imat/content/react';
 import {
@@ -40,6 +41,9 @@ import {
   t,
   useDocumentTitle,
   type MessageKey,
+  AnswerGrid,
+  ReportTable,
+  Button,
 } from '@imat/ui';
 import { AnswerSplit, BarChart, LineChart, ScoreRing } from './charts';
 
@@ -221,6 +225,39 @@ function NotReleased({ error }: { error: ApiError }) {
   );
 }
 
+/** The answer-sheet picture; "Answer sheet" in the exam list links straight to it. */
+function AnswerSheetCard({ examId }: { examId: string }) {
+  const q = useQuery<AnswerGridDto, ApiError>({
+    queryKey: ['candidate', 'sheet', examId],
+    queryFn: () => api<AnswerGridDto>(`/me/results/${examId}/sheet`),
+    retry: false,
+  });
+  const { hash } = useLocation();
+  const ready = !!q.data;
+  useEffect(() => {
+    if (ready && hash === '#answer-sheet')
+      document.getElementById('answer-sheet')?.scrollIntoView({ block: 'start' });
+  }, [ready, hash]);
+  if (!q.data) return null;
+  return (
+    <Card id="answer-sheet" className="scroll-mt-24 p-5">
+      <p className="mb-3 font-semibold text-ink">{t('report.answerSheet')}</p>
+      <AnswerGrid
+        grid={q.data}
+        questionLink={
+          q.data.keyAvailable
+            ? (n, children) => (
+                <Link to={`/results/${examId}/review#q-${n}`} className="text-brand-ink underline">
+                  {children}
+                </Link>
+              )
+            : undefined
+        }
+      />
+    </Card>
+  );
+}
+
 export function ReportCardPage() {
   const { id } = useParams();
   const q = useQuery<ReportCardDto, ApiError>({
@@ -290,10 +327,18 @@ export function ReportCardPage() {
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-bold tracking-tight">{c.title}</h1>
                 <p className="mt-1 text-sm text-white/75">
+                  <bdi>{c.candidateName}</bdi> · {t('report.taken.start')}:{' '}
+                  {formatDateTime(c.startedAt, TZ)} ·{' '}
                   {t('results.submitted', { time: formatDateTime(c.submittedAt, TZ) })}
                 </p>
                 <p className="tabular mt-4 text-4xl font-bold">
                   {formatScore(c.totalScore)} / {formatScore(c.maxScore)}
+                </p>
+                <p className="tabular mt-2 text-2xl font-bold" data-testid="imat-score" dir="ltr">
+                  <span className="text-sm font-medium text-white/75">
+                    {t('results.imatScore')}{' '}
+                  </span>
+                  {formatScore(c.imatScore)} / {formatScore(c.imatMax)}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {c.rank ? (
@@ -395,6 +440,82 @@ export function ReportCardPage() {
             </Card>
           </Reveal>
         </div>
+
+        <Reveal delay={40}>
+          <Card className="p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <p className="mr-auto font-semibold text-ink">{t('report.table')}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="print:hidden"
+                onClick={() => window.print()}
+              >
+                {t('report.print')}
+              </Button>
+            </div>
+            {c.figuresProvisional ? (
+              <p className="mb-3 text-xs text-ink-muted">{t('report.provisional')}</p>
+            ) : null}
+            <ReportTable rows={c.table} />
+          </Card>
+        </Reveal>
+
+        <AnswerSheetCard examId={c.examId} />
+
+        {/* Best and worst of everybody, like the report card candidates know from the previous platform */}
+        <Reveal delay={60}>
+          <Card className="p-5" data-testid="extremes">
+            <p className="mb-4 font-semibold text-ink">{t('results.extremes')}</p>
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {(
+                [
+                  ['results.highest', c.extremes.highestScore, ''],
+                  ['results.lowestScore', c.extremes.lowestScore, ''],
+                  ['results.highestPercent', c.extremes.highestPercent, '%'],
+                  ['results.lowestPercent', c.extremes.lowestPercent, '%'],
+                ] as const
+              ).map(([k, v, unit]) => (
+                <div key={k} className="rounded-xl border border-line p-3">
+                  <dt className="text-xs text-ink-muted">{t(k as MessageKey)}</dt>
+                  <dd className="tabular mt-0.5 text-xl font-semibold text-ink">
+                    {v === null ? '–' : `${formatScore(v)}${unit}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-ink-muted">
+                    <th className="py-2 font-medium">{t('results.subject')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.you')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.list.average')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.best')}</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular">
+                  {c.sections.map((s) => (
+                    <tr key={s.sectionId} className="border-b border-line last:border-0">
+                      <td className="py-2" dir="ltr">
+                        {s.title}
+                      </td>
+                      <td className="py-2 text-right font-semibold">
+                        {formatNumber(s.percent, 1)}%
+                      </td>
+                      <td className="py-2 text-right">
+                        {s.averagePercent === null ? '–' : `${formatNumber(s.averagePercent, 1)}%`}
+                      </td>
+                      <td className="py-2 text-right">
+                        {s.highestPercent === null ? '–' : `${formatNumber(s.highestPercent, 1)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </Reveal>
 
         {/* By section / by topic */}
         <Reveal delay={80}>
@@ -580,6 +701,11 @@ export function ReviewPage() {
     retry: false,
   });
   useDocumentTitle(q.data?.title ?? t('results.review'), t('app.candidateDocTitle'));
+  const { hash } = useLocation();
+  const loaded = !!q.data;
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [loaded, hash]);
   const counts = useMemo(() => {
     const qs = q.data?.questions ?? [];
     return {

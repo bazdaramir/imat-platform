@@ -1,0 +1,228 @@
+/* Hero scene animations (moved out of an inline <style> so the CSP can drop style-src unsafe-inline). */
+.ea-hs .ea-drift-a {
+  animation: eas-drift 70s ease-in-out infinite alternate;
+}
+.ea-hs .ea-drift-b {
+  animation: eas-drift 50s ease-in-out infinite alternate-reverse;
+}
+.ea-hs .ea-drift-c {
+  animation: eas-drift-far 34s ease-in-out infinite alternate;
+}
+.ea-hs .ea-float {
+  animation: eas-float 9s ease-in-out infinite;
+}
+.ea-hs .ea-birds {
+  animation: eas-birds 42s linear infinite;
+}
+.ea-hs .ea-screen {
+  animation: eas-flicker 4.5s ease-in-out infinite;
+}
+.ea-hs .ea-glow {
+  animation: eas-glow 4.5s ease-in-out infinite;
+}
+.ea-hs .ea-wing {
+  animation: eas-wing 0.8s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ea-hs .ea-ray {
+  animation: eas-ray 7s ease-in-out infinite;
+}
+.ea-hs .ea-twinkle {
+  animation: eas-twinkle 3s ease-in-out infinite;
+}
+.ea-hs .ea-fly {
+  animation: eas-fly 6s ease-in-out infinite;
+  transform-box: fill-box;
+}
+.ea-hs .ea-water {
+  stroke-dasharray: 40 6;
+  animation: eas-water 0.8s linear infinite;
+}
+.ea-hs .ea-mist {
+  animation: eas-mist 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ea-hs .ea-steam {
+  animation: eas-steam 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+}
+.ea-hs .ea-steam-2 {
+  animation-delay: 1.4s;
+}
+.ea-hs .ea-rise {
+  opacity: 0;
+  animation: eas-rise 6.9s ease-out infinite;
+  transform-box: fill-box;
+}
+.ea-hs .ea-shoot {
+  animation: eas-shoot 11s ease-in infinite;
+}
+@keyframes eas-drift {
+  from {
+    transform: translateX(-50px);
+  }
+  to {
+    transform: translateX(70px);
+  }
+}
+@keyframes eas-drift-far {
+  from {
+    transform: translateX(-130px);
+  }
+  to {
+    transform: translateX(130px);
+  }
+}
+@keyframes eas-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes eas-birds {
+  from {
+    transform: translateX(-300px);
+  }
+  to {
+    transform: translateX(1900px);
+  }
+}
+@keyframes eas-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.82;
+  }
+  55% {
+    opacity: 0.95;
+  }
+}
+@keyframes eas-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+@keyframes eas-wing {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.3);
+  }
+}
+@keyframes eas-ray {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes eas-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes eas-fly {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(14px, -18px);
+    opacity: 0.5;
+  }
+  75% {
+    transform: translate(-8px, -6px);
+    opacity: 1;
+  }
+}
+@keyframes eas-water {
+  to {
+    stroke-dashoffset: -46;
+  }
+}
+@keyframes eas-mist {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes eas-steam {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+@keyframes eas-rise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-120px) scale(1.05);
+    opacity: 0;
+  }
+}
+@keyframes eas-shoot {
+  0%,
+  86% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  87% {
+    opacity: 1;
+  }
+  95% {
+    transform: translate(-420px, 180px);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ea-hs [class*='ea-'] {
+    animation: none !important;
+  }
+  .ea-hs .ea-rise {
+    opacity: 0;
+  }
+}

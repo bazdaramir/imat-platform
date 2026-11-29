@@ -21,6 +21,8 @@ import {
   t,
   useDebounced,
   useDocumentTitle,
+  contactHref,
+  useSite,
 } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
 import { solveChallenge, type Challenge } from './captcha';
@@ -73,6 +75,15 @@ function AvailBadge({ state }: { state: Avail }) {
       </span>
     );
   return null;
+}
+
+function ToPricing() {
+  useEffect(() => window.location.replace('/#pricing'), []);
+  return (
+    <Shell>
+      <Spinner />
+    </Shell>
+  );
 }
 
 export function RegisterPage() {
@@ -151,6 +162,8 @@ export function RegisterPage() {
       navigate('/registration', { replace: true });
     },
   });
+  const site = useSite();
+  const contact = contactHref(site.contact);
   const err = (p: string) => submit.error?.fieldError(p);
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -164,6 +177,8 @@ export function RegisterPage() {
       </Shell>
     );
   const d = info.data;
+  // CR-03: while sign-up is closed this address leads to the pricing section (accounts are made on Telegram)
+  if (d && !d.open && d.reason !== 'OTHER_REGION') return <ToPricing />;
   if (!d || !d.open) {
     return (
       <Shell>
@@ -181,6 +196,17 @@ export function RegisterPage() {
               t('reg.closedBody')
             )}
           </p>
+          {contact && d?.reason !== 'OTHER_REGION' ? (
+            <a
+              href={contact}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 block text-sm font-semibold text-brand-ink"
+              data-testid="reg-contact"
+            >
+              {site.content.pricing.contactCta}
+            </a>
+          ) : null}
           <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-ink">
             {t('reg.haveAccount')}
           </Link>
@@ -410,11 +436,21 @@ export function RegisterPage() {
             label={
               <>
                 {t('reg.accept')}{' '}
-                <Link to="/terms" target="_blank" className="text-brand-ink underline">
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-ink underline"
+                >
                   {t('reg.terms')}
                 </Link>{' '}
                 {t('reg.and')}{' '}
-                <Link to="/privacy" target="_blank" className="text-brand-ink underline">
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-ink underline"
+                >
                   {t('reg.privacy')}
                 </Link>
               </>

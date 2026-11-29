@@ -83,6 +83,60 @@ export function RegistrationPage() {
 
 // ───────────── payments queue ─────────────
 
+function HowItWorks() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem('ea-pay-help') === 'hidden';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden)
+    return (
+      <button
+        type="button"
+        className="mb-3 text-sm font-medium text-brand-ink"
+        onClick={() => {
+          setHidden(false);
+          try {
+            localStorage.removeItem('ea-pay-help');
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        {t('reg.admin.help.show')}
+      </button>
+    );
+  return (
+    <Card className="mb-3 p-4 text-sm" data-testid="payment-help">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="font-semibold text-ink">{t('reg.admin.help.title')}</p>
+        <button
+          type="button"
+          className="text-ink-muted hover:text-ink"
+          onClick={() => {
+            setHidden(true);
+            try {
+              localStorage.setItem('ea-pay-help', 'hidden');
+            } catch {
+              /* ignore */
+            }
+          }}
+        >
+          {t('reg.admin.help.hide')}
+        </button>
+      </div>
+      <ol className="list-decimal space-y-1 pl-5 text-ink-muted">
+        <li>{t('reg.admin.help.step1')}</li>
+        <li>{t('reg.admin.help.step2')}</li>
+        <li>{t('reg.admin.help.step3')}</li>
+        <li>{t('reg.admin.help.step4')}</li>
+      </ol>
+    </Card>
+  );
+}
+
 function PaymentsTab() {
   const [status, setStatus] = useState('SUBMITTED');
   const [page, setPage] = useState(1);
@@ -95,76 +149,89 @@ function PaymentsTab() {
       ),
     refetchInterval: 20_000,
   });
+  const waiting = useQuery({
+    queryKey: ['dashboard', 'payments'],
+    queryFn: () => api<{ total: number }>('/admin/payments?status=SUBMITTED&pageSize=1'),
+    refetchInterval: 20_000,
+  });
   return (
-    <Card>
-      <div className="flex gap-1 border-b border-line p-3" role="tablist">
-        {['SUBMITTED', 'APPROVED', 'REJECTED', 'QUOTED', 'EXPIRED'].map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={status === s}
-            onClick={() => {
-              setStatus(s);
-              setPage(1);
-            }}
-            data-testid={`pay-filter-${s}`}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium',
-              status === s
-                ? 'bg-brand-50 text-brand-ink'
-                : 'text-ink-muted hover:bg-surface-sunken',
-            )}
-          >
-            {t(`reg.admin.status.${s}` as MessageKey)}
-          </button>
-        ))}
-      </div>
-      {q.isLoading ? (
-        <div className="p-6">
-          <Spinner />
-        </div>
-      ) : !q.data?.items.length ? (
-        <EmptyState title={t('reg.admin.noPayments')} />
-      ) : (
-        <ul className="divide-y divide-line">
-          {q.data.items.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => setOpen(p.id)}
-                className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-surface-muted"
-                data-testid="payment-row"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-ink">
-                    {p.user.firstName} {p.user.lastName}{' '}
-                    <span className="text-ink-muted">· {p.user.username}</span>
-                  </p>
-                  <p className="tabular text-sm text-ink-muted">
-                    {p.plan.title} · {formatEur(p.priceEur)}
-                    {p.amountPaidIrr
-                      ? ` · ${formatToman(p.amountPaidIrr)}`
-                      : p.amountIrr
-                        ? ` · ${formatToman(p.amountIrr)}`
-                        : ''}
-                    {p.bankReference ? ` · ${p.bankReference}` : ''}
-                  </p>
-                </div>
-                <Badge tone={STATUS_TONE[p.status]}>
-                  {t(`reg.admin.status.${p.status}` as MessageKey)}
-                </Badge>
-              </button>
-            </li>
+    <>
+      <HowItWorks />
+      <Card>
+        <div className="flex gap-1 border-b border-line p-3" role="tablist">
+          {['SUBMITTED', 'APPROVED', 'REJECTED', 'QUOTED', 'EXPIRED'].map((s) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={status === s}
+              onClick={() => {
+                setStatus(s);
+                setPage(1);
+              }}
+              data-testid={`pay-filter-${s}`}
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-sm font-medium',
+                status === s
+                  ? 'bg-brand-50 text-brand-ink'
+                  : 'text-ink-muted hover:bg-surface-sunken',
+              )}
+            >
+              {t(`reg.admin.status.${s}` as MessageKey)}
+              {s === 'SUBMITTED' && (waiting.data?.total ?? 0) > 0 ? (
+                <span className="tabular ml-1.5 rounded-full bg-warning px-1.5 text-xs font-semibold text-black">
+                  {waiting.data?.total}
+                </span>
+              ) : null}
+            </button>
           ))}
-        </ul>
-      )}
-      {q.data && q.data.total > 0 ? (
-        <div className="border-t border-line">
-          <Pagination page={page} pageSize={30} total={q.data.total} onPage={setPage} />
         </div>
-      ) : null}
-      {open ? <PaymentModal id={open} onClose={() => setOpen(null)} /> : null}
-    </Card>
+        {q.isLoading ? (
+          <div className="p-6">
+            <Spinner />
+          </div>
+        ) : !q.data?.items.length ? (
+          <EmptyState title={t('reg.admin.noPayments')} />
+        ) : (
+          <ul className="divide-y divide-line">
+            {q.data.items.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(p.id)}
+                  className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-surface-muted"
+                  data-testid="payment-row"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-ink">
+                      {p.user.firstName} {p.user.lastName}{' '}
+                      <span className="text-ink-muted">· {p.user.username}</span>
+                    </p>
+                    <p className="tabular text-sm text-ink-muted">
+                      {p.plan.title} · {formatEur(p.priceEur)}
+                      {p.amountPaidIrr
+                        ? ` · ${formatToman(p.amountPaidIrr)}`
+                        : p.amountIrr
+                          ? ` · ${formatToman(p.amountIrr)}`
+                          : ''}
+                      {p.bankReference ? ` · ${p.bankReference}` : ''}
+                    </p>
+                  </div>
+                  <Badge tone={STATUS_TONE[p.status]}>
+                    {t(`reg.admin.status.${p.status}` as MessageKey)}
+                  </Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {q.data && q.data.total > 0 ? (
+          <div className="border-t border-line">
+            <Pagination page={page} pageSize={30} total={q.data.total} onPage={setPage} />
+          </div>
+        ) : null}
+        {open ? <PaymentModal id={open} onClose={() => setOpen(null)} /> : null}
+      </Card>
+    </>
   );
 }
 
@@ -237,7 +304,7 @@ function PaymentModal({ id, onClose }: { id: string; onClose: () => void }) {
             <Row k={t('reg.proof.paidAt')} v={d.paidAt ? formatDateTime(d.paidAt) : '–'} />
           </dl>
           {d.receiptMediaId ? (
-            <a href={`/api/v1/media/${d.receiptMediaId}`} target="_blank" rel="noreferrer">
+            <a href={`/api/v1/media/${d.receiptMediaId}`} target="_blank" rel="noopener noreferrer">
               <img
                 src={`/api/v1/media/${d.receiptMediaId}`}
                 alt={t('reg.admin.receipt')}
@@ -284,23 +351,26 @@ function PaymentModal({ id, onClose }: { id: string; onClose: () => void }) {
                 </div>
               </div>
             ) : (
-              <div className="flex gap-2">
-                <Button
-                  icon={<Check className="h-4 w-4" />}
-                  loading={approve.isPending}
-                  onClick={() => approve.mutate()}
-                  data-testid="approve-payment"
-                >
-                  {t('reg.admin.approve')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  icon={<X className="h-4 w-4" />}
-                  onClick={() => setRejecting(true)}
-                  data-testid="reject-payment"
-                >
-                  {t('reg.admin.reject')}
-                </Button>
+              <div className="space-y-2">
+                <p className="text-ink-muted">{t('reg.admin.help.decide')}</p>
+                <div className="flex gap-2">
+                  <Button
+                    icon={<Check className="h-4 w-4" />}
+                    loading={approve.isPending}
+                    onClick={() => approve.mutate()}
+                    data-testid="approve-payment"
+                  >
+                    {t('reg.admin.approve')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    icon={<X className="h-4 w-4" />}
+                    onClick={() => setRejecting(true)}
+                    data-testid="reject-payment"
+                  >
+                    {t('reg.admin.reject')}
+                  </Button>
+                </div>
               </div>
             )
           ) : (
@@ -701,7 +771,19 @@ function RatesTab() {
             <AlertTriangle className="h-4 w-4" aria-hidden /> {t('reg.admin.noRate')}
           </p>
         )}
-        {d.stale ? <p className="text-sm text-warning-ink">{t('reg.admin.stale')}</p> : null}
+        {d.pinned ? (
+          <p className="text-sm font-medium text-warning-ink" data-testid="rate-pinned-note">
+            {t('reg.admin.pinned')}
+          </p>
+        ) : d.stale ? (
+          <p className="text-sm text-warning-ink" data-testid="rate-stale-note">
+            {t('reg.admin.stale')}
+          </p>
+        ) : d.current && d.current.source !== 'MANUAL' ? (
+          <p className="text-sm text-success-ink" data-testid="rate-live-note">
+            {t('reg.admin.live')}
+          </p>
+        ) : null}
         {!d.automaticConfigured ? (
           <p className="text-sm text-ink-muted">{t('reg.admin.noKey')}</p>
         ) : (

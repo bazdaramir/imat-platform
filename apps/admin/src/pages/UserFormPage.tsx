@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, KeyRound, LogOut, Power, PowerOff } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogOut, Power, PowerOff, ShieldOff, Trash2 } from 'lucide-react';
 import {
   formatDateTime,
   PASSWORD_MIN_LENGTH,
+  STAFF_PASSWORD_MIN_LENGTH,
   type Region,
   type Role,
   type UserDto,
@@ -35,6 +36,7 @@ import {
   type MessageKey,
 } from '@imat/ui';
 import { useTags } from './UsersPage';
+import { UserResultsCard } from './UserResults';
 
 type Scope = 'candidates' | 'admins';
 
@@ -46,6 +48,9 @@ interface FormState {
   role: Role;
   homeRegion: Region;
   tagIds: string[];
+  /** '' = none */
+  universityId: string;
+  telegramUsername: string;
   notes: string;
   password: string;
   generatePassword: boolean;
@@ -60,6 +65,8 @@ const empty = (scope: Scope): FormState => ({
   role: scope === 'admins' ? 'QUESTION_DESIGNER' : 'CANDIDATE',
   homeRegion: 'IR',
   tagIds: [],
+  universityId: '',
+  telegramUsername: '',
   notes: '',
   password: '',
   generatePassword: true,
@@ -116,6 +123,11 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   const cfg = usePublicConfig();
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
   const tags = useTags();
+  const universities = useQuery({
+    queryKey: ['universities'],
+    queryFn: () => api<{ id: string; name: string }[]>('/admin/universities'),
+    enabled: scope === 'candidates',
+  });
   useDocumentTitle(
     isNew ? (scope === 'admins' ? t('users.newAdmin') : t('users.new')) : t('users.edit'),
     t('app.adminDocTitle'),
@@ -128,7 +140,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   });
   const [form, setForm] = useState<FormState>(empty(scope));
   const [secret, setSecret] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | 'deactivate' | 'reset'>(null);
+  const [confirm, setConfirm] = useState<null | 'deactivate' | 'reset' | 'delete'>(null);
+  const [chosenPassword, setChosenPassword] = useState('');
 
   useEffect(() => {
     if (user.data) {
@@ -142,6 +155,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         role: u.role,
         homeRegion: u.homeRegion,
         tagIds: u.tags.map((x) => x.id),
+        universityId: u.universityId ?? '',
+        telegramUsername: u.telegramUsername ?? '',
         notes: u.notes ?? '',
         mustChangePassword: u.mustChangePassword,
       }));
@@ -168,6 +183,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         homeRegion: form.homeRegion,
         tagIds: form.tagIds,
         notes: form.notes || null,
+        universityId: form.universityId || null,
+        telegramUsername: form.telegramUsername.trim() || null,
         mustChangePassword: form.mustChangePassword,
       };
       return isNew
@@ -196,16 +213,38 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   const action = useMutation<
     unknown,
     ApiError,
-    'deactivate' | 'reactivate' | 'reset-password' | 'revoke-sessions'
+    'deactivate' | 'reactivate' | 'reset-password' | 'revoke-sessions' | 'reset-mfa'
   >({
-    mutationFn: (a) => api(`/admin/users/${id}/${a}`, { method: 'POST' }),
+    mutationFn: (a) =>
+      api(`/admin/users/${id}/${a}`, {
+        method: 'POST',
+        body:
+          a === 'reset-password' ? (chosenPassword ? { password: chosenPassword } : {}) : undefined,
+      }),
     onSuccess: (res, a) => {
       invalidate();
       setConfirm(null);
-      if (a === 'reset-password') setSecret((res as { password: string }).password);
-      else if (a === 'revoke-sessions')
+      if (a === 'reset-password') {
+        setSecret((res as { password: string }).password);
+        setChosenPassword('');
+      } else if (a === 'revoke-sessions')
         toast.success(t('users.sessionsRevoked', { count: (res as { revoked: number }).revoked }));
+      else if (a === 'reset-mfa') toast.success(t('mfa.resetDone'));
       else toast.success(t('users.saved.toast'));
+    },
+    onError: (e) => {
+      setConfirm(null);
+      toast.error(e.message);
+    },
+  });
+
+  const remove = useMutation<unknown, ApiError>({
+    mutationFn: () => api(`/admin/users/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      invalidate();
+      setConfirm(null);
+      toast.success(t('users.deleted.toast'));
+      navigate(base);
     },
     onError: (e) => {
       setConfirm(null);
@@ -270,6 +309,18 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               >
                 {t('users.resetPassword')}
               </Button>
+              {u.role !== 'CANDIDATE' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<ShieldOff className="h-4 w-4" />}
+                  loading={action.isPending && action.variables === 'reset-mfa'}
+                  onClick={() => action.mutate('reset-mfa')}
+                  data-testid="reset-mfa"
+                >
+                  {t('mfa.reset')}
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 size="sm"
@@ -278,6 +329,16 @@ export function UserFormPage({ scope }: { scope: Scope }) {
                 onClick={() => action.mutate('revoke-sessions')}
               >
                 {t('users.revokeSessions')}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={self}
+                icon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setConfirm('delete')}
+                data-testid="delete-user"
+              >
+                {t('users.delete')}
               </Button>
               {u.status === 'ACTIVE' ? (
                 <Button
@@ -397,7 +458,10 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               {!form.generatePassword ? (
                 <Field
                   label={t('users.password')}
-                  hint={t('auth.passwordMin', { min: PASSWORD_MIN_LENGTH })}
+                  hint={t('auth.passwordMin', {
+                    min:
+                      form.role === 'CANDIDATE' ? PASSWORD_MIN_LENGTH : STAFF_PASSWORD_MIN_LENGTH,
+                  })}
                   error={err('password')}
                 >
                   {(fid) => (
@@ -423,6 +487,41 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               onChange={(e) => up('mustChangePassword', e.target.checked)}
             />
           </div>
+
+          {scope === 'candidates' ? (
+            <Field label={t('users.telegram')} error={err('telegramUsername')} optional>
+              {(fid) => (
+                <Input
+                  id={fid}
+                  dir="ltr"
+                  placeholder="@username"
+                  value={form.telegramUsername}
+                  onChange={(e) => up('telegramUsername', e.target.value)}
+                  data-testid="user-telegram"
+                />
+              )}
+            </Field>
+          ) : null}
+
+          {scope === 'candidates' ? (
+            <Field label={t('reg.university')} optional className="md:col-span-2">
+              {(fid) => (
+                <Select
+                  id={fid}
+                  value={form.universityId}
+                  onChange={(e) => up('universityId', e.target.value)}
+                  data-testid="user-university"
+                >
+                  <option value="">–</option>
+                  {universities.data?.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : null}
 
           {scope === 'candidates' ? (
             <div className="md:col-span-2">
@@ -487,6 +586,8 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         </Card>
       </form>
 
+      {u && u.role === 'CANDIDATE' ? <UserResultsCard userId={u.id} /> : null}
+
       <Modal
         open={secret !== null}
         onClose={() => setSecret(null)}
@@ -509,10 +610,39 @@ export function UserFormPage({ scope }: { scope: Scope }) {
       <ConfirmModal
         open={confirm === 'reset'}
         title={t('users.resetPassword')}
-        body={t('users.resetConfirm', { name: isolate(fullName(form)) })}
+        body={
+          <div className="space-y-3">
+            <p>{t('users.resetConfirm', { name: isolate(fullName(form)) })}</p>
+            <Field label={t('users.newPassword')} optional>
+              {(fid) => (
+                <Input
+                  id={fid}
+                  type="text"
+                  autoComplete="off"
+                  value={chosenPassword}
+                  onChange={(e) => setChosenPassword(e.target.value)}
+                  data-testid="chosen-password"
+                />
+              )}
+            </Field>
+          </div>
+        }
         confirmLabel={t('users.resetPassword')}
         loading={action.isPending}
         onConfirm={() => action.mutate('reset-password')}
+        onClose={() => {
+          setConfirm(null);
+          setChosenPassword('');
+        }}
+      />
+      <ConfirmModal
+        open={confirm === 'delete'}
+        title={t('users.delete')}
+        body={t('users.deleteConfirm', { name: isolate(fullName(form)) })}
+        confirmLabel={t('users.delete')}
+        danger
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
         onClose={() => setConfirm(null)}
       />
     </>

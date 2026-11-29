@@ -5,6 +5,7 @@ import {
   ExternalRedirect,
   ForbiddenPage,
   ForcedPasswordChangePage,
+  MfaSetupPage,
   NotFoundPage,
   RequireSession,
   Spinner,
@@ -18,11 +19,20 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default:
 const UserFormPage = lazy(() =>
   import('./pages/UserFormPage').then((m) => ({ default: m.UserFormPage })),
 );
+const UserReportCardPage = lazy(() =>
+  import('./pages/UserResults').then((m) => ({ default: m.UserReportCardPage })),
+);
 const ImportPage = lazy(() =>
   import('./pages/ImportPage').then((m) => ({ default: m.ImportPage })),
 );
 const TagsPage = lazy(() => import('./pages/TagsPage').then((m) => ({ default: m.TagsPage })));
 const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const SiteContentPage = lazy(() =>
+  import('./pages/SiteContentPage').then((m) => ({ default: m.SiteContentPage })),
+);
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -87,6 +97,14 @@ export function App() {
           }
         />
         <Route
+          path="/security-setup"
+          element={
+            <RequireSession roles={STAFF}>
+              <MfaSetupPage brand={<Brand />} />
+            </RequireSession>
+          }
+        />
+        <Route
           element={
             <RequireSession roles={STAFF}>
               <AdminLayout />
@@ -144,6 +162,14 @@ export function App() {
             }
           />
           <Route
+            path="users/:id/results/:examId"
+            element={
+              <RequireRole roles={SUPER}>
+                <UserReportCardPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="users/:id"
             element={
               <RequireRole roles={SUPER}>
@@ -188,6 +214,23 @@ export function App() {
             element={
               <RequireRole roles={SUPER}>
                 <AuditPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <RequireRole roles={SUPER}>
+                <ReportsPage />
+              </RequireRole>
+            }
+          />
+          <Route path="content" element={<Navigate to="/site" replace />} />
+          <Route
+            path="site"
+            element={
+              <RequireRole roles={SUPER}>
+                <SiteContentPage />
               </RequireRole>
             }
           />

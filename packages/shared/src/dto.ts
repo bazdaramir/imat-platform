@@ -25,15 +25,29 @@ export interface UserDto {
   nationalIdMasked?: string | null;
   email?: string | null;
   university?: string | null;
+  universityId?: string | null;
+  telegramUsername?: string | null;
   registrationSource?: 'ADMIN' | 'SELF';
   tags: TagDto[];
   createdAt: string;
   updatedAt: string;
 }
 
+export interface MfaStatusDto {
+  /** Two-step sign-in is switched on for this account. */
+  enabled: boolean;
+  /** Staff must have it (policy) and do not yet: only the setup screen is usable. */
+  setupRequired: boolean;
+  /** The policy requires it for staff: it cannot be switched off by the user. */
+  enforced: boolean;
+  recoveryCodesLeft: number;
+}
+
 export interface MeDto {
   user: UserDto;
   region: Region;
+  /** Staff accounts only. */
+  mfa?: MfaStatusDto;
 }
 
 export interface Paginated<T> {
@@ -56,6 +70,8 @@ export interface ImportPreviewRow {
   phone: string;
   username: string;
   hasPassword: boolean;
+  /** Telegram username without @ (empty = none). */
+  telegram: string;
   tags: string[];
   homeRegion: Region;
   errors: ImportRowError[];

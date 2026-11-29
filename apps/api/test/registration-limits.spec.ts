@@ -39,6 +39,12 @@ beforeEach(async () => {
   await ctx.prisma.$executeRawUnsafe(
     'TRUNCATE "orders", "registration_plans", "universities", "exchange_rates", "settings" CASCADE',
   );
+  // sign-up is closed by default (client decision): these tests open it
+  await ctx.prisma.setting.upsert({
+    where: { key: 'registration' },
+    create: { key: 'registration', value: { enabled: true } },
+    update: { value: { enabled: true } },
+  });
   await createUser(ctx, { username: 'boss', role: 'SUPER_ADMIN' });
   admin = await login(ctx, 'boss', 'admin');
   planId = (

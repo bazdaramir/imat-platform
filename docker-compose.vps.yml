@@ -34,12 +34,16 @@ services:
       NATIONAL_ID_KEY: ${NATIONAL_ID_KEY}
       NATIONAL_ID_HMAC_KEY: ${NATIONAL_ID_HMAC_KEY}
       CAPTCHA_SECRET: ${CAPTCHA_SECRET}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       COOKIE_SECURE: 'true'
+      MFA_ENFORCE: ${MFA_ENFORCE:-true}
       RUN_WORKER: 'true'
       SEED_ADMIN_USERNAME: admin
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
       SEED_DEMO: 'true'
       SHOWCASE: 'true'
+      IMPORT_EXAMS: 'true'
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD}
     volumes:
       - storage:/data/storage
@@ -50,7 +54,7 @@ services:
     image: postgres:16
     mem_limit: 300m
     cpus: 0.5
-    command: ["postgres","-c","shared_buffers=64MB","-c","max_connections=40"]
+    command: ['postgres', '-c', 'shared_buffers=64MB', '-c', 'max_connections=40']
     restart: unless-stopped
     environment:
       POSTGRES_USER: imat

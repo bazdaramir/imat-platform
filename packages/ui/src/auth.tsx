@@ -13,6 +13,7 @@ import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
 import { ThemeToggle } from './theme/theme';
+import { LangSwitch } from './components/LangSwitch';
 import { MascotSlot } from './components/MascotSlot';
 import { useToast } from './components/Toast';
 
@@ -82,13 +83,18 @@ export function RequireSession({ children, roles }: { children: ReactNode; roles
   if (me.data.user.mustChangePassword && loc.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
   }
+  // Staff must set up two-step sign-in before anything else in the panel opens.
+  if (me.data.mfa?.setupRequired && loc.pathname !== '/security-setup') {
+    return <Navigate to="/security-setup" replace />;
+  }
   return <>{children}</>;
 }
 
 export function AuthShell({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-gradient-to-b from-brand-50 via-surface-muted to-surface-muted">
-      <div className="absolute right-3 top-3">
+      <div className="absolute right-3 top-3 flex items-center gap-2">
+        <LangSwitch />
         <ThemeToggle />
       </div>
       <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -98,6 +104,9 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
     </div>
   );
 }
+
+/** The full-page destination already being loaded (reset by the page load itself). */
+let leavingFor: string | null = null;
 
 /**
  * After sign-in (or when already signed in) take the user to their own section: candidates → `/`,
@@ -116,8 +125,13 @@ export function useGoToSection() {
       !m.user.mustChangePassword && next && next !== '/login' && isAdminPath(next) === staff
         ? next
         : home;
-    if (isAdminPath(target)) window.location.assign(target);
-    else navigate(target, { replace: true });
+    if (isAdminPath(target)) {
+      // The sign-in answer and the "already signed in" check both end up here: a second full-page navigation would
+      // cancel the first one while it is loading.
+      if (leavingFor === target) return;
+      leavingFor = target;
+      window.location.assign(target);
+    } else navigate(target, { replace: true });
   };
 }
 
@@ -151,11 +165,20 @@ export function SignInForm({
   const [audience, setAudience] = useState<Audience>(() => initialAudience(loc.search));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  // Staff with two-step sign-in: the server answers MFA_REQUIRED after the right password, then the code is asked for.
+  const [totpCode, setTotpCode] = useState('');
+  const [askCode, setAskCode] = useState(false);
   const login = useMutation<MeDto, ApiError>({
     mutationFn: () =>
-      api<MeDto>('/auth/login', { method: 'POST', body: { username, password, app: audience } }),
+      api<MeDto>('/auth/login', {
+        method: 'POST',
+        body: { username, password, app: audience, ...(askCode ? { totpCode } : {}) },
+      }),
+    onError: (e) => {
+      if (e.code === 'MFA_REQUIRED') setAskCode(true);
+    },
     onSuccess: (m) => {
-      qc.setQueryData(ME_KEY, { user: m.user, region: m.region });
+      qc.setQueryData(ME_KEY, { user: m.user, region: m.region, mfa: m.mfa });
       go(m);
     },
   });
@@ -165,6 +188,8 @@ export function SignInForm({
   };
   const pick = (a: Audience) => {
     setAudience(a);
+    setAskCode(false);
+    setTotpCode('');
     login.reset();
   };
   const tabs: { id: Audience; label: string }[] = [
@@ -237,7 +262,27 @@ export function SignInForm({
           />
         )}
       </Field>
-      {login.error ? (
+      {askCode ? (
+        <Field label={t('mfa.code')} hint={t('mfa.codeHint')}>
+          {(id) => (
+            <Input
+              id={id}
+              name="totp"
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              dir="ltr"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              autoFocus
+              required
+              data-testid="login-totp"
+            />
+          )}
+        </Field>
+      ) : null}
+      {login.error && login.error.code !== 'MFA_REQUIRED' ? (
         <p
           role="alert"
           className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink"
@@ -251,7 +296,7 @@ export function SignInForm({
         className="w-full"
         size="lg"
         loading={login.isPending}
-        disabled={!username || !password}
+        disabled={!username || !password || (askCode && totpCode.trim().length < 6)}
         icon={<LogIn className="h-4 w-4" />}
       >
         {login.isPending ? t('auth.signingIn') : t('auth.signIn')}

@@ -161,6 +161,7 @@ function QuestionRow({
             to={`/question-bank/${q.questionId}`}
             className="inline-flex items-center gap-0.5 hover:text-ink"
             target="_blank"
+            rel="noopener noreferrer"
           >
             <ExternalLink className="h-3 w-3" /> bank
           </Link>
@@ -362,6 +363,7 @@ function QuestionPicker({
   const dq = useDebounced(q, 250);
   const [topic, setTopic] = useState<string | null>(topicId);
   const [chosen, setChosen] = useState<Map<string, QuestionListItemDto>>(new Map());
+  const [randomN, setRandomN] = useState(10);
   useEffect(() => {
     if (open) {
       setTopic(topicId);
@@ -373,10 +375,19 @@ function QuestionPicker({
     queryKey: ['questions', 'picker', dq, topic],
     queryFn: () =>
       api<Paginated<QuestionListItemDto>>(
-        `/admin/questions${qs({ q: dq, topicId: topic ?? '', pageSize: 50 })}`,
+        `/admin/questions${qs({ q: dq, topicId: topic ?? '', status: 'READY', pageSize: 100 })}`,
       ),
     enabled: open,
   });
+  const available = (list.data?.items ?? []).filter((x) => !inExam.has(x.id));
+  const pickRandom = () => {
+    const pool = [...available];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    setChosen(new Map(pool.slice(0, Math.max(0, randomN)).map((x) => [x.id, x])));
+  };
   return (
     <Modal
       open={open}
@@ -421,6 +432,52 @@ function QuestionPicker({
             aria-label={t('bank.topic')}
             data-testid="picker-topic"
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="tabular text-ink-muted">
+            {t('exams.picker.shown', { n: available.length })}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={available.length === 0}
+            onClick={() => setChosen(new Map(available.map((x) => [x.id, x])))}
+            data-testid="picker-select-all"
+          >
+            {t('exams.picker.selectAll')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={chosen.size === 0}
+            onClick={() => setChosen(new Map())}
+          >
+            {t('exams.picker.clear')}
+          </Button>
+          <span className="ml-auto flex items-center gap-2">
+            <label htmlFor="picker-random-n" className="text-ink-muted">
+              {t('exams.picker.randomCount')}
+            </label>
+            <input
+              id="picker-random-n"
+              type="number"
+              min={1}
+              max={100}
+              value={randomN}
+              onChange={(e) => setRandomN(Number(e.target.value))}
+              className="tabular w-20 rounded-lg border border-line bg-surface px-2 py-1"
+              data-testid="picker-random-n"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={available.length === 0}
+              onClick={pickRandom}
+              data-testid="picker-random"
+            >
+              {t('exams.picker.random')}
+            </Button>
+          </span>
         </div>
         {list.isLoading ? <Spinner /> : null}
         <ul className="divide-y divide-line rounded-lg border border-line">

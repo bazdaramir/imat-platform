@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Trophy, TrendingUp } from 'lucide-react';
 import { CountUp, Eyebrow, Reveal, SplitHeading } from './motion-kit';
+import type { SiteContent } from '@imat/shared';
 
 /* Sample data (clearly labelled as a sample in the UI). Totals are consistent: 45 correct, 9 wrong, 6 blank → 63.9 / 90. */
 const SECTIONS = [
@@ -128,23 +129,20 @@ function Trend() {
   );
 }
 
-export function ReportCardDemo() {
+export function ReportCardDemo({ content }: { content: SiteContent['results'] }) {
   return (
     <section id="results" className="relative scroll-mt-24 px-5 py-28 md:px-10 md:py-36">
       <div className="mx-auto max-w-6xl">
         <Reveal>
-          <Eyebrow>Report card</Eyebrow>
+          <Eyebrow>{content.eyebrow}</Eyebrow>
         </Reveal>
         <SplitHeading
-          text="Know exactly where your points go."
-          accent={['points']}
+          text={content.title}
+          accent={content.accent ? content.accent.split(' ') : []}
           className="max-w-3xl text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-fg md:text-6xl"
         />
         <Reveal delay={0.1}>
-          <p className="mb-0 mt-5 max-w-xl text-fg/65">
-            Score, rank and the class average for every mock, broken down by subject — plus a
-            question-by-question review with the correct answer and explanation.
-          </p>
+          <p className="mb-0 mt-5 max-w-xl text-fg/65">{content.body}</p>
         </Reveal>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-[320px_1fr]">

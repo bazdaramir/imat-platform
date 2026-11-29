@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod-config';
 import type { TopicRefDto } from './topics';
 
 /** Question bank (A3/A5). Content docs are validated structurally by @imat/content on the server. */
@@ -38,6 +39,12 @@ export const questionInputSchema = z.object({
   explanation: contentDoc.nullable().optional(),
   /** Optimistic locking for updates: the version the editor started from. */
   baseVersion: z.number().int().min(1).optional(),
+  /**
+   * Also put the new version into every exam that uses this question (not archived ones), including exams that are
+   * running: candidates in the exam room get the correction within about 30 seconds. After changing the correct
+   * answer, press "Recalculate" on the exam to update scores and ranks.
+   */
+  applyToExams: z.boolean().optional(),
 });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 

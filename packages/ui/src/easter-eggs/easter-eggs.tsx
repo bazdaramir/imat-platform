@@ -88,11 +88,16 @@ export function EasterEggProvider({
   children,
   hoverCooldownMs = 3500,
   disabled = false,
+  greeting = GREETING,
+  tips = TIPS,
 }: {
   children: ReactNode;
   hoverCooldownMs?: number;
   /** turn every egg off (e.g. inside the exam room) */
   disabled?: boolean;
+  /** The bubble texts, editable in the admin panel (Site content → Potato). */
+  greeting?: string;
+  tips?: string[];
 }) {
   const reduce = useReducedMotion() ?? false;
   const [runners, setRunners] = useState<Runner[]>([]);
@@ -123,13 +128,16 @@ export function EasterEggProvider({
   );
 
   const greeted = useRef(false);
-  const peek = useCallback((hello = false) => {
-    window.clearTimeout(peekTimer.current);
-    const first = hello && !greeted.current;
-    if (hello) greeted.current = true;
-    setPeekTip(first ? GREETING : (TIPS[Math.floor(Math.random() * TIPS.length)] ?? GREETING));
-    peekTimer.current = window.setTimeout(() => setPeekTip(null), 6000);
-  }, []);
+  const peek = useCallback(
+    (hello = false) => {
+      window.clearTimeout(peekTimer.current);
+      const first = hello && !greeted.current;
+      if (hello) greeted.current = true;
+      setPeekTip(first ? greeting : (tips[Math.floor(Math.random() * tips.length)] ?? greeting));
+      peekTimer.current = window.setTimeout(() => setPeekTip(null), 6000);
+    },
+    [greeting, tips],
+  );
 
   const runPotato = useCallback(() => {
     if (disabled) return;

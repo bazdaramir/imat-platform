@@ -449,7 +449,7 @@ describe('price quote: expiry, rounding, rate rules', () => {
     expect(ok.body.status).toBe('SUBMITTED');
   });
 
-  it('uses the manual rate when the automatic one is stale; a pinned manual rate beats a fresh one', async () => {
+  it('uses the live rate, keeps the last received one when the feed is down; a pinned manual rate beats both', async () => {
     const mkAuto = (hoursAgo: number, rate: number) =>
       ctx.prisma.exchangeRate.create({
         data: {
@@ -460,11 +460,11 @@ describe('price quote: expiry, rounding, rate rules', () => {
           fetchedAt: new Date(Date.now() - hoursAgo * HOUR),
         },
       });
-    await mkAuto(8, 900_000); // stale (max age 6 h)
+    await mkAuto(8, 900_000); // old, but the last one received: still used (the feed is "down")
     expect((await register({ username: 'stale.1' })).body.order).toMatchObject({
-      eurIrrRate: 700_123,
+      eurIrrRate: 900_000,
     });
-    await mkAuto(1, 650_000); // fresh automatic wins
+    await mkAuto(1, 650_000); // a newer automatic rate replaces it
     expect((await register({ username: 'stale.2' })).body.order).toMatchObject({
       eurIrrRate: 650_000,
       amountIrr: 19_500_000,
@@ -576,6 +576,7 @@ describe('validation, uniqueness, captcha', () => {
     expect((await call(ctx, 'GET', '/api/v1/public/registration')).body).toMatchObject({
       open: false,
       reason: 'DISABLED',
+      plans: [], // no price leaves the server while sign-up is closed
     });
     expect((await register()).status).toBe(409);
     await call(ctx, 'PUT', '/api/v1/admin/settings/registration', {

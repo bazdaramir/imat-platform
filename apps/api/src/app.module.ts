@@ -10,6 +10,15 @@ import { AuditController } from './audit/audit.controller';
 import { PasswordService } from './auth/password.service';
 import { SessionService } from './auth/session.service';
 import { AuthService } from './auth/auth.service';
+import { MfaService } from './auth/mfa.service';
+import { SecurityAlertService } from './security/security-alert.service';
+import { VirusScanService } from './security/virus-scan.service';
+import { SiteService } from './site/site.service';
+import { ResultsRulesService } from './results/rules.service';
+import { RecalculateService } from './results/recalculate.service';
+import { ReportsService } from './reports/reports.service';
+import { MyReportsController, ReportsAdminController } from './reports/reports.controller';
+import { PublicSiteController, SiteAdminController } from './site/site.controller';
 import { AuthController } from './auth/auth.controller';
 import { RateLimitService } from './common/rate-limit.service';
 import { AuthGuard, CsrfGuard, GenericRateLimitGuard, RolesGuard } from './common/guards';
@@ -72,6 +81,10 @@ import { SyncProcessor } from './sync/sync.processor';
   controllers: [
     HealthController,
     PublicController,
+    PublicSiteController,
+    SiteAdminController,
+    MyReportsController,
+    ReportsAdminController,
     AuthController,
     UsersController,
     DashboardController,
@@ -99,6 +112,13 @@ import { SyncProcessor } from './sync/sync.processor';
     AuditService,
     PasswordService,
     SessionService,
+    MfaService,
+    SecurityAlertService,
+    VirusScanService,
+    SiteService,
+    ResultsRulesService,
+    RecalculateService,
+    ReportsService,
     AuthService,
     RateLimitService,
     UsersService,

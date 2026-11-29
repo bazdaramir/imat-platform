@@ -8,6 +8,7 @@ import {
   normalizePhone,
   normalizeUsername,
   PASSWORD_MIN_LENGTH,
+  telegramUsernameSchema,
   type ImportJobDto,
   type ImportPreviewRow,
   type ImportResultRow,
@@ -104,8 +105,7 @@ export class ImportsService {
       if (username && !seen.has(username)) seen.set(username, r.row);
 
       let phone = '';
-      if (!v.phone) err('phone', 'Phone is required.');
-      else {
+      if (v.phone) {
         phone = normalizePhone(v.phone) ?? '';
         if (!phone) err('phone', 'Invalid phone number.');
       }
@@ -115,6 +115,9 @@ export class ImportsService {
       } else if (!v.password && !generatePasswords) {
         err('password', 'Password is empty. Fill it in or enable "auto-generate passwords".');
       }
+
+      const telegram = telegramUsernameSchema.safeParse(v.telegram);
+      if (!telegram.success) err('telegram', 'Use the Telegram username, like @name_123.');
 
       let homeRegion: Region = 'IR';
       const region = v.home_region.trim().toUpperCase();
@@ -139,6 +142,7 @@ export class ImportsService {
           firstName: v.first_name,
           lastName: v.last_name,
           phone,
+          telegram: telegram.success ? (telegram.data ?? '') : v.telegram,
           username,
           hasPassword: Boolean(v.password),
           tags,
@@ -328,7 +332,8 @@ export class ImportsService {
               data: {
                 firstName: p.firstName,
                 lastName: p.lastName,
-                phoneE164: p.phone,
+                phoneE164: p.phone || null,
+                telegramUsername: p.telegram || null,
                 username: p.username,
                 passwordHash: await this.passwords.hash(password),
                 role: 'CANDIDATE',

@@ -261,6 +261,9 @@ export function RichEditor({
   addImagesRef.current = addImages;
 
   const editor = useEditor({
+    injectCSS: false,
+    // Tiptap 3 stops re-rendering on every transaction by default; the toolbar's active buttons rely on it.
+    shouldRerenderOnTransaction: true,
     extensions: editorExtensions(placeholder),
     content: initial ?? { type: 'doc', content: [{ type: 'paragraph' }] },
     editorProps: {

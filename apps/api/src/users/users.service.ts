@@ -16,6 +16,7 @@ import {
 } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { SecurityAlertService } from '../security/security-alert.service';
 import { PasswordService } from '../auth/password.service';
 import { SessionService } from '../auth/session.service';
 import { apiError, AuthContext } from '../common/http';
@@ -40,6 +41,7 @@ export class UsersService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly alerts: SecurityAlertService,
   ) {}
 
   // ───────────── validation helpers ─────────────
@@ -57,15 +59,9 @@ export class UsersService {
     return username;
   }
 
-  validatePhone(raw: string | null | undefined, role: Role): string | null {
-    if (!raw || !raw.trim()) {
-      if (role === 'CANDIDATE') {
-        throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Phone number is required.', {
-          issues: [{ path: 'phone', message: 'Required' }],
-        });
-      }
-      return null;
-    }
+  validatePhone(raw: string | null | undefined, _role?: Role): string | null {
+    // Optional since CR-03: accounts are made from a Telegram chat, where there may be no phone number.
+    if (!raw || !raw.trim()) return null;
     const phone = normalizePhone(raw);
     if (!phone) {
       throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Invalid phone number.', {
@@ -127,6 +123,7 @@ export class UsersService {
         { firstName: { contains: term, mode: 'insensitive' } },
         { lastName: { contains: term, mode: 'insensitive' } },
         { username: { contains: term.toLowerCase() } },
+        { telegramUsername: { contains: term.replace(/^@/, ''), mode: 'insensitive' } },
       ];
       if (digits.length >= 3) {
         // "0912…" should match "+98912…".
@@ -183,6 +180,14 @@ export class UsersService {
     return { candidates, activeCandidates, admins, tags };
   }
 
+  private async assertUniversity(id: string | null | undefined): Promise<void> {
+    if (id && !(await this.prisma.university.findUnique({ where: { id }, select: { id: true } }))) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Unknown university.', {
+        issues: [{ path: 'universityId', message: 'Unknown university' }],
+      });
+    }
+  }
+
   // ───────────── mutations ─────────────
 
   async create(
@@ -192,7 +197,9 @@ export class UsersService {
     const username = this.validateUsername(input.username);
     const phone = this.validatePhone(input.phone, input.role);
     await this.assertTagsExist(input.tagIds);
-    const plain = input.generatePassword ? this.passwords.generate() : input.password!;
+    await this.assertUniversity(input.universityId);
+    if (!input.generatePassword) this.passwords.assertPolicy(input.role, input.password!, username);
+    const plain = input.generatePassword ? this.passwords.generateFor(input.role) : input.password!;
     const passwordHash = await this.passwords.hash(plain);
     try {
       const user = await this.prisma.$transaction(async (tx) => {
@@ -206,6 +213,8 @@ export class UsersService {
             role: input.role,
             homeRegion: input.homeRegion,
             notes: input.notes ?? null,
+            universityId: input.universityId ?? null,
+            telegramUsername: input.telegramUsername || null,
             mustChangePassword: input.mustChangePassword ?? defaultMustChange(input.role),
             tags: { create: [...new Set(input.tagIds)].map((tagId) => ({ tagId })) },
           },
@@ -224,6 +233,13 @@ export class UsersService {
         );
         return u;
       });
+      if (user.role !== 'CANDIDATE') {
+        await this.alerts.raise(
+          'admin_created',
+          { username: user.username, role: user.role, by: actor.auth.username },
+          { actorId: actor.auth.userId, ip: actor.ip, subject: user.id },
+        );
+      }
       return {
         user: toUserDto(user, actor.auth.role),
         ...(input.generatePassword ? { generatedPassword: plain } : {}),
@@ -281,10 +297,13 @@ export class UsersService {
         diff.phone = { from: '[changed]', to: '[changed]' };
       }
     }
+    if (input.universityId) await this.assertUniversity(input.universityId);
     for (const f of [
       'firstName',
       'lastName',
       'notes',
+      'universityId',
+      'telegramUsername',
       'homeRegion',
       'mustChangePassword',
     ] as const) {
@@ -337,6 +356,15 @@ export class UsersService {
       if (data.role || data.mustChangePassword !== undefined || data.username) {
         await this.sessions.invalidateUserCache(id);
       }
+      // A change of role ends the person's sessions: the new rights apply to a fresh sign-in (and a fresh MFA check).
+      if (data.role) await this.sessions.revokeAllForUser(id);
+      if (data.role && data.role !== 'CANDIDATE' && before.role !== data.role) {
+        await this.alerts.raise(
+          'role_elevated',
+          { username: user.username, from: before.role, to: data.role, by: actor.auth.username },
+          { actorId: actor.auth.userId, ip: actor.ip, subject: id },
+        );
+      }
       return toUserDto(user, actor.auth.role);
     } catch (e) {
       if (isUniqueViolation(e)) {
@@ -385,9 +413,14 @@ export class UsersService {
     return toUserDto(user, actor.auth.role);
   }
 
-  async resetPassword(id: string, actor: Actor): Promise<{ password: string; user: UserDto }> {
-    await this.getOrThrow(id);
-    const password = this.passwords.generate();
+  async resetPassword(
+    id: string,
+    actor: Actor,
+    chosen?: string,
+  ): Promise<{ password: string; user: UserDto }> {
+    const target = await this.getOrThrow(id);
+    if (chosen) this.passwords.assertPolicy(target.role, chosen, target.username);
+    const password = chosen ?? this.passwords.generateFor(target.role);
     const user = await this.prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id },
@@ -416,6 +449,50 @@ export class UsersService {
       id === actor.auth.userId ? actor.auth.sessionId : undefined,
     );
     return { password, user: toUserDto(user, actor.auth.role) };
+  }
+
+  /**
+   * Delete an account (soft delete, like every other removal here): it can no longer sign in and disappears from
+   * the lists. Its exam attempts, orders and audit trail stay. The username, phone and national ID are released so
+   * the person can register again; the national ID itself is erased from this row.
+   */
+  async remove(id: string, actor: Actor): Promise<{ deleted: true }> {
+    const before = await this.getOrThrow(id);
+    if (id === actor.auth.userId) {
+      throw apiError(
+        HttpStatus.CONFLICT,
+        ErrorCodes.CONFLICT,
+        'You cannot delete your own account.',
+      );
+    }
+    await this.assertNotLastSuperAdmin(before);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          status: 'DISABLED',
+          username: `deleted-${id.slice(0, 8)}-${Date.now().toString(36)}`,
+          phoneE164: null,
+          email: null,
+          nationalIdEnc: null,
+          nationalIdHmac: null,
+        },
+      });
+      await this.audit.log(
+        {
+          actorId: actor.auth.userId,
+          action: 'user.delete',
+          entity: 'user',
+          entityId: id,
+          ip: actor.ip,
+          diff: { username: before.username, role: before.role },
+        },
+        tx,
+      );
+    });
+    await this.sessions.revokeAllForUser(id);
+    return { deleted: true };
   }
 
   async revokeSessions(id: string, actor: Actor): Promise<{ revoked: number }> {

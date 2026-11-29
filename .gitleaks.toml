@@ -1,0 +1,13 @@
+# gitleaks: the default rules plus a short allow-list for values that look like secrets but are not.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "development defaults (refused by the production check), throw-away CI values and test fixtures"
+paths = [
+  '''\.env\.ci$''',
+  '''\.env\.example$''',
+  '''apps/api/test/.*''',
+  '''apps/api/src/config/env\.ts''',
+  '''pnpm-lock\.yaml''',
+]

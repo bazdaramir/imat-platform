@@ -1,0 +1,17 @@
+# Same as Caddyfile but with Caddy's own throw-away certificate, to try the HTTPS set-up on a laptop
+# (docker compose --profile tls-local up). Browsers will warn about the certificate; that is expected.
+{
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://{$SITE_HOST}:8443 {
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
+	header -Server
+	reverse_proxy nginx:80 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

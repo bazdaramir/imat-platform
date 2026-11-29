@@ -3,6 +3,8 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
+import { REDIS } from './redis/redis.module';
+import { SecurityAlertService } from './security/security-alert.service';
 import multipart from '@fastify/multipart';
 import { AppModule } from './app.module';
 import { env } from './config/env';
@@ -59,6 +61,40 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     logger: opts.logger === false ? false : ['error', 'warn', 'log'],
     bufferLogs: false,
   });
+  // Browsers post CSP violation reports with these content types (see the report-uri in the CSP).
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(
+      ['application/csp-report', 'application/reports+json'],
+      { parseAs: 'string', bodyLimit: 16 * 1024 },
+      (_req: unknown, body: unknown, done: (e: Error | null, v?: unknown) => void) => {
+        try {
+          done(null, JSON.parse(String(body)));
+        } catch {
+          done(null, {});
+        }
+      },
+    );
+  // Sudden server errors are an attack or an outage: 20 responses with status 5xx within one minute raise an alert.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onResponse', async (_req: unknown, reply: { statusCode: number }) => {
+      if (reply.statusCode < 500) return;
+      try {
+        const redis = app.get(REDIS);
+        const key = `err5xx:${Math.floor(Date.now() / 60_000)}`;
+        const n = await redis.incr(key);
+        if (n === 1) await redis.expire(key, 120);
+        if (n === 20)
+          await app
+            .get(SecurityAlertService)
+            .raise('error_spike', { perMinute: n }, { subject: 'all' });
+      } catch {
+        /* monitoring must never break a response */
+      }
+    });
   await app.register(cookie as never);
   await app.register(
     helmet as never,

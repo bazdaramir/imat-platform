@@ -896,6 +896,17 @@ export class ExamsService {
     const e = await this.load(id);
     if (e.status !== 'DRAFT') throw conflict('Only draft exams can be published.');
     const issues = this.publishIssues(e);
+    // Imported questions that never got a real answer key hold a placeholder: such an exam must not go live.
+    const noKey = await this.prisma.questionTag.count({
+      where: {
+        tag: 'no-answer-key',
+        question: { versions: { some: { examQuestions: { some: { examId: id } } } } },
+      },
+    });
+    if (noKey > 0)
+      issues.push(
+        `${noKey} question(s) still have no answer key (tag "no-answer-key"). Add the answer key before publishing.`,
+      );
     if (issues.length)
       throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, issues[0]!, {
         issues: issues.map((message) => ({ path: 'publish', message })),

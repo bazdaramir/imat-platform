@@ -50,3 +50,12 @@ CR2-3. Does the client want a real cinematic background video (`videoSrc`, see C
 CR2-4. Keep or drop the console greeting (easter egg 5) in production?
 CR2-5. Exact brand colours (hex) for the yellow / gold. Until then the tokens in `theme.css` are used.
 CR2-6. The live rate now uses the Navasan public feed (no key). Should the client obtain an official Navasan or Bonbast API key for the production launch, so the source is contractually supported?
+
+## CR-03
+
+CR3-Q1. The final list of university tags (five placeholders are in place).
+CR3-Q2. The status limits (25 / 50 / 75 %) and the Persian words for Weak, Fair, Good and Excellent.
+CR3-Q3. Should candidates see the full ranking table, or only their own rank (as now)?
+CR3-Q4. Still needed from the client: the answer keys of the imported mocks (one `q,answer` CSV each), the 16 missing pictures, and the subscriber list as CSV for the bulk import.
+CR3-Q5. Hosting: confirm one server in Iran, and who pays and maintains it (see `docs/HOSTING-AND-COSTS.md`).
+CR3-Q6. Which negative ratio should past mocks be shown with: IMAT (0.2667) or the old site's 0.25?

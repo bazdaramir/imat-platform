@@ -2,6 +2,62 @@
 
 All notable changes. Versions are git tags.
 
+## CR-03: second client feedback round (25–29 November 2026)
+
+- **Telegram only:** "Get an account" and "Message us on Telegram" lead to @examabadsupport; sign-in help and "Forgot password" too; `/register` leads to pricing while sign-up is closed; no price, euro or Toman in public texts.
+- **Editable:** "How it works" steps, feature cards, section headings, an optional hero line, report card rules; preview of unsaved texts.
+- **Report card:** per-subject table (percentage, score out of 20, rank, tarāz, status, others' lowest/highest/average, IMAT points), answer-sheet grid, printable; the same for admins, with the time of each answer.
+- **Ranking:** filter by several university tags, rank inside the filter, sorting; Excel and PDF follow it.
+- **Candidates:** list of finished exams, problem reports with replies (new admin page), Telegram username, support line.
+- **Live correction** within 15 s, naming the questions; a removed option clears that answer. **Recalculate** runs in the background with progress.
+- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface.
+- "Forgot your password?" only tells the visitor whom to message on Telegram; online sign-up stays an admin switch, off by default, and while it is off the public API returns no plan prices.
+- Database migration `20261130090000_cr03`.
+
+## Client feedback, November 2026
+
+Status per item (Persian, for the client): `docs/CLIENT-FEEDBACK-2026-11.md`.
+
+- **Editable from the admin panel** (Site content): home page texts in English and Persian, pricing list, FAQ, footer, potato bubble, system messages, contact links, switches (Persian interface, show prices). Audit-logged.
+- **No fixed price, no public sign-up:** pricing says prices vary and links to the admin on Telegram; online registration and card payment are closed by default (migration) and can be reopened in the registration settings.
+- **Exams:** a question correction can be applied to the exams that use it, including running ones (the exam room reloads it; answers stay); **Recalculate** button; IMAT score column; highest/lowest score and percent, best percent per subject; ranking Excel/PDF filtered by university; university field on accounts; Super Admin answer sheet per candidate and exam.
+- **Persian interface** (optional, exam content stays English). **Landing:** new client stills, no visible image edge, constant-speed subject strip, potato fully visible at the bottom, formulas card removed. **Hosting and running costs:** `docs/HOSTING-AND-COSTS.md`.
+
+## Checklist audit follow-up
+
+- Security alerts (new admin, role raised, MFA reset, staff sign-in from a new address, lockout, export, payment burst, 5xx spike) to log, Audit Log and an optional webhook; password pepper; optional ClamAV scan of uploads (tested against real clamd with EICAR); Postgres slow-query/DDL logging; SBOM (CycloneDX) script and CI artifact; commit-signing helper. See docs/SECURITY-CHECKLIST-AUDIT-2026-11-26.md (92/100).
+
+## Security audit: every finding closed
+
+- **Two-step sign-in (TOTP) for staff** (VULN-001): authenticator app, QR set-up in Settings or on a forced set-up page, 10 one-time recovery codes (hashed), each 30-second code works once (replay refused), encrypted secret (AES-GCM), wrong codes count towards the lockout and a right password cannot reset the counter, a Super Admin can reset a lost device. `MFA_ENFORCE` is required in production; a staff session without it can only reach the set-up routes. Tests: `apps/api/test/mfa.spec.ts`, `e2e/mfa.spec.ts`.
+- **TLS** (VULN-002): `docker compose --profile tls up -d` puts Caddy (automatic Let's Encrypt, TLS 1.2/1.3, redirect) in front of nginx; `--profile tls-local` for a laptop check. See `docs/OPERATIONS.md` section 12.
+- **Dependencies** (VULN-004): zod 4, react-router 7, Tiptap 3; `pnpm audit --prod` reports nothing; CI audits weekly and on every push, Dependabot opens the updates.
+- **Passwords** (VULN-010): staff 12+ characters, common and trivial passwords refused for everyone, generated staff passwords are 16 characters. **Session cookie** `__Host-sid` over HTTPS (VULN-014).
+- **CSP** (VULN-011): `style-src 'self'` (no `unsafe-inline` for style elements; inline hero animations and Tiptap's injected CSS moved into stylesheets); only style attributes keep `style-src-attr 'unsafe-inline'`.
+- **Backups** (VULN-013): encrypt-then-MAC (HMAC-SHA256 .mac files), verified before restore. **CI** (VULN-009): Actions pinned to commit SHAs, Dependabot, weekly security workflow. **PDF** (VULN-008): the document cannot run script (CSP meta) on top of offline. **Demo passwords** (VULN-012): no password literals in the deploy files (generated).
+
+## Security audit (first pass)
+
+- Full audit with evidence: `docs/SECURITY-AUDIT-2026-11-25.md` (score 78/100; no Critical finding; TLS and admin MFA are the open items). Dynamic probe: `tools/security-probe.mjs`.
+- Fixed: spreadsheet formula injection in the results Excel (names starting with = + - @), HSTS / Permissions-Policy / COOP missing on HTML pages (nginx add_header inheritance), probe paths such as /.env answering 200, the PDF browser now runs offline, approving a receipt no longer re-activates an account that staff disabled, CI token read-only.
+- Euro rate: live first, last received rate as the fallback, manual only when forced; payment review guide.
+
+## Real exams, answer-key guard, demo content removal
+
+- Eight IMAT mock exams from the previous platform (60 questions each, with formulas) are in `apps/api/data/exams` and load with `node dist/import-exams.js` (`IMPORT_EXAMS=true` on the demo deployments); see `docs/IMPORT-EXAMS.md`. The source has no answer key and no pictures: questions are drafts tagged `no-answer-key` / `missing-figure`, and **an exam with unkeyed questions cannot be published**. A `keys.json` file turns them into ready, keyed exams.
+- `retire-demo --content` retires the three showcase exams and the showcase questions along with the demo accounts.
+
+## Launch pass: admin control, scrolling exam room, demo clean-up
+
+- Exam room: all questions on one scrolling page by default (switch to one-at-a-time, remembered); the navigator scrolls to a question; forward-only exams stay one at a time.
+- Admin (Super Admin): delete an account (soft delete: no sign-in, hidden, username/phone/national ID freed, results and audit kept, never yourself or the last Super Admin), choose a new password for any account (or generate one), and open every candidate's results list and full report card whatever the release setting. New routes: `DELETE /admin/users/:id`, `POST /admin/users/:id/reset-password` with optional `{password}`, `GET /admin/users/:id/results[/:examId]`.
+- `pnpm --filter @imat/api retire-demo` (`node dist/retire-demo.js [--yes]`): lists, then retires, the demo and e2e accounts before the real launch; dry run by default; refuses to leave no Super Admin.
+- Admin: export a whole exam as JSON (settings, sections, questions, correct answers, explanations, images; no candidate data) next to the existing PDF with and without the answer key (Results tab; migration `20261125120000`). Question picker: select all shown, clear, and pick N at random from the bank.
+- Performance: phones, small tablets and weak devices get light sprite clouds instead of the WebGL shader, no scroll/pointer parallax and fewer particles; scrolling exam-room cards are skipped by the browser while off screen. Measured with `node e2e/perf-probe.mjs`.
+- Hero: a lost or failed WebGL cloud canvas is hidden instead of leaving a white box; lighter render scale.
+- Pricing shows the Toman amount under the euro price (live rate).
+- Deployment: single-VPS compose with Caddy and its own port (`docker-compose.vps.yml`, `docs/DEPLOY-VPS.md`); Render blueprint on the free plan.
+
 ## Live euro rate, one demo plan, sticky-bar fix
 
 - Automatic EUR to Toman rate from the Navasan public feed (`RATE_PROVIDER=NAVASAN`, no key); Bonbast kept as an option. New enum value `NAVASAN` (migration `20261121120000`), parser tested against a captured real answer.

@@ -20,7 +20,16 @@ cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$tmp"; }
 trap cleanup EXIT
 
 dec() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE; }
+# Signature check first: a file that was damaged or changed is refused before it is decrypted.
+verify() { # file
+  [ -f "$1.mac" ] || { echo "[drill] $1 has no .mac signature (made by an older backup.sh)" >&2; return 1; }
+  want=$(cat "$1.mac")
+  got=$(openssl dgst -sha256 -mac HMAC -macopt "key:imat-backup-mac-v1:$BACKUP_PASSPHRASE" -r "$1" | cut -d' ' -f1)
+  [ "$want" = "$got" ] || { echo "[drill] SIGNATURE MISMATCH for $1 (damaged, tampered with, or wrong passphrase)" >&2; return 1; }
+}
 
+echo "[drill] verifying signature of $stamp"
+verify "$base.dump.enc" || { [ "${ALLOW_UNSIGNED:-}" = 1 ] || exit 1; }
 echo "[drill] decrypting $stamp"
 dec < "$base.dump.enc" > "$tmp/db.dump"
 want=$(cat "$base.sha256")
@@ -52,6 +61,7 @@ if [ -n "${LIVE_PG:-}" ]; then
 fi
 
 if [ -f "$base.storage.tar.enc" ]; then
+  verify "$base.storage.tar.enc" || { [ "${ALLOW_UNSIGNED:-}" = 1 ] || exit 1; }
   files=$(dec < "$base.storage.tar.enc" | tar -tf - | wc -l | tr -d ' ')
   echo "[drill] media archive readable: $files entries"
 fi

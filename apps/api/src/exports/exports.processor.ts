@@ -2,7 +2,8 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import { Queue, Worker } from 'bullmq';
 import { ENV, Env } from '../config/env';
 import { RedisConnections } from '../redis/redis.module';
-import { QUEUE_EXPORTS, Queues } from '../queue/queue.module';
+import { QUEUE_EXPORTS, QUEUE_RECALCULATE, Queues } from '../queue/queue.module';
+import { RecalculateService, type RecalculationJob } from '../results/recalculate.service';
 import { ResultsService } from '../results/results.service';
 import { ExportsService } from './exports.service';
 
@@ -13,12 +14,14 @@ const TICK_QUEUE = 'results-tick';
 export class ExportsProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger(ExportsProcessor.name);
   private worker: Worker | null = null;
+  private recalcWorker: Worker | null = null;
   private tickWorker: Worker | null = null;
   private tickQueue: Queue | null = null;
 
   constructor(
     private readonly exports: ExportsService,
     private readonly results: ResultsService,
+    private readonly recalc: RecalculateService,
     private readonly redis: RedisConnections,
     private readonly queues: Queues,
     @Inject(ENV) private readonly cfg: Env,
@@ -30,6 +33,11 @@ export class ExportsProcessor implements OnModuleInit, OnModuleDestroy {
     this.worker = new Worker(
       QUEUE_EXPORTS,
       async (job) => this.exports.run(String((job.data as { jobId: string }).jobId)),
+      { ...base, connection: this.redis.createBullConnection(), concurrency: 1 },
+    );
+    this.recalcWorker = new Worker(
+      QUEUE_RECALCULATE,
+      async (job) => this.recalc.run(job.data as RecalculationJob),
       { ...base, connection: this.redis.createBullConnection(), concurrency: 1 },
     );
     this.tickQueue = new Queue(TICK_QUEUE, {
@@ -53,6 +61,7 @@ export class ExportsProcessor implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     await this.worker?.close();
+    await this.recalcWorker?.close();
     await this.tickWorker?.close();
     await this.tickQueue?.close();
   }

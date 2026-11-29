@@ -232,6 +232,7 @@ export function ImportPage() {
                   <th className="px-4 py-2.5">{t('users.name')}</th>
                   <th className="px-4 py-2.5">{t('users.username')}</th>
                   <th className="px-4 py-2.5">{t('users.phone')}</th>
+                  <th className="px-4 py-2.5">{t('users.telegram')}</th>
                   <th className="px-4 py-2.5">{t('users.tags')}</th>
                   <th className="px-4 py-2.5">{t('import.errors')}</th>
                 </tr>
@@ -255,6 +256,9 @@ export function ImportPage() {
                       <td className="px-4 py-2 font-mono text-xs">{r.username}</td>
                       <td className="tabular px-4 py-2 text-ink-muted" dir="ltr">
                         {r.phone || '–'}
+                      </td>
+                      <td className="px-4 py-2 text-ink-muted" dir="ltr">
+                        {r.telegram ? `@${r.telegram.replace(/^@/, '')}` : '–'}
                       </td>
                       <td className="px-4 py-2">
                         <div className="flex flex-wrap gap-1">

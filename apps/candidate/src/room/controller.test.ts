@@ -17,6 +17,7 @@ function startDto(over: Partial<AttemptStartDto> = {}): AttemptStartDto {
     graceSeconds: 10,
     submittedAt: null,
     submitReason: null,
+    contentRev: 0,
     answers: [],
     exam: {
       title: 'T',
@@ -352,5 +353,65 @@ describe('server clock', () => {
     expect(formatCountdown(3_725_000)).toBe('1:02:05');
     expect(formatCountdown(-5)).toBe('00:00');
     expect(formatCountdown(1)).toBe('00:01');
+  });
+});
+
+describe('a corrected question', () => {
+  it('reloads the exam content when the revision moves, keeping the answers', async () => {
+    let rev = 0;
+    const start = vi.fn(async () => startDto({ contentRev: rev }));
+    const api: RoomApi = {
+      start,
+      state: async () => ({ ...startDto({ contentRev: rev }), answers: [] }),
+      save: vi.fn(async (_a, q, body) => ({
+        applied: true,
+        answer: { examQuestionId: q, ...body },
+        serverNow: iso(Date.now()),
+      })),
+      submit: vi.fn(),
+    } as unknown as RoomApi;
+    const c = new RoomController(api, new MemoryStore(), TIMERS);
+    await c.load('ex-1');
+    c.setAnswer('q1', { optionId: 'o2' });
+    await c.heartbeat();
+    expect(start).toHaveBeenCalledTimes(1);
+    rev = 1;
+    await c.heartbeat();
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(c.getSnapshot().data!.contentRev).toBe(1);
+    expect(c.getSnapshot().correctedAt).toBeGreaterThan(0);
+    expect(c.answerOf('q1')?.optionId).toBe('o2');
+    c.dispose();
+  });
+
+  it('names the changed questions and clears an answer whose option was removed', async () => {
+    let rev = 0;
+    const content = () => {
+      const dto = startDto({ contentRev: rev });
+      if (rev) dto.exam!.sections[0]!.questions[1]!.options.splice(1, 1); // p2 is gone
+      return dto;
+    };
+    const api: RoomApi = {
+      start: async () => content(),
+      state: async () => ({ ...content(), answers: [] }),
+      save: async (_a: string, q: string, body: Parameters<RoomApi['save']>[2]) => ({
+        applied: true,
+        answer: { examQuestionId: q, ...body },
+        serverNow: iso(Date.now()),
+      }),
+      submit: vi.fn(),
+    } as unknown as RoomApi;
+    const c = new RoomController(api, new MemoryStore(), TIMERS);
+    await c.load('ex-1');
+    c.setAnswer('q1', { optionId: 'o2' });
+    c.setAnswer('q2', { optionId: 'p2' });
+    await c.flush();
+    rev = 1;
+    await c.heartbeat();
+    expect(c.getSnapshot().updatedNumbers).toEqual([2]);
+    expect(c.getSnapshot().clearedNumbers).toEqual([2]);
+    expect(c.answerOf('q1')?.optionId).toBe('o2');
+    expect(c.answerOf('q2')?.optionId).toBeNull();
+    c.dispose();
   });
 });

@@ -20,6 +20,12 @@ x-api-env: &api-env
   NATIONAL_ID_KEY: ${NATIONAL_ID_KEY:?set NATIONAL_ID_KEY (openssl rand -base64 32)}
   NATIONAL_ID_HMAC_KEY: ${NATIONAL_ID_HMAC_KEY:?set NATIONAL_ID_HMAC_KEY (openssl rand -base64 32)}
   CAPTCHA_SECRET: ${CAPTCHA_SECRET:?set CAPTCHA_SECRET (openssl rand -base64 32)}
+  # Mixed into every password hash; back it up with the other keys (lose it = nobody can sign in).
+  PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER (openssl rand -base64 48)}
+  # Where security alerts (new admin, new staff address, lockouts, exports …) are also sent (Telegram/Slack/Discord URL).
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  # Set CLAMAV_HOST=clamav and start the "av" profile to scan every upload.
+  CLAMAV_HOST: ${CLAMAV_HOST:-}
   CAPTCHA_MAX_NUMBER: ${CAPTCHA_MAX_NUMBER:-50000}
   REGISTER_PER_IP_PER_HOUR: ${REGISTER_PER_IP_PER_HOUR:-5}
   REGISTER_PER_PHONE_PER_HOUR: ${REGISTER_PER_PHONE_PER_HOUR:-3}
@@ -28,7 +34,7 @@ x-api-env: &api-env
   BONBAST_API_KEY: ${BONBAST_API_KEY:-}
   BONBAST_API_URL: ${BONBAST_API_URL:-https://bonbast.com/webservice/rates}
   BONBAST_UNIT: ${BONBAST_UNIT:-TOMAN}
-  RATE_REFRESH_MINUTES: ${RATE_REFRESH_MINUTES:-15}
+  RATE_REFRESH_MINUTES: ${RATE_REFRESH_MINUTES:-5}
   RATE_MAX_AGE_HOURS: ${RATE_MAX_AGE_HOURS:-6}
   SYNC_INTERVAL_MS: ${SYNC_INTERVAL_MS:-5000}
   SYNC_BATCH: ${SYNC_BATCH:-200}
@@ -38,6 +44,8 @@ x-api-env: &api-env
   STORAGE_DIR: /data/storage
   SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
   COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  # Staff must set up two-step sign-in (authenticator app). The API refuses to start in production without it.
+  MFA_ENFORCE: ${MFA_ENFORCE:-true}
   RATE_LIMIT_LOGIN_USER_PER_MIN: ${RATE_LIMIT_LOGIN_USER_PER_MIN:-5}
   RATE_LIMIT_LOGIN_IP_PER_MIN: ${RATE_LIMIT_LOGIN_IP_PER_MIN:-20}
   RATE_LIMIT_GENERIC_PER_MIN: ${RATE_LIMIT_GENERIC_PER_MIN:-100}
@@ -61,8 +69,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backups:/backups
-    command:
-      [
+    command: [
         'postgres',
         '-c',
         'max_connections=200',
@@ -72,6 +79,16 @@ services:
         'effective_cache_size=${PG_EFFECTIVE_CACHE:-6GB}',
         '-c',
         'work_mem=8MB',
+        '-c',
+        'log_min_duration_statement=500', # every statement slower than 0.5 s
+        '-c',
+        'log_statement=ddl', # schema changes
+        '-c',
+        'log_lock_waits=on',
+        '-c',
+        'log_connections=on',
+        '-c',
+        'log_disconnections=on',
         '-c',
         'maintenance_work_mem=256MB',
         '-c',
@@ -151,7 +168,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-imat}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-imat}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
     # Owner connection: schema changes, then the limited application role, then the seed.
-    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/app-role.js && node dist/seed.js']
+    command:
+      [
+        'sh',
+        '-c',
+        './node_modules/.bin/prisma migrate deploy && node dist/app-role.js && node dist/seed.js',
+      ]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -210,6 +232,15 @@ services:
       SITE_HOST: ${SITE_HOST:-exam.localhost}
       PEER_IP: ${PEER_IP:-127.0.0.1}
       TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
+      # Web-server limits per client address (generous; see nginx/templates/limits.conf.template)
+      NGINX_API_RATE: ${NGINX_API_RATE:-100r/s}
+      NGINX_API_BURST: ${NGINX_API_BURST:-400}
+      NGINX_LOGIN_RATE: ${NGINX_LOGIN_RATE:-10r/s}
+      NGINX_LOGIN_BURST: ${NGINX_LOGIN_BURST:-100}
+      NGINX_CONN_PER_IP: ${NGINX_CONN_PER_IP:-200}
+      # RFC 9116 /.well-known/security.txt
+      SECURITY_CONTACT: ${SECURITY_CONTACT:-mailto:security@example.com}
+      SECURITY_TXT_EXPIRES: ${SECURITY_TXT_EXPIRES:-2027-11-25T00:00:00Z}
     ports:
       - '${HTTP_PORT:-80}:80'
     depends_on:
@@ -219,6 +250,53 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+
+  # HTTPS (docs/OPERATIONS.md, "TLS"). `docker compose --profile tls up -d` puts Caddy on ports 80/443 in front of
+  # nginx. Set SITE_HOST to your domain, HTTP_PORT=127.0.0.1:8081 (nginx then answers only on this machine) and
+  # TRUSTED_PROXY=172.16.0.0/12 (so nginx reads the visitor's real address from Caddy).
+  caddy:
+    profiles: ['tls']
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST to the domain name}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./docker/tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nginx: { condition: service_healthy }
+
+  # Optional virus scan of every upload: `docker compose --profile av up -d` and CLAMAV_HOST=clamav in .env. The first
+  # start downloads the signature database (a few minutes); uploads are refused while the scanner is not ready.
+  clamav:
+    profiles: ['av']
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    mem_limit: 2g
+    volumes:
+      - clamdb:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+
+  # The same with a throw-away certificate on https://localhost:8443, to check the set-up
+  # (docker compose --profile tls-local up -d caddy-local).
+  caddy-local:
+    profiles: ['tls-local']
+    image: caddy:2.8-alpine
+    ports: ['8443:8443']
+    environment:
+      SITE_HOST: ${SITE_HOST:-exam.localhost}
+    volumes:
+      - ./docker/tls/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    depends_on:
+      nginx: { condition: service_healthy }
 
   # Nightly encrypted backups (docs/OPERATIONS.md). Keep a copy of the passphrase OUTSIDE this server.
   backup:
@@ -257,6 +335,9 @@ services:
       retries: 3
 
 volumes:
+  clamdb:
+  caddy_data:
+  caddy_config:
   pgdata:
   redisdata:
   storage:

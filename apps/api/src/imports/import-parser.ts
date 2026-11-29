@@ -24,6 +24,10 @@ const HEADER_ALIASES: Record<string, (typeof IMPORT_COLUMNS)[number]> = {
   user_name: 'username',
   password: 'password',
   tags: 'tags',
+  university_tag: 'tags',
+  'university tag': 'tags',
+  telegram: 'telegram',
+  telegram_username: 'telegram',
   home_region: 'home_region',
   region: 'home_region',
 };
@@ -113,7 +117,7 @@ async function parseXlsx(buf: Buffer): Promise<RawImportRow[]> {
 
 function assertRequiredHeaders(map: (string | undefined)[]): void {
   const present = new Set(map.filter(Boolean));
-  const missing = ['first_name', 'last_name', 'phone', 'username'].filter((c) => !present.has(c));
+  const missing = ['first_name', 'last_name', 'username'].filter((c) => !present.has(c));
   if (missing.length) {
     throw new ImportFormatError(`Missing required column(s): ${missing.join(', ')}.`);
   }

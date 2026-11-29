@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Flag, Wifi } from 'lucide-react';
 import { Eyebrow, Reveal, SplitHeading } from './motion-kit';
+import type { SiteContent } from '@imat/shared';
 
 const QUESTIONS = [
   {
@@ -40,7 +41,7 @@ const LABELS = ['A', 'B', 'C', 'D', 'E'];
 type Save = 'idle' | 'saving' | 'saved';
 
 /** A looping, self-playing mock of the exam room: cursor picks an answer, it saves, the navigator fills. */
-export function ExamRoomDemo() {
+export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '-20% 0px' });
   const [q, setQ] = useState(0);
@@ -96,11 +97,11 @@ export function ExamRoomDemo() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[0.85fr_1.15fr]">
         <div>
           <Reveal>
-            <Eyebrow>The exam room</Eyebrow>
+            <Eyebrow>{content.eyebrow}</Eyebrow>
           </Reveal>
           <SplitHeading
-            text="Feels like the real thing. Saves like a vault."
-            accent={['vault.']}
+            text={content.title}
+            accent={content.accent ? content.accent.split(' ') : []}
             className="text-4xl font-medium leading-[1.02] tracking-[-0.045em] text-fg md:text-6xl"
           />
           <Reveal delay={0.15}>
