@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, Send } from 'lucide-react';
+import { Calculator, Download, FileText, Send } from 'lucide-react';
 import {
   formatDateTime,
   formatScore,
@@ -15,8 +15,10 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmModal,
   Input,
   Pagination,
+  Select,
   qs,
   Spinner,
   t,
@@ -97,10 +99,16 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
   const [page, setPage] = useState(1);
   const [text, setText] = useState('');
   const dq = useDebounced(text, 300);
+  /** '' = every university. */
+  const [universityId, setUniversityId] = useState('');
+  const [confirmRecalc, setConfirmRecalc] = useState(false);
+  const filter = universityId || undefined;
   const q = useQuery({
-    queryKey: ['exam-results', exam.id, page, dq],
+    queryKey: ['exam-results', exam.id, page, dq, universityId],
     queryFn: () =>
-      api<AdminResultsDto>(`/admin/exams/${exam.id}/results${qs({ page, pageSize: 50, q: dq })}`),
+      api<AdminResultsDto>(
+        `/admin/exams/${exam.id}/results${qs({ page, pageSize: 50, q: dq, universityId: filter })}`,
+      ),
     refetchInterval: 15_000,
   });
   const publish = useMutation<AdminResultsDto, ApiError>({
@@ -110,6 +118,18 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
       void qc.invalidateQueries({ queryKey: ['exam-results', exam.id] });
     },
     onError: (e) => toast.error(e.message),
+  });
+  const recalc = useMutation<{ attempts: number; changed: number }, ApiError>({
+    mutationFn: () => api(`/admin/exams/${exam.id}/recalculate`, { method: 'POST' }),
+    onSuccess: (r) => {
+      setConfirmRecalc(false);
+      toast.success(t('results.admin.recalculated', { n: r.attempts, changed: r.changed }));
+      void qc.invalidateQueries({ queryKey: ['exam-results', exam.id] });
+    },
+    onError: (e) => {
+      setConfirmRecalc(false);
+      toast.error(e.message);
+    },
   });
   if (q.isLoading) return <Spinner />;
   if (!q.data) return <p className="text-danger-ink">{q.error?.message}</p>;
@@ -163,11 +183,27 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
             ? t('results.admin.publish')
             : t('results.admin.recompute')}
         </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Calculator className="h-4 w-4" />}
+          loading={recalc.isPending}
+          onClick={() => setConfirmRecalc(true)}
+          data-testid="recalculate"
+        >
+          {t('results.admin.recalculate')}
+        </Button>
         <ExportButton
           examId={exam.id}
-          input={{ kind: 'RESULTS_XLSX', withAnswers: false }}
+          input={{ kind: 'RESULTS_XLSX', withAnswers: false, universityId: filter }}
           label={t('results.admin.excel')}
           testId="export-xlsx"
+        />
+        <ExportButton
+          examId={exam.id}
+          input={{ kind: 'RANKING_PDF', withAnswers: false, universityId: filter }}
+          label={t('results.admin.rankingPdf')}
+          testId="export-ranking"
         />
         <ExportButton
           examId={exam.id}
@@ -196,7 +232,24 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
       </Card>
 
       <Card>
-        <div className="border-b border-line p-3">
+        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row">
+          <Select
+            aria-label={t('results.admin.university')}
+            value={universityId}
+            onChange={(e) => {
+              setUniversityId(e.target.value);
+              setPage(1);
+            }}
+            className="sm:w-72"
+            data-testid="university-filter"
+          >
+            <option value="">{t('results.admin.allUniversities')}</option>
+            {d.universities.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name} ({u.participants})
+              </option>
+            ))}
+          </Select>
           <Input
             value={text}
             placeholder={t('common.search')}
@@ -217,7 +270,9 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
                   <th className="px-3 py-2 font-medium">#</th>
                   <th className="px-3 py-2 font-medium">{t('users.name')}</th>
                   <th className="px-3 py-2 font-medium">{t('users.username')}</th>
+                  <th className="px-3 py-2 font-medium">{t('results.admin.university')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('results.score')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('results.imatScore')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('results.correct')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('results.wrong')}</th>
                   <th className="px-3 py-2 text-right font-medium">{t('results.blank')}</th>
@@ -239,13 +294,24 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
                       className="border-b border-line last:border-0"
                       data-testid="result-row"
                     >
-                      <td className="px-3 py-2">{r.rank ?? '–'}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        {r.rank ?? '–'}
+                        {universityId && r.groupRank !== null ? (
+                          <span className="ml-1 text-xs text-ink-muted">
+                            ({t('results.admin.inGroup', { n: r.groupRank })})
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="px-3 py-2 font-medium text-ink">
                         {r.firstName} {r.lastName}
                       </td>
                       <td className="px-3 py-2 text-ink-muted">{r.username}</td>
+                      <td className="px-3 py-2 text-ink-muted">{r.university ?? '–'}</td>
                       <td className="px-3 py-2 text-right font-semibold">
                         {r.score === null ? '–' : formatScore(r.score)}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        {r.imatScore === null ? '–' : formatScore(r.imatScore)}
                       </td>
                       <td className="px-3 py-2 text-right">{r.correct ?? '–'}</td>
                       <td className="px-3 py-2 text-right">{r.wrong ?? '–'}</td>
@@ -283,6 +349,15 @@ export function ResultsTab({ exam }: { exam: ExamDetailDto }) {
           <Pagination page={page} pageSize={d.pageSize} total={d.total} onPage={setPage} />
         </div>
       </Card>
+      <ConfirmModal
+        open={confirmRecalc}
+        title={t('results.admin.recalculate')}
+        body={t('results.admin.recalculateConfirm')}
+        confirmLabel={t('results.admin.recalculate')}
+        loading={recalc.isPending}
+        onConfirm={() => recalc.mutate()}
+        onClose={() => setConfirmRecalc(false)}
+      />
     </div>
   );
 }

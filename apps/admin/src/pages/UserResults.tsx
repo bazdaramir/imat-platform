@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { AnswerSheet } from './AnswerSheet';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import {
@@ -132,6 +133,7 @@ export function UserReportCardPage() {
           />
           <Card className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label={t('users.results.score')} value={`${c.totalScore} / ${c.maxScore}`} />
+            <Stat label={t('results.imatScore')} value={String(c.imatScore)} />
             <Stat label={t('users.results.scorePercent')} value={`${c.scorePercent}%`} />
             <Stat label={t('users.results.cwb')} value={`${c.correct} / ${c.wrong} / ${c.blank}`} />
             <Stat
@@ -145,6 +147,10 @@ export function UserReportCardPage() {
             <Stat
               label={t('users.results.highest')}
               value={c.highest !== null ? String(c.highest) : '—'}
+            />
+            <Stat
+              label={t('results.lowestScore')}
+              value={c.extremes.lowestScore !== null ? String(c.extremes.lowestScore) : '—'}
             />
           </Card>
           <Card className="mt-4 p-6">
@@ -177,6 +183,7 @@ export function UserReportCardPage() {
               />
             </Card>
           ) : null}
+          <AnswerSheet userId={id!} examId={examId!} />
         </div>
       ) : null}
     </>

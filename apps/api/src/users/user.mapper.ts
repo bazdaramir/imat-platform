@@ -49,6 +49,7 @@ export function toUserDto(u: UserWithTags, viewerRole: Role): UserDto {
     dto.notes = u.notes;
     dto.email = u.email;
     dto.university = u.university?.name ?? u.universityOther ?? null;
+    dto.universityId = u.universityId;
     dto.registrationSource = u.registrationSource;
     dto.nationalIdMasked =
       u.nationalIdEnc && decryptNationalId

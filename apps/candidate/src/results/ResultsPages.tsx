@@ -295,6 +295,9 @@ export function ReportCardPage() {
                 <p className="tabular mt-4 text-4xl font-bold">
                   {formatScore(c.totalScore)} / {formatScore(c.maxScore)}
                 </p>
+                <p className="tabular mt-1 text-sm text-white/80" data-testid="imat-score">
+                  {t('results.imatScore')}: <b>{formatScore(c.imatScore)}</b>
+                </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {c.rank ? (
                     <span className="tabular inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
@@ -395,6 +398,60 @@ export function ReportCardPage() {
             </Card>
           </Reveal>
         </div>
+
+        {/* Best and worst of everybody, like the report card candidates know from the previous platform */}
+        <Reveal delay={60}>
+          <Card className="p-5" data-testid="extremes">
+            <p className="mb-4 font-semibold text-ink">{t('results.extremes')}</p>
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {(
+                [
+                  ['results.highest', c.extremes.highestScore, ''],
+                  ['results.lowestScore', c.extremes.lowestScore, ''],
+                  ['results.highestPercent', c.extremes.highestPercent, '%'],
+                  ['results.lowestPercent', c.extremes.lowestPercent, '%'],
+                ] as const
+              ).map(([k, v, unit]) => (
+                <div key={k} className="rounded-xl border border-line p-3">
+                  <dt className="text-xs text-ink-muted">{t(k as MessageKey)}</dt>
+                  <dd className="tabular mt-0.5 text-xl font-semibold text-ink">
+                    {v === null ? '–' : `${formatScore(v)}${unit}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-ink-muted">
+                    <th className="py-2 font-medium">{t('results.subject')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.you')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.list.average')}</th>
+                    <th className="py-2 text-right font-medium">{t('results.best')}</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular">
+                  {c.sections.map((s) => (
+                    <tr key={s.sectionId} className="border-b border-line last:border-0">
+                      <td className="py-2" dir="ltr">
+                        {s.title}
+                      </td>
+                      <td className="py-2 text-right font-semibold">
+                        {formatNumber(s.percent, 1)}%
+                      </td>
+                      <td className="py-2 text-right">
+                        {s.averagePercent === null ? '–' : `${formatNumber(s.averagePercent, 1)}%`}
+                      </td>
+                      <td className="py-2 text-right">
+                        {s.highestPercent === null ? '–' : `${formatNumber(s.highestPercent, 1)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </Reveal>
 
         {/* By section / by topic */}
         <Reveal delay={80}>

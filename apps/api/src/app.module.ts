@@ -13,6 +13,8 @@ import { AuthService } from './auth/auth.service';
 import { MfaService } from './auth/mfa.service';
 import { SecurityAlertService } from './security/security-alert.service';
 import { VirusScanService } from './security/virus-scan.service';
+import { SiteService } from './site/site.service';
+import { PublicSiteController, SiteAdminController } from './site/site.controller';
 import { AuthController } from './auth/auth.controller';
 import { RateLimitService } from './common/rate-limit.service';
 import { AuthGuard, CsrfGuard, GenericRateLimitGuard, RolesGuard } from './common/guards';
@@ -75,6 +77,8 @@ import { SyncProcessor } from './sync/sync.processor';
   controllers: [
     HealthController,
     PublicController,
+    PublicSiteController,
+    SiteAdminController,
     AuthController,
     UsersController,
     DashboardController,
@@ -105,6 +109,7 @@ import { SyncProcessor } from './sync/sync.processor';
     MfaService,
     SecurityAlertService,
     VirusScanService,
+    SiteService,
     AuthService,
     RateLimitService,
     UsersService,

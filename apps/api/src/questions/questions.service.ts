@@ -260,12 +260,14 @@ export class QuestionsService {
 
     if (!contentChanged && Object.keys(metaDiff).length === 0 && !tagsChanged) return this.get(id);
 
+    let touched: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       let newVersion: number | null = null;
       if (contentChanged) {
         newVersion = cv.version + 1;
         const versionId = await this.insertVersion(tx, id, newVersion, c, actor.auth.userId);
         await tx.question.update({ where: { id }, data: { ...meta, currentVersionId: versionId } });
+        if (input.applyToExams) touched = await this.pointExamsAt(tx, id, versionId);
       } else {
         // Metadata is not versioned (topic, source, status, difficulty, tags).
         await tx.question.update({ where: { id }, data: meta });
@@ -279,6 +281,7 @@ export class QuestionsService {
           entityId: id,
           diff: {
             newVersion,
+            ...(touched.length ? { appliedToExams: touched } : {}),
             meta: metaDiff,
             ...(tagsChanged ? { tags: { from: oldTags, to: newTags } } : {}),
           },
@@ -288,6 +291,33 @@ export class QuestionsService {
       );
     });
     return this.get(id);
+  }
+
+  /**
+   * Puts a new version of a question into every exam that uses an older one (archived exams keep theirs). Option ids
+   * are kept by the editor, so answers already given stay attached to the same option. Each exam's content revision
+   * is bumped; the exam room and the caches pick it up from that number.
+   */
+  private async pointExamsAt(tx: Tx, questionId: string, versionId: string): Promise<string[]> {
+    const rows = await tx.examQuestion.findMany({
+      where: {
+        questionVersion: { questionId },
+        questionVersionId: { not: versionId },
+        exam: { deletedAt: null, status: { not: 'ARCHIVED' } },
+      },
+      select: { id: true, examId: true },
+    });
+    if (!rows.length) return [];
+    await tx.examQuestion.updateMany({
+      where: { id: { in: rows.map((x) => x.id) } },
+      data: { questionVersionId: versionId },
+    });
+    const exams = [...new Set(rows.map((x) => x.examId))];
+    await tx.exam.updateMany({
+      where: { id: { in: exams } },
+      data: { contentRev: { increment: 1 } },
+    });
+    return exams;
   }
 
   /** Soft delete: past exams keep their (immutable) versions. */

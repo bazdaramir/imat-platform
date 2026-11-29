@@ -1,6 +1,6 @@
 import { MotionConfig } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { api, useDocumentTitle } from '@imat/ui';
+import { api, contactHref, LangSwitch, useDocumentTitle, useSite } from '@imat/ui';
 import type { PublicRegistrationDto } from '@imat/shared';
 import { LIGHT_ISLAND, DARK_ISLAND } from '../assets/hero/island/layers';
 import { ExamAbadHero } from '../components/ui/exam-abad-hero';
@@ -30,7 +30,7 @@ const HERO_ISLAND = {
 
 export function LandingPage({
   logoHref = '/',
-  ctaHref = '/register',
+  ctaHref: ctaOverride,
   loginHref = '/login',
   heroPhoto,
   heroIsland = HERO_ISLAND,
@@ -46,7 +46,12 @@ export function LandingPage({
     queryKey: ['public-registration'],
     queryFn: () => api<PublicRegistrationDto>('/public/registration'),
   });
-  const open = reg.data?.open ?? true;
+  const site = useSite();
+  const text = site.content;
+  const contactUrl = contactHref(site.contact);
+  // Sign-up is by contacting the admin unless the team opens online registration.
+  const open = reg.data?.open ?? false;
+  const ctaHref = ctaOverride ?? (open ? '/register' : (contactUrl ?? '#pricing'));
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -54,9 +59,16 @@ export function LandingPage({
         className="min-h-screen overflow-x-clip bg-bg text-fg selection:bg-accent selection:text-accent-fg"
       >
         <ScrollProgress />
-        <StickyNav links={LANDING_LINKS} ctaHref={ctaHref} loginHref={loginHref} />
+        <StickyNav
+          links={LANDING_LINKS}
+          ctaLabel={text.hero.ctaLabel}
+          ctaHref={ctaHref}
+          loginHref={loginHref}
+        />
         <main>
           <ExamAbadHero
+            title={text.hero.title}
+            ctaLabel={text.hero.ctaLabel}
             navItems={LANDING_LINKS.slice(0, 4)}
             logoHref={logoHref}
             ctaHref={ctaHref}
@@ -64,22 +76,23 @@ export function LandingPage({
             photo={heroPhoto}
             island={heroIsland}
           />
-          <Marquee />
+          <Marquee items={text.marquee.items} />
           <HowItWorks />
           <ExamRoomDemo />
           <FormatStats />
           <ReportCardDemo />
           <Features />
           <Pricing
-            ctaHref={ctaHref}
-            open={open}
+            content={text.pricing}
+            contactUrl={contactUrl}
+            showPrices={site.flags.showPrices}
             plans={reg.data?.plans}
-            otherRegionUrl={reg.data?.reason === 'OTHER_REGION' ? reg.data.peerUrl : null}
           />
-          <Faq />
-          <FinalCta ctaHref={ctaHref} />
+          <Faq items={text.faq.items} />
+          <FinalCta content={text.finalCta} ctaHref={ctaHref} />
         </main>
-        <Footer links={LANDING_LINKS} />
+        <Footer links={LANDING_LINKS} note={text.footer.note} contact={site.contact} />
+        <LangSwitch className="fixed bottom-4 left-4 z-40 shadow-card" />
       </div>
     </MotionConfig>
   );

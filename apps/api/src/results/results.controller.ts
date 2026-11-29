@@ -55,7 +55,27 @@ export class ResultsAdminController {
     return this.results.adminUserReportCard(id, examId);
   }
 
+  /** Every question, the candidate's choice and the right answer. */
+  @Get('users/:id/results/:examId/answers')
+  userAnswers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('examId', ParseUUIDPipe) examId: string,
+  ) {
+    return this.results.adminUserAnswers(id, examId);
+  }
+
   /** Manual release, or recompute ranking and statistics. */
+  /** After correcting an answer key: score, percentage, percentile and rank for the whole exam again. */
+  @Post('exams/:id/recalculate')
+  @HttpCode(200)
+  recalculate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentAuth() auth: AuthContext,
+    @Req() req: AppRequest,
+  ) {
+    return this.results.recalculate(id, { userId: auth.userId, ip: clientIp(req) });
+  }
+
   @Post('exams/:id/results/publish')
   @HttpCode(200)
   async publish(

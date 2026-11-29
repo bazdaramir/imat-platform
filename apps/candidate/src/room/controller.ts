@@ -38,6 +38,8 @@ export interface RoomSnapshot {
   phase: 'loading' | 'ready' | 'finished' | 'error';
   error: string | null;
   data: AttemptStartDto | null;
+  /** Set when the content was reloaded because a question was corrected. */
+  correctedAt?: number;
   answers: ReadonlyMap<string, LocalAnswer>;
   pending: number;
   saveStatus: SaveStatus;
@@ -313,12 +315,21 @@ export class RoomController {
       }
       this.mergeServerAnswers(s.answers);
       this.emit({ deadlineAtMs: Date.parse(s.deadlineAt) });
+      if (this.snap.data && s.contentRev > this.snap.data.contentRev) await this.reloadContent();
     } catch (e) {
       if (asFailure(e).status === 0) {
         this.offline = true;
         this.emit();
       }
     }
+  }
+
+  /** The exam team corrected a question while the exam runs: fetch the new texts, keep every answer as it is. */
+  private async reloadContent(): Promise<void> {
+    const fresh = await this.api.start(this.snap.data!.examId);
+    if (this.disposed || fresh.submittedAt || !fresh.exam) return;
+    this.snap = { ...this.snap, data: fresh };
+    this.emit({ correctedAt: Date.now() });
   }
 
   /** Answers saved by another tab/device with a higher sequence number win. */

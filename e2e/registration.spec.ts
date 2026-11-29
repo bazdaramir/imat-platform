@@ -62,6 +62,16 @@ test.describe.serial('self-registration and card-to-card payment (CR1)', () => {
     });
   });
 
+  // Online sign-up is closed by default (client decision): put it back when these tests are done.
+  test.afterAll(async () => {
+    const { ctx } = await apiContext(ADMIN_URL, ADMIN_STATE);
+    const current = await (await ctx.get('/api/v1/admin/settings/registration')).json();
+    await ctx.put('/api/v1/admin/settings/registration', {
+      data: { ...current, enabled: false, pinManualRate: false },
+    });
+    await ctx.dispose();
+  });
+
   test('the sign-in page offers sign-up; the form checks names live, the privacy notice is public', async ({
     page,
   }) => {
@@ -165,22 +175,23 @@ test.describe.serial('self-registration and card-to-card payment (CR1)', () => {
     await expect(page.getByRole('heading', { name: 'My Exams' })).toBeVisible({ timeout: 30_000 });
     expect(DEMO_PASSWORD).toBeTruthy();
   });
-});
 
-test('registration page: Persian digits never appear and the layout fits a phone', async ({
-  page,
-}, info) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`${CANDIDATE_URL}/register`);
-  await expect(page.getByTestId('register-form')).toBeVisible();
-  expect(await page.locator('body').innerText()).not.toMatch(NON_LATIN_DIGITS);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-  const file = info.outputPath('register-375.png');
-  await page.screenshot({ path: file, fullPage: true });
-  await info.attach('register-375', { path: file, contentType: 'image/png' });
+  // inside the block: the sign-up page only exists while these tests keep online registration open
+  test('registration page: Persian digits never appear and the layout fits a phone', async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`${CANDIDATE_URL}/register`);
+    await expect(page.getByTestId('register-form')).toBeVisible();
+    expect(await page.locator('body').innerText()).not.toMatch(NON_LATIN_DIGITS);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const file = info.outputPath('register-375.png');
+    await page.screenshot({ path: file, fullPage: true });
+    await info.attach('register-375', { path: file, contentType: 'image/png' });
+  });
 });
 
 export type { Page };

@@ -37,6 +37,8 @@ export const createUserSchema = z
     homeRegion: z.enum(REGIONS).default('IR'),
     tagIds: z.array(z.string().uuid()).max(100).default([]),
     notes: z.string().max(2000).optional().nullable(),
+    /** The university the candidate applies to (used to filter and export rankings). */
+    universityId: z.string().uuid().optional().nullable(),
     password: passwordSchema.optional(),
     generatePassword: z.boolean().optional(),
     mustChangePassword: z.boolean().optional(),
@@ -63,6 +65,7 @@ export const updateUserSchema = z.object({
   homeRegion: z.enum(REGIONS).optional(),
   tagIds: z.array(z.string().uuid()).max(100).optional(),
   notes: z.string().max(2000).optional().nullable(),
+  universityId: z.string().uuid().optional().nullable(),
   mustChangePassword: z.boolean().optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

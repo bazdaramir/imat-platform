@@ -223,3 +223,11 @@ export function releaseState(
   const rank = exam.rankingEnabled && exam.resultsRelease !== 'INSTANT_AFTER_SUBMIT';
   return { results, answerKey, rank };
 }
+
+/**
+ * The official IMAT score from the counts: +1.5 per correct, −0.4 per wrong, 0 for a blank. Shown next to the exam's
+ * own score (which may use weights or another mode) on report cards, rankings and exports.
+ */
+export function imatScore(correct: number, wrong: number): number {
+  return Math.round((correct * 1.5 - wrong * 0.4) * 100) / 100;
+}

@@ -21,7 +21,7 @@ import {
   type AttemptStartDto,
   type ExamRoomQuestionDto,
 } from '@imat/shared';
-import { api, Button, cn, Modal, Spinner, t, useDocumentTitle } from '@imat/ui';
+import { api, Button, cn, Modal, Spinner, t, useDocumentTitle, useToast } from '@imat/ui';
 import { formatCountdown } from './clock';
 import { RoomController, type RoomApi, type RoomSnapshot } from './controller';
 import { IdbStore } from './store';
@@ -268,6 +268,11 @@ export function ExamRoomPage() {
   const navigate = useNavigate();
   const { ctl, snap } = useRoom(id);
   const data = snap.data;
+  const toast = useToast();
+  useEffect(() => {
+    if (snap.correctedAt) toast.success(t('room.corrected'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snap.correctedAt]);
   const [cur, setCur] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
   const [pref, setPref] = useState<'scroll' | 'single'>(() => {

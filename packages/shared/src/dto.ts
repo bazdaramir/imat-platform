@@ -25,6 +25,7 @@ export interface UserDto {
   nationalIdMasked?: string | null;
   email?: string | null;
   university?: string | null;
+  universityId?: string | null;
   registrationSource?: 'ADMIN' | 'SELF';
   tags: TagDto[];
   createdAt: string;

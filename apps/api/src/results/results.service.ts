@@ -6,6 +6,7 @@ import {
   rankScores,
   releaseState,
   scoreAttempt,
+  imatScore,
   type AdminResultsDto,
   type AdminResultsQuery,
   type AdminUserResultDto,
@@ -15,11 +16,13 @@ import {
   type ReportCardDto,
   type ResultListItemDto,
   type ReviewDto,
+  type AdminAnswerSheetDto,
   type ScorableQuestion,
   type SectionResultDto,
   type TopicGroupResultDto,
 } from '@imat/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { RedisConnections } from '../redis/redis.module';
 import { apiError } from '../common/http';
 import { AttemptsService } from '../attempts/attempts.service';
@@ -66,13 +69,18 @@ const toRelease = (e: Prisma.ExamGetPayload<{ select: typeof RELEASE_SELECT }>):
 const toNum = (d: Prisma.Decimal | number | null | undefined): number => Number(d ?? 0);
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null;
 
+/** A score as a percentage of the best possible, never below 0. */
+const pctOf = (score: number | null, max: number): number | null =>
+  score === null || max <= 0 ? null : Math.max(0, Math.round((score / max) * 10_000) / 100);
+
 @Injectable()
 export class ResultsService {
   private readonly log = new Logger(ResultsService.name);
-  private readonly keysCache = new Map<string, { at: number; keys: ExamKeys }>();
+  private readonly keysCache = new Map<string, { at: number; rev: number; keys: ExamKeys }>();
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
     private readonly redis: RedisConnections,
     private readonly attempts: AttemptsService,
     private readonly syncState: SyncStateService,
@@ -84,7 +92,14 @@ export class ResultsService {
 
   /** Sections, questions and coefficients are cached; release fields are always read fresh. */
   async examKeys(examId: string): Promise<ExamKeys> {
-    const hit = this.keysCache.get(examId);
+    const rev = (
+      await this.prisma.exam.findUniqueOrThrow({
+        where: { id: examId },
+        select: { contentRev: true },
+      })
+    ).contentRev;
+    const cachedKeys = this.keysCache.get(examId);
+    const hit = cachedKeys && cachedKeys.rev === rev ? cachedKeys : undefined;
     if (hit && Date.now() - hit.at < KEYS_TTL_MS) {
       const r = await this.prisma.exam.findUniqueOrThrow({
         where: { id: examId },
@@ -154,7 +169,7 @@ export class ResultsService {
       })),
       questions,
     };
-    this.keysCache.set(examId, { at: Date.now(), keys });
+    this.keysCache.set(examId, { at: Date.now(), rev, keys });
     return keys;
   }
 
@@ -345,6 +360,60 @@ export class ResultsService {
     }
   }
 
+  /**
+   * Scores every submitted attempt again with the exam's CURRENT answer key (after a correction), then, when results
+   * are already out, rebuilds ranks, percentiles and statistics. Safe to press more than once.
+   */
+  async recalculate(
+    examId: string,
+    actor: { userId: string; ip: string },
+  ): Promise<{ attempts: number; changed: number; republished: boolean }> {
+    const exam = await this.prisma.exam.findFirst({
+      where: { id: examId, deletedAt: null },
+      select: { id: true, resultsPublishedAt: true, status: true },
+    });
+    if (!exam) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Exam not found.');
+    await this.attempts.sweepExpired();
+    const before = await this.prisma.attempt.findMany({
+      where: { examId, submittedAt: { not: null } },
+      select: { id: true, score: true },
+    });
+    this.keysCache.delete(examId);
+    await this.prisma.attempt.updateMany({
+      where: { examId, submittedAt: { not: null } },
+      data: { score: null },
+    });
+    const attempts = await this.scoreExam(examId);
+    const after = new Map(
+      (
+        await this.prisma.attempt.findMany({
+          where: { examId, submittedAt: { not: null } },
+          select: { id: true, score: true },
+        })
+      ).map((a) => [a.id, a.score]),
+    );
+    const changed = before.filter((b) => String(b.score) !== String(after.get(b.id))).length;
+    await this.redis.main.del(`examagg:${examId}`);
+    const republished = !!exam.resultsPublishedAt || exam.status === 'RESULTS_PUBLISHED';
+    if (republished) {
+      const last = await this.prisma.examRankingRun.findFirst({
+        where: { examId },
+        orderBy: { computedAt: 'desc' },
+        select: { status: true },
+      });
+      await this.publishResults(examId, { force: last?.status === 'FINAL' });
+    }
+    await this.audit.log({
+      actorId: actor.userId,
+      action: 'exam.recalculate',
+      entity: 'exam',
+      entityId: examId,
+      diff: { attempts, changed, republished },
+      ip: actor.ip,
+    });
+    return { attempts, changed, republished };
+  }
+
   /** The last moment anyone (in any region) may still be taking the exam. */
   async latestEnd(examId: string, windowEnd: Date): Promise<Date> {
     const o = await this.prisma.examRegionOverride.findMany({
@@ -397,7 +466,23 @@ export class ResultsService {
         avg: number | null;
         max: number | null;
         sections: Record<string, number>;
+        min: number | null;
+        sectionMax: Record<string, number>;
       };
+    // Lowest score and the best section results come from the attempts this server holds.
+    const spread = await this.prisma.attempt.aggregate({
+      where: { examId, submittedAt: { not: null }, score: { not: null } },
+      _min: { score: true },
+    });
+    const best = await this.prisma.attemptSectionResult.groupBy({
+      by: ['sectionId'],
+      where: { attempt: { examId, submittedAt: { not: null } } },
+      _max: { percent: true },
+    });
+    const min = spread._min.score === null ? null : toNum(spread._min.score);
+    const sectionMax = Object.fromEntries(
+      best.map((x) => [x.sectionId, Math.round(toNum(x._max.percent) * 100) / 100]),
+    );
     // A released, ranked exam: the statistics IR computed over BOTH regions (INTL only holds its own attempts).
     const stats = await this.prisma.examStats.findUnique({ where: { examId } });
     const ex = await this.prisma.exam.findUnique({
@@ -410,6 +495,8 @@ export class ResultsService {
         n: stats.participants,
         avg: Math.round(toNum(stats.avgScore) * 100) / 100,
         max: toNum(stats.maxScore),
+        min,
+        sectionMax,
         sections: Object.fromEntries(
           sec.map((x) => [x.sectionId, Math.round(x.avgPercent * 100) / 100]),
         ),
@@ -432,6 +519,8 @@ export class ResultsService {
       n: a._count._all,
       avg: a._avg.score === null ? null : Math.round(toNum(a._avg.score) * 100) / 100,
       max: a._max.score === null ? null : toNum(a._max.score),
+      min,
+      sectionMax,
       sections: Object.fromEntries(
         secs.map((s) => [s.sectionId, Math.round(toNum(s._avg.percent) * 100) / 100]),
       ),
@@ -571,6 +660,7 @@ export class ResultsService {
         score: toNum(r?.score),
         percent: toNum(r?.percent),
         averagePercent: agg.sections[s.id] ?? null,
+        highestPercent: agg.sectionMax?.[s.id] ?? null,
       };
     });
     const topics = await this.topicGroups(keys, sections);
@@ -590,6 +680,7 @@ export class ResultsService {
       title: keys.title,
       submittedAt: a.submittedAt!.toISOString(),
       totalScore: toNum(a.score),
+      imatScore: imatScore(a.correct ?? 0, a.wrong ?? 0),
       maxScore: full.maxScore,
       scorePercent:
         full.maxScore > 0
@@ -615,6 +706,12 @@ export class ResultsService {
       average: agg.avg,
       highest: agg.max,
       participants: agg.n,
+      extremes: {
+        highestScore: agg.max,
+        lowestScore: agg.min ?? null,
+        highestPercent: pctOf(agg.max, full.maxScore),
+        lowestPercent: pctOf(agg.min ?? null, full.maxScore),
+      },
       answerKeyAvailable: answerKey,
     };
   }
@@ -786,6 +883,18 @@ export class ResultsService {
         RESULTS_ERROR_CODES.KEY_NOT_RELEASED,
         'The answer key is not available.',
       );
+    const questions = await this.answerSheet(examId, a.id);
+    const exp = Math.floor(now.getTime() / 1000) + 2 * 3600;
+    return {
+      examId,
+      title: keys.title,
+      questions,
+      media: { attempt: a.id, expires: exp, signature: this.attempts.signMedia(userId, a.id, exp) },
+    };
+  }
+
+  /** Every question of the exam with what this attempt chose and what was right, in exam order. */
+  private async answerSheet(examId: string, attemptId: string): Promise<ReviewDto['questions']> {
     const rows = await this.prisma.examQuestion.findMany({
       where: { examId },
       orderBy: [{ section: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { id: 'asc' }],
@@ -795,10 +904,10 @@ export class ResultsService {
         questionVersion: {
           select: { stem: true, options: true, correctOptionId: true, explanation: true },
         },
-        answers: { where: { attemptId: a.id }, select: { optionId: true } },
+        answers: { where: { attemptId }, select: { optionId: true } },
       },
     });
-    const questions = rows.map((r, i) => {
+    return rows.map((r, i) => {
       const chosen = r.answers[0]?.optionId ?? null;
       const correct = r.questionVersion.correctOptionId;
       return {
@@ -817,13 +926,20 @@ export class ResultsService {
               : ('wrong' as const),
       };
     });
-    const exp = Math.floor(now.getTime() / 1000) + 2 * 3600;
-    return {
-      examId,
-      title: keys.title,
-      questions,
-      media: { attempt: a.id, expires: exp, signature: this.attempts.signMedia(userId, a.id, exp) },
-    };
+  }
+
+  /**
+   * Super Admin: a candidate's complete answer sheet for one exam (to show a candidate how their score came about),
+   * whatever the exam's release settings are.
+   */
+  async adminUserAnswers(userId: string, examId: string): Promise<AdminAnswerSheetDto> {
+    const a = await this.prisma.attempt.findUnique({
+      where: { examId_userId: { examId, userId } },
+      select: { id: true, submittedAt: true, exam: { select: { title: true } } },
+    });
+    if (!a?.submittedAt)
+      throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'No submitted attempt.');
+    return { examId, title: a.exam.title, questions: await this.answerSheet(examId, a.id) };
   }
 
   /** May this candidate see `mediaId` through a review link (explanation images)? */
@@ -872,11 +988,40 @@ export class ResultsService {
     if (!exam) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Exam not found.');
     await this.attempts.sweepExpired();
     await this.scoreExam(examId);
+    const participants = await this.prisma.attempt.findMany({
+      where: { examId, user: { universityId: { not: null } } },
+      select: { user: { select: { university: { select: { id: true, name: true } } } } },
+    });
+    const uni = new Map<string, { id: string; name: string; participants: number }>();
+    for (const p of participants) {
+      const u = p.user.university;
+      if (!u) continue;
+      const cur = uni.get(u.id) ?? { id: u.id, name: u.name, participants: 0 };
+      cur.participants += 1;
+      uni.set(u.id, cur);
+    }
+    // Position inside the chosen university (the overall rank stays as it is).
+    const groupRanks = new Map<string, number>();
+    if (q.universityId) {
+      const group = await this.prisma.attempt.findMany({
+        where: {
+          examId,
+          submittedAt: { not: null },
+          score: { not: null },
+          user: { universityId: q.universityId },
+        },
+        select: { id: true, score: true },
+      });
+      for (const g of rankScores(group.map((x) => ({ id: x.id, score: toNum(x.score) }))))
+        groupRanks.set(g.id, g.rank);
+    }
     const where: Prisma.AttemptWhereInput = {
       examId,
+      ...(q.universityId ? { user: { universityId: q.universityId } } : {}),
       ...(q.q
         ? {
             user: {
+              ...(q.universityId ? { universityId: q.universityId } : {}),
               OR: [
                 { username: { contains: q.q, mode: 'insensitive' } },
                 { firstName: { contains: q.q, mode: 'insensitive' } },
@@ -920,7 +1065,16 @@ export class ResultsService {
           wrong: true,
           blank: true,
           user: {
-            select: { id: true, username: true, firstName: true, lastName: true, homeRegion: true },
+            select: {
+              id: true,
+              username: true,
+              firstName: true,
+              lastName: true,
+              homeRegion: true,
+              universityId: true,
+              universityOther: true,
+              university: { select: { name: true } },
+            },
           },
           sectionResults: {
             select: { sectionId: true, score: true, correct: true, wrong: true, blank: true },
@@ -948,6 +1102,7 @@ export class ResultsService {
         highest: agg._max.score === null ? null : toNum(agg._max.score),
         lowest: agg._min.score === null ? null : toNum(agg._min.score),
       },
+      universities: [...uni.values()].sort((a, b) => a.name.localeCompare(b.name, 'en')),
       items: rows.map((r) => ({
         attemptId: r.id,
         rank: liveRanks.get(r.id) ?? null,
@@ -956,6 +1111,10 @@ export class ResultsService {
         firstName: r.user.firstName,
         lastName: r.user.lastName,
         homeRegion: r.user.homeRegion,
+        universityId: r.user.universityId,
+        university: r.user.university?.name ?? r.user.universityOther ?? null,
+        groupRank: groupRanks.get(r.id) ?? null,
+        imatScore: r.score === null ? null : imatScore(r.correct ?? 0, r.wrong ?? 0),
         submittedAt: iso(r.submittedAt),
         submitReason: r.submitReason,
         score: r.score === null ? null : toNum(r.score),

@@ -46,6 +46,19 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
+  // The optional Persian interface (client request, Nov 2026): only the files that choose the UI language may name it.
+  // Formatting stays on the en-US / en-GB formatters everywhere, so numbers and dates keep Latin digits.
+  {
+    files: [
+      'packages/shared/src/site-content.ts',
+      'packages/ui/src/i18n/index.ts',
+      'packages/ui/src/components/LangSwitch.tsx',
+      'apps/admin/src/pages/SiteContentPage.tsx',
+      'apps/api/src/site/site.service.ts',
+      'apps/api/test/site-content.spec.ts',
+    ],
+    rules: { 'no-restricted-syntax': ['error', localeRules[1]] },
+  },
   {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },

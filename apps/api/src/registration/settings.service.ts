@@ -15,7 +15,8 @@ Why: to identify you, to confirm your payment, to run the exams, and — if vide
 Your national ID is stored encrypted and only a Super Admin can reveal it (each reveal is logged). Question designers never see it. We do not share your data with advertisers.`;
 
 export const DEFAULT_SETTINGS: RegistrationSettings = {
-  enabled: true,
+  // Closed by default (client decision, Nov 2026): candidates contact the admin, who creates their accounts.
+  enabled: false,
   cardNumber: '',
   holderName: '',
   iban: '',

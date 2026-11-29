@@ -12,6 +12,7 @@ import {
   ThemeProvider,
   ToastProvider,
   MascotImageProvider,
+  initLocale,
 } from '@imat/ui';
 import { App } from './App';
 
@@ -36,6 +37,9 @@ const queryClient: QueryClient = new QueryClient({
     },
   },
 });
+
+// The visitor's language (Persian is offered only while the team keeps that option on).
+initLocale();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

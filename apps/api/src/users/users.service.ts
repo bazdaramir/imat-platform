@@ -185,6 +185,14 @@ export class UsersService {
     return { candidates, activeCandidates, admins, tags };
   }
 
+  private async assertUniversity(id: string | null | undefined): Promise<void> {
+    if (id && !(await this.prisma.university.findUnique({ where: { id }, select: { id: true } }))) {
+      throw apiError(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION, 'Unknown university.', {
+        issues: [{ path: 'universityId', message: 'Unknown university' }],
+      });
+    }
+  }
+
   // ───────────── mutations ─────────────
 
   async create(
@@ -194,6 +202,7 @@ export class UsersService {
     const username = this.validateUsername(input.username);
     const phone = this.validatePhone(input.phone, input.role);
     await this.assertTagsExist(input.tagIds);
+    await this.assertUniversity(input.universityId);
     if (!input.generatePassword) this.passwords.assertPolicy(input.role, input.password!, username);
     const plain = input.generatePassword ? this.passwords.generateFor(input.role) : input.password!;
     const passwordHash = await this.passwords.hash(plain);
@@ -209,6 +218,7 @@ export class UsersService {
             role: input.role,
             homeRegion: input.homeRegion,
             notes: input.notes ?? null,
+            universityId: input.universityId ?? null,
             mustChangePassword: input.mustChangePassword ?? defaultMustChange(input.role),
             tags: { create: [...new Set(input.tagIds)].map((tagId) => ({ tagId })) },
           },
@@ -291,10 +301,12 @@ export class UsersService {
         diff.phone = { from: '[changed]', to: '[changed]' };
       }
     }
+    if (input.universityId) await this.assertUniversity(input.universityId);
     for (const f of [
       'firstName',
       'lastName',
       'notes',
+      'universityId',
       'homeRegion',
       'mustChangePassword',
     ] as const) {

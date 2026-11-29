@@ -19,6 +19,8 @@ export interface SectionResultDto {
   percent: number;
   /** Average % correct of all participants in this section (null when unknown). */
   averagePercent: number | null;
+  /** The best % correct anyone reached in this section. */
+  highestPercent: number | null;
 }
 
 /** Results grouped by top-level topic (CR-01 §4); sections without a topic are not included. */
@@ -46,6 +48,8 @@ export interface ReportCardDto {
   title: string;
   submittedAt: string;
   totalScore: number;
+  /** +1.5 / −0.4 / 0 from the counts, whatever the exam mode is. */
+  imatScore: number;
   maxScore: number;
   /** score ÷ max score, 0–100 (never below 0): what the trend chart shows. */
   scorePercent: number;
@@ -67,6 +71,13 @@ export interface ReportCardDto {
   average: number | null;
   highest: number | null;
   participants: number;
+  /** Best and worst of all participants (like the report card of the previous platform). */
+  extremes: {
+    highestScore: number | null;
+    lowestScore: number | null;
+    highestPercent: number | null;
+    lowestPercent: number | null;
+  };
   answerKeyAvailable: boolean;
 }
 
@@ -132,6 +143,9 @@ export interface ReviewDto {
 
 // ───────────── admin ─────────────
 
+/** A candidate's full answer sheet as the Super Admin sees it. */
+export type AdminAnswerSheetDto = Pick<ReviewDto, 'examId' | 'title' | 'questions'>;
+
 export interface AdminResultRowDto {
   attemptId: string;
   rank: number | null;
@@ -140,9 +154,14 @@ export interface AdminResultRowDto {
   firstName: string;
   lastName: string;
   homeRegion: string;
+  universityId: string | null;
+  university: string | null;
+  /** Position among the filtered group (university filter on). */
+  groupRank: number | null;
   submittedAt: string | null;
   submitReason: string | null;
   score: number | null;
+  imatScore: number | null;
   correct: number | null;
   wrong: number | null;
   blank: number | null;
@@ -169,6 +188,8 @@ export interface AdminResultsDto {
     lowest: number | null;
   };
   items: AdminResultRowDto[];
+  /** Universities that have participants in this exam (for the filter). */
+  universities: { id: string; name: string; participants: number }[];
   total: number;
   page: number;
   pageSize: number;
@@ -178,6 +199,7 @@ export const adminResultsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
   q: z.string().trim().max(100).optional(),
+  universityId: z.string().uuid().optional(),
 });
 export type AdminResultsQuery = z.infer<typeof adminResultsQuerySchema>;
 
@@ -186,6 +208,7 @@ export const EXPORT_KINDS = [
   'QUESTIONS_PDF',
   'REPORTCARD_PDF',
   'EXAM_JSON',
+  'RANKING_PDF',
 ] as const;
 export const exportCreateSchema = z.object({
   kind: z.enum(EXPORT_KINDS),
@@ -193,6 +216,8 @@ export const exportCreateSchema = z.object({
   withAnswers: z.boolean().default(false),
   /** REPORTCARD_PDF: one candidate; omitted = every candidate in one file. */
   attemptId: z.string().uuid().optional(),
+  /** RESULTS_XLSX and RANKING_PDF: only the candidates of this university. */
+  universityId: z.string().uuid().optional(),
 });
 export type ExportCreateInput = z.infer<typeof exportCreateSchema>;
 

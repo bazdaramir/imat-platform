@@ -17,3 +17,4 @@ export * from './attempts';
 export * from './results';
 export * from './registration';
 export * from './password-policy';
+export * from './site-content';

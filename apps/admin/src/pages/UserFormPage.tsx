@@ -48,6 +48,8 @@ interface FormState {
   role: Role;
   homeRegion: Region;
   tagIds: string[];
+  /** '' = none */
+  universityId: string;
   notes: string;
   password: string;
   generatePassword: boolean;
@@ -62,6 +64,7 @@ const empty = (scope: Scope): FormState => ({
   role: scope === 'admins' ? 'QUESTION_DESIGNER' : 'CANDIDATE',
   homeRegion: 'IR',
   tagIds: [],
+  universityId: '',
   notes: '',
   password: '',
   generatePassword: true,
@@ -118,6 +121,11 @@ export function UserFormPage({ scope }: { scope: Scope }) {
   const cfg = usePublicConfig();
   const tz = cfg.data?.defaultTimeZone ?? 'Asia/Tehran';
   const tags = useTags();
+  const universities = useQuery({
+    queryKey: ['universities'],
+    queryFn: () => api<{ id: string; name: string }[]>('/admin/universities'),
+    enabled: scope === 'candidates',
+  });
   useDocumentTitle(
     isNew ? (scope === 'admins' ? t('users.newAdmin') : t('users.new')) : t('users.edit'),
     t('app.adminDocTitle'),
@@ -145,6 +153,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         role: u.role,
         homeRegion: u.homeRegion,
         tagIds: u.tags.map((x) => x.id),
+        universityId: u.universityId ?? '',
         notes: u.notes ?? '',
         mustChangePassword: u.mustChangePassword,
       }));
@@ -171,6 +180,7 @@ export function UserFormPage({ scope }: { scope: Scope }) {
         homeRegion: form.homeRegion,
         tagIds: form.tagIds,
         notes: form.notes || null,
+        universityId: form.universityId || null,
         mustChangePassword: form.mustChangePassword,
       };
       return isNew
@@ -473,6 +483,26 @@ export function UserFormPage({ scope }: { scope: Scope }) {
               onChange={(e) => up('mustChangePassword', e.target.checked)}
             />
           </div>
+
+          {scope === 'candidates' ? (
+            <Field label={t('reg.university')} optional className="md:col-span-2">
+              {(fid) => (
+                <Select
+                  id={fid}
+                  value={form.universityId}
+                  onChange={(e) => up('universityId', e.target.value)}
+                  data-testid="user-university"
+                >
+                  <option value="">–</option>
+                  {universities.data?.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : null}
 
           {scope === 'candidates' ? (
             <div className="md:col-span-2">

@@ -21,6 +21,8 @@ import {
   t,
   useDebounced,
   useDocumentTitle,
+  contactHref,
+  useSite,
 } from '@imat/ui';
 import { Brand } from '../layout/CandidateLayout';
 import { solveChallenge, type Challenge } from './captcha';
@@ -151,6 +153,8 @@ export function RegisterPage() {
       navigate('/registration', { replace: true });
     },
   });
+  const site = useSite();
+  const contact = contactHref(site.contact);
   const err = (p: string) => submit.error?.fieldError(p);
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -181,6 +185,17 @@ export function RegisterPage() {
               t('reg.closedBody')
             )}
           </p>
+          {contact && d?.reason !== 'OTHER_REGION' ? (
+            <a
+              href={contact}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 block text-sm font-semibold text-brand-ink"
+              data-testid="reg-contact"
+            >
+              {site.content.pricing.contactCta}
+            </a>
+          ) : null}
           <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-ink">
             {t('reg.haveAccount')}
           </Link>

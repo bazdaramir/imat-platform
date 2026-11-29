@@ -13,6 +13,7 @@ import { api, ApiError } from './api';
 import { t } from './i18n';
 import { Button, Field, Input, Spinner } from './components/primitives';
 import { ThemeToggle } from './theme/theme';
+import { LangSwitch } from './components/LangSwitch';
 import { MascotSlot } from './components/MascotSlot';
 import { useToast } from './components/Toast';
 
@@ -92,7 +93,8 @@ export function RequireSession({ children, roles }: { children: ReactNode; roles
 export function AuthShell({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-gradient-to-b from-brand-50 via-surface-muted to-surface-muted">
-      <div className="absolute right-3 top-3">
+      <div className="absolute right-3 top-3 flex items-center gap-2">
+        <LangSwitch />
         <ThemeToggle />
       </div>
       <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -102,6 +104,9 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
     </div>
   );
 }
+
+/** The full-page destination already being loaded (reset by the page load itself). */
+let leavingFor: string | null = null;
 
 /**
  * After sign-in (or when already signed in) take the user to their own section: candidates → `/`,
@@ -120,8 +125,13 @@ export function useGoToSection() {
       !m.user.mustChangePassword && next && next !== '/login' && isAdminPath(next) === staff
         ? next
         : home;
-    if (isAdminPath(target)) window.location.assign(target);
-    else navigate(target, { replace: true });
+    if (isAdminPath(target)) {
+      // The sign-in answer and the "already signed in" check both end up here: a second full-page navigation would
+      // cancel the first one while it is loading.
+      if (leavingFor === target) return;
+      leavingFor = target;
+      window.location.assign(target);
+    } else navigate(target, { replace: true });
   };
 }
 

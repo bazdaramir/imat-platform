@@ -2,6 +2,15 @@
 
 All notable changes. Versions are git tags.
 
+## Client feedback, November 2026
+
+Status per item (Persian, for the client): `docs/CLIENT-FEEDBACK-2026-11.md`.
+
+- **Editable from the admin panel** (Site content): home page texts in English and Persian, pricing list, FAQ, footer, potato bubble, system messages, contact links, switches (Persian interface, show prices). Audit-logged.
+- **No fixed price, no public sign-up:** pricing says prices vary and links to the admin on Telegram; online registration and card payment are closed by default (migration) and can be reopened in the registration settings.
+- **Exams:** a question correction can be applied to the exams that use it, including running ones (the exam room reloads it; answers stay); **Recalculate** button; IMAT score column; highest/lowest score and percent, best percent per subject; ranking Excel/PDF filtered by university; university field on accounts; Super Admin answer sheet per candidate and exam.
+- **Persian interface** (optional, exam content stays English). **Landing:** new client stills, no visible image edge, constant-speed subject strip, potato fully visible at the bottom, formulas card removed. **Hosting and running costs:** `docs/HOSTING-AND-COSTS.md`.
+
 ## Checklist audit follow-up
 
 - Security alerts (new admin, role raised, MFA reset, staff sign-in from a new address, lockout, export, payment burst, 5xx spike) to log, Audit Log and an optional webhook; password pepper; optional ClamAV scan of uploads (tested against real clamd with EICAR); Postgres slow-query/DDL logging; SBOM (CycloneDX) script and CI artifact; commit-signing helper. See docs/SECURITY-CHECKLIST-AUDIT-2026-11-26.md (92/100).

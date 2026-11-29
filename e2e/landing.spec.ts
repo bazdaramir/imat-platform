@@ -18,16 +18,17 @@ async function signIn(page: Page, user: string, audience: 'candidate' | 'admin')
 }
 
 test.describe('landing page (CR-02) and sign-in', () => {
-  test('hero: wordmark, register button, log-in link, sections and no Persian digits', async ({
+  test('hero: wordmark, join button, log-in link, sections and no Persian digits', async ({
     page,
   }) => {
     await page.goto(`${CANDIDATE_URL}/`);
     await expect(page.getByTestId('landing')).toBeVisible();
     await expect(page).toHaveTitle(/Exam Abad — IMAT mock exams online/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Exam Abad');
-    await expect(page.getByRole('link', { name: /Register now/ }).first()).toHaveAttribute(
+    // Online sign-up is closed: the button leads to the admin (or to the pricing section until a link is set).
+    await expect(page.getByRole('link', { name: /Join the mocks/ }).first()).toHaveAttribute(
       'href',
-      '/register',
+      /^(#pricing|https:\/\/t\.me\/.+|mailto:.+)$/,
     );
     await expect(page.getByRole('link', { name: 'Log in' }).first()).toHaveAttribute(
       'href',
@@ -63,7 +64,7 @@ test.describe('landing page (CR-02) and sign-in', () => {
       await page.evaluate(() => window.scrollTo(0, 1400));
       const bar = page.getByRole('navigation', { name: 'Sticky' });
       await expect(bar).toBeVisible();
-      const register = bar.getByRole('link', { name: /Register/ });
+      const register = bar.getByRole('link', { name: /Join the mocks/ });
       await expect(register).toBeVisible();
       await expect(async () => {
         const box = (await register.boundingBox())!;
@@ -74,11 +75,18 @@ test.describe('landing page (CR-02) and sign-in', () => {
     }
   });
 
-  test('pricing shows the live plans from the registration settings', async ({ page }) => {
+  test('pricing shows no fixed price: prices vary, pay in euro or Toman, video analysis included', async ({
+    page,
+  }) => {
     await page.goto(`${CANDIDATE_URL}/`);
-    const plans = page.getByTestId('landing-plans');
-    await plans.scrollIntoViewIfNeeded();
-    await expect(plans).toContainText('€');
+    const pricing = page.locator('#pricing');
+    await pricing.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('price-varies')).toBeVisible();
+    await expect(page.getByTestId('pay-note')).toContainText('euro or in Toman');
+    await expect(pricing).toContainText('Video analysis');
+    await expect(pricing).not.toContainText('€');
+    await expect(page.locator('#faq')).toContainText('I live outside Iran');
+    await expect(page.locator('#features')).not.toContainText('Persian digits');
   });
 
   test('candidate signs in from /login and lands on My Exams; "/" then shows My Exams', async ({
@@ -108,12 +116,6 @@ test.describe('landing page (CR-02) and sign-in', () => {
       .click();
     await expect(page.getByTestId('landing')).toBeVisible();
 
-    await page
-      .getByRole('link', { name: /Register now/ })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/register$/);
-    await page.goBack();
     await page.getByRole('link', { name: 'Privacy' }).first().click();
     await expect(page).toHaveURL(/\/privacy$/);
     await page.goto(`${CANDIDATE_URL}/results`);

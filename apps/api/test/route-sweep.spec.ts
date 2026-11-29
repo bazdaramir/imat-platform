@@ -90,6 +90,7 @@ const PUBLIC_ALLOWED = new Set([
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/logout',
   'GET /api/v1/public/config',
+  'GET /api/v1/public/site',
   'GET /api/v1/public/registration',
   'GET /api/v1/public/captcha',
   'GET /api/v1/public/availability',

@@ -44,14 +44,14 @@ const attemptSelect = {
   extraMinutes: true,
   submittedAt: true,
   submitReason: true,
-  exam: { select: { graceSeconds: true } },
+  exam: { select: { graceSeconds: true, contentRev: true } },
 } satisfies Prisma.AttemptSelect;
 type AttemptRow = Prisma.AttemptGetPayload<{ select: typeof attemptSelect }>;
 
 @Injectable()
 export class AttemptsService {
   private readonly log = new Logger(AttemptsService.name);
-  private readonly memory = new Map<string, { at: number; index: ExamIndex }>();
+  private readonly memory = new Map<string, { at: number; rev: number; index: ExamIndex }>();
   /** attemptId → owner/exam, so a save needs no lookup before the single upsert. */
   private readonly meta = new Map<string, { userId: string; examId: string }>();
 
@@ -102,11 +102,21 @@ export class AttemptsService {
 
   // ───────────── exam content (cached) ─────────────
 
-  private async examIndex(examId: string): Promise<ExamIndex> {
+  /** `minRev`: the exam's current content revision when the caller knows it, so a correction is picked up at once. */
+  private async examIndex(examId: string, minRev?: number): Promise<ExamIndex> {
     const hit = this.memory.get(examId);
-    if (hit && Date.now() - hit.at < MEMORY_TTL_MS) return hit.index;
+    if (hit && Date.now() - hit.at < MEMORY_TTL_MS && (minRev === undefined || hit.rev >= minRev))
+      return hit.index;
 
-    const key = `examroom:${examId}`;
+    const rev =
+      minRev ??
+      (
+        await this.prisma.exam.findUniqueOrThrow({
+          where: { id: examId },
+          select: { contentRev: true },
+        })
+      ).contentRev;
+    const key = `examroom:${examId}:${rev}`;
     const cached = await this.redis.main.get(key);
     let content: ExamRoomContentDto | null = cached
       ? (JSON.parse(cached) as ExamRoomContentDto)
@@ -169,7 +179,7 @@ export class AttemptsService {
         for (const o of q.options) for (const id of mediaIds(o.body as ContentDoc)) media.add(id);
       }
     const index: ExamIndex = { content, options: optionSets, media };
-    this.memory.set(examId, { at: Date.now(), index });
+    this.memory.set(examId, { at: Date.now(), rev, index });
     return index;
   }
 
@@ -208,6 +218,7 @@ export class AttemptsService {
       startedAt: a.startedAt.toISOString(),
       deadlineAt: this.deadlineOf(a).toISOString(),
       graceSeconds: a.exam.graceSeconds,
+      contentRev: a.exam.contentRev,
       submittedAt: a.submittedAt?.toISOString() ?? null,
       submitReason: a.submitReason,
       answers,
@@ -334,7 +345,7 @@ export class AttemptsService {
     const answers = await this.answersOf(attempt.id);
     const state = this.toState(attempt, answers);
     if (attempt.submittedAt) return { ...state, exam: null, media: null };
-    const index = await this.examIndex(examId);
+    const index = await this.examIndex(examId, attempt.exam.contentRev);
     const exp =
       Math.floor((this.deadlineOf(attempt).getTime() + attempt.exam.graceSeconds * 1000) / 1000) +
       MEDIA_SLACK_S;
@@ -361,8 +372,17 @@ export class AttemptsService {
     const meta = await this.attemptMeta(attemptId);
     if (!meta || meta.userId !== userId)
       throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Attempt not found.');
-    const index = await this.examIndex(meta.examId);
-    const allowed = index.options.get(examQuestionId);
+    let index = await this.examIndex(meta.examId);
+    let allowed = index.options.get(examQuestionId);
+    if (allowed && input.optionId && !allowed.has(input.optionId)) {
+      // the question may have been corrected a moment ago (a new option): look at the current revision once
+      const rev = await this.prisma.exam.findUniqueOrThrow({
+        where: { id: meta.examId },
+        select: { contentRev: true },
+      });
+      index = await this.examIndex(meta.examId, rev.contentRev);
+      allowed = index.options.get(examQuestionId);
+    }
     if (!allowed) throw apiError(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, 'Question not found.');
     if (input.optionId && !allowed.has(input.optionId))
       throw apiError(

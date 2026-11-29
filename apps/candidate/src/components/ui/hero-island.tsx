@@ -427,10 +427,11 @@ export function HeroIsland({
   const d = useDepth();
   const L = layers;
   const dusk = L.mood === 'dusk';
+  // +112px overscan: the deepest layer moves ±40px with the pointer, so no plate or canvas edge is ever revealed
   // cover on landscape; on tall phones cap the zoom (≤ 2.5× width) and let the sky gradient fill above/below
   // `zoom` < 1 shows more of the still than a plain cover crop; the gaps above/below are filled
   // with a gradient sampled from the still's own top/bottom edges (and the edges are feathered).
-  const box = `max(100cqw, min(calc(100cqh * ${L.aspect} * ${zoom}), 250cqw))`;
+  const box = `max(calc(100cqw + 112px), min(calc(100cqh * ${L.aspect} * ${zoom}), 250cqw))`;
   const skyFill =
     L.mood === 'dusk'
       ? 'linear-gradient(to bottom, #00133A 0%, #0B2560 30%, #22458E 60%, #203E82 100%)'

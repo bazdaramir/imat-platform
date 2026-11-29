@@ -1,62 +1,31 @@
-import {
-  motion,
-  useScroll,
-  useTransform,
-  useVelocity,
-  useSpring,
-  useAnimationFrame,
-  useMotionValue,
-} from 'framer-motion';
-import { useRef } from 'react';
+import './marquee.css';
 
-const ITEMS = [
-  'Biology',
-  'Chemistry',
-  'Physics',
-  'Mathematics',
-  'Logical reasoning',
-  'Reading skills',
-  'General knowledge',
-  '60 questions',
-  '100 minutes',
-  '+1.5 / −0.4',
-];
-
-/** Endless ticker whose speed and direction follow your scroll velocity. */
-export function Marquee({
-  items = ITEMS,
-  baseVelocity = -3.2,
-}: {
-  items?: string[];
-  baseVelocity?: number;
-}) {
-  const x = useMotionValue(0);
-  const { scrollY } = useScroll();
-  const vel = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 300 });
-  const factor = useTransform(vel, [-1500, 0, 1500], [-4, 0, 4], { clamp: false });
-  const dir = useRef(1);
-  useAnimationFrame((_, delta) => {
-    let move = dir.current * baseVelocity * (delta / 1000);
-    const f = factor.get();
-    if (f < 0) dir.current = -1;
-    else if (f > 0) dir.current = 1;
-    move += dir.current * move * Math.abs(f);
-    let next = x.get() + move;
-    if (next < -50) next += 50;
-    if (next > 0) next -= 50;
-    x.set(next);
-  });
-  const xPct = useTransform(x, (v) => `${v}%`);
-  const row = [...items, ...items];
+/**
+ * Endless ticker of subjects (client feedback, Nov 2026): ONE direction, a constant speed, no reaction to scrolling,
+ * and crisp text. A plain CSS animation over two identical halves does it without any per-frame JavaScript; the track
+ * moves exactly one half, so the loop has no jump. The ticker stays left-to-right in the Persian interface too.
+ */
+export function Marquee({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  // Each half is long enough to cover very wide screens even with a short list.
+  const half = Array.from(
+    { length: Math.max(2, Math.ceil(20 / items.length)) },
+    () => items,
+  ).flat();
   return (
     <div
-      className="relative overflow-hidden border-y border-fg/10 bg-bg-2 py-5"
+      dir="ltr"
+      className="ea-marquee relative overflow-hidden border-y border-fg/10 bg-bg-2 py-5"
       aria-label="Exam subjects"
+      data-testid="marquee"
     >
-      <motion.div className="flex w-max whitespace-nowrap" style={{ x: xPct }}>
+      <div
+        className="ea-marquee-track flex w-max whitespace-nowrap"
+        style={{ animationDuration: `${half.length * 4}s` }}
+      >
         {[0, 1].map((k) => (
           <div key={k} className="flex shrink-0 items-center" aria-hidden={k === 1}>
-            {row.map((t, i) => (
+            {half.map((t, i) => (
               <span
                 key={`${k}-${i}`}
                 className="flex items-center text-2xl font-medium tracking-[-0.03em] text-fg/85 md:text-4xl"
@@ -84,7 +53,7 @@ export function Marquee({
             ))}
           </div>
         ))}
-      </motion.div>
+      </div>
       <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-bg-2 to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-bg-2 to-transparent" />
     </div>

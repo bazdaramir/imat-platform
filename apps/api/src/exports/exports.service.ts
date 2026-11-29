@@ -80,7 +80,12 @@ export class ExportsService {
         kind: input.kind,
         status: 'QUEUED',
         createdById: auth.userId,
-        params: { examId, withAnswers: input.withAnswers, attemptId: input.attemptId ?? null },
+        params: {
+          examId,
+          withAnswers: input.withAnswers,
+          attemptId: input.attemptId ?? null,
+          universityId: input.universityId ?? null,
+        },
       },
     });
     // Exports carry candidate data: who asked for what is recorded.
@@ -160,11 +165,19 @@ export class ExportsService {
   async run(jobId: string): Promise<void> {
     const job = await this.prisma.exportJob.findUnique({ where: { id: jobId } });
     if (!job || job.status === 'COMPLETED') return;
-    const params = job.params as { examId: string; withAnswers: boolean; attemptId: string | null };
+    const params = job.params as {
+      examId: string;
+      withAnswers: boolean;
+      attemptId: string | null;
+      universityId?: string | null;
+    };
     await this.prisma.exportJob.update({ where: { id: jobId }, data: { status: 'RUNNING' } });
     try {
       let file: { data: Buffer; name: string; mime: string };
-      if (job.kind === 'RESULTS_XLSX') file = await this.resultsXlsx(params.examId);
+      if (job.kind === 'RESULTS_XLSX')
+        file = await this.resultsXlsx(params.examId, params.universityId ?? undefined);
+      else if (job.kind === 'RANKING_PDF')
+        file = await this.rankingPdf(params.examId, params.universityId ?? undefined);
       else if (job.kind === 'QUESTIONS_PDF')
         file = await this.questionsPdf(params.examId, params.withAnswers);
       else if (job.kind === 'EXAM_JSON') file = await this.examJson(params.examId);
@@ -195,25 +208,62 @@ export class ExportsService {
 
   // ───────────── Excel ─────────────
 
-  private async resultsXlsx(examId: string) {
-    const first = await this.results.adminResults(examId, { page: 1, pageSize: 200 });
+  /** Every result row of an exam (optionally one university), in the table's order. */
+  private async allRows(examId: string, universityId?: string) {
+    const page = (p: number) =>
+      this.results.adminResults(examId, { page: p, pageSize: 200, universityId });
+    const first = await page(1);
     const rows = [...first.items];
-    for (let p = 2; rows.length < first.total; p++) {
-      rows.push(...(await this.results.adminResults(examId, { page: p, pageSize: 200 })).items);
-    }
+    for (let p = 2; rows.length < first.total; p++) rows.push(...(await page(p)).items);
+    const university = universityId
+      ? (await this.prisma.university.findUnique({ where: { id: universityId } }))?.name
+      : undefined;
+    return { first, rows, university };
+  }
+
+  private async rankingPdf(examId: string, universityId?: string) {
+    const { first, rows, university } = await this.allRows(examId, universityId);
+    const ranked = rows
+      .filter((r) => r.score !== null)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.lastName.localeCompare(b.lastName));
+    const cell = (v: unknown) => esc(String(v ?? '–'));
+    const body = `<h1>${esc(first.exam.title)} — ranking</h1>
+<p class="meta">${university ? `University: ${esc(university)} · ` : ''}${ranked.length} candidates</p>
+<table class="ranking"><thead><tr>${universityId ? '<th>#</th>' : ''}<th>Rank</th><th>Name</th><th>University</th><th>Score</th><th>IMAT score</th><th>Correct</th><th>Wrong</th><th>Blank</th></tr></thead><tbody>
+${ranked
+  .map(
+    (r) =>
+      `<tr>${universityId ? `<td>${cell(r.groupRank)}</td>` : ''}<td>${cell(r.rank)}</td><td>${cell(`${r.firstName} ${r.lastName}`)}</td><td>${cell(r.university)}</td><td>${cell(r.score)}</td><td>${cell(r.imatScore)}</td><td>${cell(r.correct)}</td><td>${cell(r.wrong)}</td><td>${cell(r.blank)}</td></tr>`,
+  )
+  .join('')}
+</tbody></table>
+<style>.ranking{width:100%;border-collapse:collapse;font-size:11px}.ranking th,.ranking td{border:1px solid #d1d5db;padding:4px 6px;text-align:left}.ranking th{background:#f3f4f6}.meta{color:#4b5563}</style>`;
+    const { pdf } = await this.pdf.render(`${first.exam.title} ranking`, body);
+    return {
+      data: pdf,
+      name: `ranking-${slug(first.exam.title)}${university ? `-${slug(university)}` : ''}.pdf`,
+      mime: 'application/pdf',
+    };
+  }
+
+  private async resultsXlsx(examId: string, universityId?: string) {
+    const { first, rows, university } = await this.allRows(examId, universityId);
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Exam Abad';
     const ws = wb.addWorksheet('Results');
     const secs = first.exam.sections;
     ws.columns = [
       { header: 'Rank', key: 'rank', width: 7 },
+      ...(universityId ? [{ header: 'Rank in university', key: 'groupRank', width: 18 }] : []),
       { header: 'Username', key: 'username', width: 18 },
       { header: 'First name', key: 'first', width: 16 },
       { header: 'Last name', key: 'last', width: 18 },
+      { header: 'University', key: 'university', width: 24 },
       { header: 'Region', key: 'region', width: 8 },
       { header: 'Submitted (UTC)', key: 'submitted', width: 20 },
       { header: 'How it ended', key: 'reason', width: 14 },
       { header: 'Score', key: 'score', width: 9 },
+      { header: 'IMAT score', key: 'imat', width: 11 },
       { header: 'Correct', key: 'correct', width: 9 },
       { header: 'Wrong', key: 'wrong', width: 8 },
       { header: 'Blank', key: 'blank', width: 8 },
@@ -226,6 +276,9 @@ export class ExportsService {
       const byId = new Map(r.sections.map((s) => [s.sectionId, s]));
       ws.addRow({
         rank: r.rank,
+        groupRank: r.groupRank,
+        university: safeCell(r.university ?? ''),
+        imat: r.imatScore,
         username: safeCell(r.username),
         first: safeCell(r.firstName),
         last: safeCell(r.lastName),
@@ -252,6 +305,7 @@ export class ExportsService {
     const sum = wb.addWorksheet('Summary');
     sum.addRows([
       ['Exam', safeCell(first.exam.title)],
+      ...(university ? [['University filter', safeCell(university)]] : []),
       ['Started', first.stats.started],
       ['Submitted', first.stats.submitted],
       ['Average score', first.stats.average],
@@ -264,7 +318,7 @@ export class ExportsService {
     const data = Buffer.from(await wb.xlsx.writeBuffer());
     return {
       data,
-      name: `results-${slug(first.exam.title)}.xlsx`,
+      name: `results-${slug(first.exam.title)}${university ? `-${slug(university)}` : ''}.xlsx`,
       mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     };
   }
@@ -440,7 +494,7 @@ export class ExportsService {
 <p><b>${esc(name)}</b> <span class="muted">(${esc(username)})</span></p>
 <div class="score">${fmt(c.totalScore)} <span class="muted">/ ${fmt(c.maxScore)}</span></div>
 <div class="kpis"><div class="kpi"><b>${c.correct}</b>correct</div><div class="kpi"><b>${c.wrong}</b>wrong</div><div class="kpi"><b>${c.blank}</b>blank</div>
-<div class="kpi"><b>${c.rank ? `${c.rank.rank} / ${c.rank.participants}` : '–'}</b>rank</div><div class="kpi"><b>${fmt(c.average)}</b>average score</div></div>
+<div class="kpi"><b>${c.rank ? `${c.rank.rank} / ${c.rank.participants}` : '–'}</b>rank</div><div class="kpi"><b>${fmt(c.average)}</b>average score</div><div class="kpi"><b>${fmt(c.imatScore)}</b>IMAT score</div><div class="kpi"><b>${fmt(c.extremes.highestScore)} / ${fmt(c.extremes.lowestScore)}</b>highest / lowest</div></div>
 <table><thead><tr><th>Section</th><th class="n">Correct</th><th class="n">Wrong</th><th class="n">Blank</th><th class="n">Score</th><th class="n">%</th><th>Performance</th><th class="n">Avg %</th></tr></thead><tbody>${secRows}</tbody></table>
 <p class="muted">Scoring: +${c.scoring.correct} correct, ${c.scoring.wrong} wrong, ${c.scoring.blank} blank.</p></section>`;
   }

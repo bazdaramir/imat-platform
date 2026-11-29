@@ -1,4 +1,4 @@
-/* Island depth layers built from the client stills (2103×748) + the client cloud sprites. */
+/* Island depth layers built from the client stills v2 (2103×748, Nov 27) + the client cloud sprites. */
 import type { IslandLayers, IslandSprite } from '../../../components/ui/hero-island';
 import darkSky from './dark-sky.webp';
 import darkIsland from './dark-island.webp';
@@ -47,20 +47,20 @@ export const LIGHT_ISLAND: IslandLayers = {
     { src: dayLowSoft, aspect: 3.862 },
     { src: lightS4Soft, aspect: 3.836 },
   ] as IslandSprite[],
-  sun: { x: 92.63, y: 30.21 },
-  laptop: { x: 51.45, y: 52.01 },
-  mug: { x: 55.92, y: 49.87 },
+  sun: { x: 94.63, y: 30.75 },
+  laptop: { x: 51.45, y: 54.55 },
+  mug: { x: 56.59, y: 52.14 },
   clouds: {
     hi: '#FFF7EA',
     mid: '#F1CDBE',
     lo: '#A79DC2',
     haze: '#FBE3C4',
-    light: [0.926, 0.698],
-    horizon: 0.67,
+    light: [0.946, 0.692],
+    horizon: 0.65,
   },
   windows: [
-    { x: 28.86, y: 40.78 },
-    { x: 24.73, y: 42.51 },
+    { x: 28.44, y: 42.11 },
+    { x: 24.01, y: 43.05 },
   ],
 };
 
@@ -88,18 +88,18 @@ export const DARK_ISLAND: IslandLayers = {
     { src: darkS4Soft, aspect: 3.852 },
     { src: nightLargeSoft, aspect: 2.476 },
   ] as IslandSprite[],
-  laptop: { x: 52.92, y: 54.01 },
-  mug: { x: 57.44, y: 50.8 },
+  laptop: { x: 52.69, y: 54.81 },
+  mug: { x: 57.3, y: 52.54 },
   clouds: {
     hi: '#A9BBFF',
     mid: '#4A60B4',
     lo: '#121C52',
     haze: '#2B438F',
     light: [0.18, 1.15],
-    horizon: 0.645,
+    horizon: 0.635,
   },
   windows: [
-    { x: 24.35, y: 41.84 },
-    { x: 29.2, y: 41.18 },
+    { x: 24.01, y: 44.12 },
+    { x: 28.91, y: 42.78 },
   ],
 };

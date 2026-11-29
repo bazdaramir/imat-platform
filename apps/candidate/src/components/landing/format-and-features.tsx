@@ -1,6 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
-import { Smartphone, ShieldCheck, Globe2, Clock, ListChecks, Sigma } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Smartphone, ShieldCheck, Globe2, Clock, ListChecks } from 'lucide-react';
 import { CountUp, Eyebrow, Reveal, SplitHeading, SpotlightCard } from './motion-kit';
 
 /* ---------------- The IMAT format, in numbers ---------------- */
@@ -67,48 +66,6 @@ export function FormatStats() {
 }
 
 /* ---------------- Feature bento with tiny live illustrations ---------------- */
-function FormulaCycler() {
-  const F = [
-    <span key="a">
-      <i>f</i>(<i>x</i>) = <i>x</i>
-      <sup>2</sup> + 5<i>x</i>
-    </span>,
-    <span key="b">
-      2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O
-    </span>,
-    <span key="c">
-      Δ<i>G</i> = Δ<i>H</i> − <i>T</i>Δ<i>S</i>
-    </span>,
-    <span key="d">
-      <i>v</i> = <i>λ</i>
-      <i>f</i>
-    </span>,
-  ];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % F.length), 2200);
-    return () => clearInterval(t);
-  }, [F.length]);
-  return (
-    <div
-      className="flex h-24 items-center justify-center rounded-2xl bg-fg/5 font-serif text-2xl text-fg"
-      dir="ltr"
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={i}
-          initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
-          transition={{ duration: 0.5 }}
-        >
-          {F[i]}
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  );
-}
-
 function SyncDots() {
   return (
     <div className="relative flex h-24 items-center justify-between rounded-2xl bg-fg/5 px-6">
@@ -252,18 +209,11 @@ function PhoneBob() {
 
 const FEATURES = [
   {
-    icon: Sigma,
-    title: 'Formulas that look right',
-    text: 'Math, physics and chemistry render crisp and left-to-right — no broken punctuation, no Persian digits.',
-    art: FormulaCycler,
-    span: 'md:col-span-2',
-  },
-  {
     icon: ShieldCheck,
     title: 'Never lose an answer',
     text: 'Instant server saves with an offline queue. Close the tab, come back, continue.',
     art: SyncDots,
-    span: '',
+    span: 'md:col-span-2',
   },
   {
     icon: Globe2,
@@ -284,7 +234,7 @@ const FEATURES = [
     title: 'Review every question',
     text: 'Your answer, the correct one and the explanation — once results are out.',
     art: ReviewList,
-    span: '',
+    span: 'md:col-span-2',
   },
   {
     icon: Smartphone,

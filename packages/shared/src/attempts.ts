@@ -36,6 +36,8 @@ export interface AttemptStateDto {
   graceSeconds: number;
   submittedAt: string | null;
   submitReason: 'MANUAL' | 'TIMEOUT' | 'WINDOW_CLOSED' | 'ADMIN' | null;
+  /** Changes when a question of this exam was corrected: the room then reloads the exam content. */
+  contentRev: number;
   answers: AttemptAnswerDto[];
 }
 

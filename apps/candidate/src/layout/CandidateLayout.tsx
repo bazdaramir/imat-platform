@@ -19,6 +19,7 @@ import {
   type MessageKey,
   ExamAbadLogo,
   ThemeToggle,
+  LangSwitch,
 } from '@imat/ui';
 
 const NAV: { to: string; label: MessageKey; icon: LucideIcon }[] = [
@@ -77,6 +78,7 @@ export function CandidateLayout() {
                 className="hidden text-sm font-medium text-ink lg:inline"
               />
             ) : null}
+            <LangSwitch />
             <ThemeToggle />
             <Button
               variant="ghost"

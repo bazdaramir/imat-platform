@@ -46,6 +46,7 @@ import {
   usePublicConfig,
   useToast,
   type MessageKey,
+  Checkbox,
 } from '@imat/ui';
 import { RichEditor } from './RichEditor';
 import { mediaUrl, sourceLabel, useSources } from './hooks';
@@ -386,6 +387,9 @@ export function QuestionEditorPage() {
   const up = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setDraft((d) => (d ? { ...d, [k]: v } : d));
 
+  /** Saving a change also corrects the exams that use the question (client request: live correction). */
+  const [applyToExams, setApplyToExams] = useState(true);
+
   const save = useMutation<QuestionDetailDto, ApiError, QuestionStatus | undefined>({
     mutationFn: (statusOverride) => {
       const d = draft!;
@@ -399,7 +403,7 @@ export function QuestionEditorPage() {
         options: d.options.map((o) => ({ id: o.id, body: o.body })),
         correctOptionId: d.correctOptionId,
         explanation: d.explanation,
-        ...(isNew ? {} : { baseVersion: detail.data?.version }),
+        ...(isNew ? {} : { baseVersion: detail.data?.version, applyToExams }),
       };
       return isNew
         ? api<QuestionDetailDto>('/admin/questions', { method: 'POST', body })
@@ -889,6 +893,17 @@ export function QuestionEditorPage() {
               testId="explanation-editor"
             />
           </Card>
+
+          {!isNew ? (
+            <Card className="p-4" data-testid="apply-to-exams">
+              <Checkbox
+                label={t('editor.applyToExams')}
+                checked={applyToExams}
+                onChange={(e) => setApplyToExams(e.target.checked)}
+              />
+              <p className="mt-1 text-xs text-ink-muted">{t('editor.applyToExamsHint')}</p>
+            </Card>
+          ) : null}
 
           {save.error && save.error.issues.length === 0 ? (
             <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger-ink">
