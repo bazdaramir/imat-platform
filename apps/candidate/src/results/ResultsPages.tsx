@@ -174,7 +174,7 @@ export function ResultsPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-ink">{r.title}</p>
                       <p className="tabular text-xs text-ink-muted">
-                        {formatDateTime(r.submittedAt, TZ)}
+                        <bdi>{formatDateTime(r.submittedAt, TZ)}</bdi>
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="tabular text-sm font-semibold text-ink">
@@ -328,7 +328,7 @@ export function ReportCardPage() {
                 <h1 className="text-2xl font-bold tracking-tight">{c.title}</h1>
                 <p className="mt-1 text-sm text-white/75">
                   <bdi>{c.candidateName}</bdi> · {t('report.taken.start')}:{' '}
-                  {formatDateTime(c.startedAt, TZ)} ·{' '}
+                  <bdi>{formatDateTime(c.startedAt, TZ)}</bdi> ·{' '}
                   {t('results.submitted', { time: formatDateTime(c.submittedAt, TZ) })}
                 </p>
                 <p className="tabular mt-4 text-4xl font-bold">
@@ -487,11 +487,11 @@ export function ReportCardPage() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-line text-left text-ink-muted">
+                  <tr className="border-b border-line text-start text-ink-muted">
                     <th className="py-2 font-medium">{t('results.subject')}</th>
-                    <th className="py-2 text-right font-medium">{t('results.you')}</th>
-                    <th className="py-2 text-right font-medium">{t('results.list.average')}</th>
-                    <th className="py-2 text-right font-medium">{t('results.best')}</th>
+                    <th className="py-2 text-end font-medium">{t('results.you')}</th>
+                    <th className="py-2 text-end font-medium">{t('results.list.average')}</th>
+                    <th className="py-2 text-end font-medium">{t('results.best')}</th>
                   </tr>
                 </thead>
                 <tbody className="tabular">
@@ -500,13 +500,11 @@ export function ReportCardPage() {
                       <td className="py-2" dir="ltr">
                         {s.title}
                       </td>
-                      <td className="py-2 text-right font-semibold">
-                        {formatNumber(s.percent, 1)}%
-                      </td>
-                      <td className="py-2 text-right">
+                      <td className="py-2 text-end font-semibold">{formatNumber(s.percent, 1)}%</td>
+                      <td className="py-2 text-end">
                         {s.averagePercent === null ? '–' : `${formatNumber(s.averagePercent, 1)}%`}
                       </td>
-                      <td className="py-2 text-right">
+                      <td className="py-2 text-end">
                         {s.highestPercent === null ? '–' : `${formatNumber(s.highestPercent, 1)}%`}
                       </td>
                     </tr>
@@ -565,26 +563,26 @@ export function ReportCardPage() {
             <div className="-mx-5 mt-5 overflow-x-auto border-t border-line">
               <table className="w-full text-sm" data-testid="section-table">
                 <thead>
-                  <tr className="border-b border-line text-left text-ink-muted">
+                  <tr className="border-b border-line text-start text-ink-muted">
                     <th className="px-5 py-2 font-medium">
                       {byTopic ? t('results.topic') : t('results.subject')}
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">{t('results.correct')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('results.wrong')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('results.blank')}</th>
-                    <th className="px-3 py-2 text-right font-medium">{t('results.score')}</th>
-                    <th className="px-5 py-2 text-right font-medium">%</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('results.correct')}</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('results.wrong')}</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('results.blank')}</th>
+                    <th className="px-3 py-2 text-end font-medium">{t('results.score')}</th>
+                    <th className="px-5 py-2 text-end font-medium">%</th>
                   </tr>
                 </thead>
                 <tbody className="tabular">
                   {table.map((s) => (
                     <tr key={s.key} className="border-b border-line last:border-0">
                       <td className="px-5 py-2 font-medium text-ink">{s.label}</td>
-                      <td className="px-3 py-2 text-right text-success-ink">{s.correct}</td>
-                      <td className="px-3 py-2 text-right text-danger-ink">{s.wrong}</td>
-                      <td className="px-3 py-2 text-right text-ink-muted">{s.blank}</td>
-                      <td className="px-3 py-2 text-right">{formatScore(s.score)}</td>
-                      <td className="px-5 py-2 text-right font-semibold">
+                      <td className="px-3 py-2 text-end text-success-ink">{s.correct}</td>
+                      <td className="px-3 py-2 text-end text-danger-ink">{s.wrong}</td>
+                      <td className="px-3 py-2 text-end text-ink-muted">{s.blank}</td>
+                      <td className="px-3 py-2 text-end">{formatScore(s.score)}</td>
+                      <td className="px-5 py-2 text-end font-semibold">
                         {formatNumber(s.percent, 1)}%
                       </td>
                     </tr>
@@ -630,7 +628,7 @@ export function ArchivePage() {
           />
         </Card>
       ) : (
-        <ol className="relative space-y-3 border-l-2 border-line pl-6">
+        <ol className="relative space-y-3 border-s-2 border-line ps-6">
           {items.map((a, i) => {
             const state = a.released ? 'released' : a.submittedAt ? 'pending' : 'progress';
             return (
@@ -638,7 +636,7 @@ export function ArchivePage() {
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute -left-[33px] top-5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface',
+                    'absolute -start-[33px] top-5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface',
                     state === 'released'
                       ? 'bg-success'
                       : state === 'pending'
@@ -777,8 +775,10 @@ export function ReviewPage() {
                   {t(`results.status.${qq.status}` as 'results.status.correct')}
                 </Badge>
               </div>
-              <RichContent doc={qq.stem} mediaUrl={mediaUrl} />
-              <ul className="mt-3 space-y-2">
+              <div dir="ltr">
+                <RichContent doc={qq.stem} mediaUrl={mediaUrl} />
+              </div>
+              <ul className="mt-3 space-y-2" dir="ltr">
                 {qq.options.map((o, i) => {
                   const correct = o.id === qq.correctOptionId;
                   const chosen = o.id === qq.chosenOptionId;
@@ -808,10 +808,12 @@ export function ReviewPage() {
                       </span>
                       <RichContent doc={o.body} mediaUrl={mediaUrl} inline className="flex-1" />
                       {chosen ? (
-                        <span className="text-xs text-ink-muted">{t('results.yourAnswer')}</span>
+                        <span className="text-xs text-ink-muted" dir="auto">
+                          {t('results.yourAnswer')}
+                        </span>
                       ) : null}
                       {correct ? (
-                        <span className="text-xs font-medium text-success-ink">
+                        <span className="text-xs font-medium text-success-ink" dir="auto">
                           {t('results.correctAnswer')}
                         </span>
                       ) : null}

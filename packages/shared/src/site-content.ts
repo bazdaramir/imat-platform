@@ -99,7 +99,7 @@ export const DEFAULT_CONTACT: SiteContact = {
   instagramUrl: '',
   telegramChannelUrl: '',
 };
-export const DEFAULT_FLAGS: SiteFlags = { persianUi: false, showPrices: false };
+export const DEFAULT_FLAGS: SiteFlags = { persianUi: true, showPrices: false };
 
 export interface PublicSiteDto {
   lang: SiteLang;

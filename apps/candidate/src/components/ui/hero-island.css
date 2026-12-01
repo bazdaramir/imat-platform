@@ -80,7 +80,59 @@
     transform: translateY(-1.4%) rotate(-0.35deg);
   }
 }
+.ea-hi .ea-glow {
+  animation: eai-glow 4s ease-in-out infinite;
+}
+@keyframes eai-glow {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.7;
+  }
+  50% {
+    scale: 1.2;
+    opacity: 1;
+  }
+}
+/* slow camera push-in */
+.ea-hi .ea-push {
+  animation: eai-push 44s ease-in-out infinite;
+}
+@keyframes eai-push {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+.ea-hi.ea-paused * {
+  animation-play-state: paused !important;
+}
+/* a device that cannot keep up gets the same picture, standing still */
+.ea-hi.ea-still * {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+}
+.ea-hi.ea-still canvas,
+.ea-hi.ea-still .ea-star,
+.ea-hi.ea-still .ea-shoot,
+.ea-hi.ea-still .ea-mote,
+.ea-hi.ea-still ~ .ea-noise {
+  display: none;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .ea-hi .ea-glow {
+    mix-blend-mode: normal !important;
+  }
+  .ea-hi .ea-push {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .ea-hi .ea-glow,
+  .ea-hi .ea-push,
   .ea-hi .ea-isail {
     animation: none;
     left: 30%;

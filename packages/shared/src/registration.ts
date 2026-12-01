@@ -59,13 +59,6 @@ export function quoteAmountIrr(
   return Math.ceil(exact / roundingIrr - 1e-9) * roundingIrr;
 }
 
-export const irrToToman = (irr: number): number => Math.round(irr / 10);
-
-/** "2,450,000 Toman" — Latin digits, thousands separators. */
-export function formatToman(irr: number): string {
-  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(irrToToman(irr))} Toman`;
-}
-
 export const formatEur = (eur: number): string =>
   `€${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(eur)}`;
 

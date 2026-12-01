@@ -24,7 +24,7 @@ const putContent = (content: object, cookie = admin) =>
 const putSettings = (contact: object, flags: object) =>
   call(ctx, 'PUT', '/api/v1/admin/site/settings', { cookie: admin, body: { contact, flags } });
 const noContact = { telegramUrl: '', email: '', instagramUrl: '', telegramChannelUrl: '' };
-const flags = { persianUi: false, showPrices: false };
+const flags = { persianUi: true, showPrices: false }; // what a fresh installation has: Persian offered
 
 describe('site content edited from the admin panel', () => {
   it('serves the defaults without a session: no fixed price, euro or Toman, abroad wording', async () => {
@@ -88,12 +88,13 @@ describe('site content edited from the admin panel', () => {
     expect((await site()).contact.telegramUrl).toBe('https://t.me/examabadsupport');
   });
 
-  it('Persian is served only while the switch is on', async () => {
-    expect((await site('fa')).lang).toBe('en');
-    await putSettings(noContact, { persianUi: true, showPrices: false });
+  it('Persian is on in a fresh installation and is served only while the switch is on', async () => {
     const fa = await site('fa');
     expect(fa.lang).toBe('fa');
     expect(fa.content.hero.ctaLabel).toBe('دریافت حساب');
+    await putSettings(noContact, { persianUi: false, showPrices: false });
+    expect((await site('fa')).lang).toBe('en');
+    await putSettings(noContact, flags);
   });
 
   it('public sign-up is closed by default', async () => {

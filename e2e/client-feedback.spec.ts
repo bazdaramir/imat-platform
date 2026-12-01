@@ -21,7 +21,7 @@ async function setSettings(contact: object, flags: object) {
 }
 
 test.afterAll(async () => {
-  await setSettings(empty, { persianUi: false, showPrices: false });
+  await setSettings(empty, { persianUi: true, showPrices: false });
 });
 
 test('the admin edits a text and the Telegram link; visitors see both', async ({
@@ -60,27 +60,32 @@ test('the admin edits a text and the Telegram link; visitors see both', async ({
   await expect(page.getByText(/Saved\./).first()).toBeVisible();
 });
 
-test('the Persian switch appears only when enabled; the page turns right-to-left', async ({
+test('EN | فا switches the page both ways; the team can switch Persian off', async ({
   browser,
 }) => {
   const visitor = await browser.newContext({ storageState: undefined });
   const p = await visitor.newPage();
-  await p.goto(`${CANDIDATE_URL}/login`);
-  await expect(p.getByTestId('sign-in-form')).toBeVisible();
-  await expect(p.getByTestId('lang-switch')).toHaveCount(0);
+  await setSettings(empty, { persianUi: false, showPrices: false });
+  await expect(async () => {
+    await p.goto(`${CANDIDATE_URL}/login`);
+    await expect(p.getByTestId('sign-in-form')).toBeVisible({ timeout: 2000 });
+    await expect(p.getByTestId('lang-switch')).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 40_000 });
 
   await setSettings(empty, { persianUi: true, showPrices: false });
   await expect(async () => {
     await p.reload();
     await expect(p.getByTestId('lang-switch')).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 40_000 });
-  await p.getByTestId('lang-switch').click();
+  await p.getByTestId('lang-fa').click();
   await expect(p.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(p.locator('body')).toHaveCSS('direction', 'rtl');
   await expect(p.getByRole('button', { name: 'ورود' })).toBeVisible();
   await p.goto(`${CANDIDATE_URL}/`);
   await expect(p.getByTestId('pricing-contact')).toHaveText('پیام در تلگرام');
   await expect(p.getByTestId('hero-cta')).toHaveText('دریافت حساب');
-  await p.getByTestId('lang-switch').first().click();
+  await expect(p.getByRole('link', { name: 'روند کار' }).first()).toBeAttached();
+  await p.getByTestId('lang-en').first().click();
   await expect(p.locator('html')).toHaveAttribute('dir', 'ltr');
   await visitor.close();
 });

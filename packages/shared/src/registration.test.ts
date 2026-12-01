@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   chooseRate,
-  formatToman,
   isValidIranianNationalId,
   isValidNationalId,
   maskNationalId,
@@ -9,6 +8,7 @@ import {
   registerSchema,
   type RateSnapshot,
 } from './registration';
+import { formatToman } from './format';
 
 describe('national ID', () => {
   it('accepts real check digits and rejects wrong ones, repeats and bad lengths', () => {

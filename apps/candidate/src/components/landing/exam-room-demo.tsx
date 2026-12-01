@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Flag, Wifi } from 'lucide-react';
 import { Eyebrow, Reveal, SplitHeading } from './motion-kit';
 import type { SiteContent } from '@imat/shared';
+import { t } from '@imat/ui';
 
 const QUESTIONS = [
   {
@@ -54,8 +55,8 @@ export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) 
   // timer ticks only while visible
   useEffect(() => {
     if (!inView) return;
-    const t = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 100 * 60)), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 100 * 60)), 1000);
+    return () => clearInterval(timer);
   }, [inView]);
 
   // scripted loop
@@ -106,17 +107,19 @@ export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) 
           />
           <Reveal delay={0.15}>
             <ul className="mb-0 mt-8 flex list-none flex-col gap-4 p-0 text-fg/70">
-              {[
-                'Every answer is saved on the server the moment you click.',
-                "Lost connection? Keep going — answers sync when you're back.",
-                'Server-synced timer: everyone gets exactly the same time.',
-                'Formulas, chemistry and images render cleanly, left to right.',
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
+              {(
+                [
+                  'landing.room.point1',
+                  'landing.room.point2',
+                  'landing.room.point3',
+                  'landing.room.point4',
+                ] as const
+              ).map((point) => (
+                <li key={point} className="flex gap-3">
                   <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ok/15">
                     <Check className="h-3 w-3 text-ok" />
                   </span>
-                  {t}
+                  {t(point)}
                 </li>
               ))}
             </ul>
@@ -131,12 +134,14 @@ export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) 
           transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
           style={{ transformPerspective: 1200 }}
           className="relative"
-          aria-label="Animated preview of the exam room"
+          aria-label={t('landing.room.preview')}
           role="img"
         >
           <div aria-hidden className="absolute -inset-8 rounded-[3rem] bg-accent/10 blur-3xl" />
           <div
             aria-hidden
+            dir="ltr"
+            lang="en"
             className="relative overflow-hidden rounded-3xl border border-fg/10 bg-[#F7F3EA] text-[#14201B] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.8)]"
           >
             {/* top bar */}
@@ -270,7 +275,6 @@ export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) 
                     return (
                       <motion.div
                         key={i}
-                        layout
                         animate={answered && current ? { scale: [1, 1.25, 1] } : {}}
                         className={`flex aspect-square items-center justify-center rounded-md text-[9px] font-semibold ${current ? 'ring-2 ring-[#0E7C5A]' : ''} ${answered ? 'bg-[#14201B] text-white' : flagged ? 'bg-accent text-black' : 'bg-black/5 text-black/40'}`}
                       >

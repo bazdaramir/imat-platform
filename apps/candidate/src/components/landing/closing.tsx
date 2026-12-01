@@ -4,8 +4,7 @@ import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Eyebrow, Magnetic, Reveal, SplitHeading } from './motion-kit';
 import { externalLink } from './links';
 import { formatToman, type SiteContact, type SiteContent } from '@imat/shared';
-import { PotatoMascot } from '@imat/ui';
-import { ExamAbadLogo } from '@imat/ui';
+import { ExamAbadLogo, PotatoMascot, t } from '@imat/ui';
 
 /* ---------------- Pricing ---------------- */
 export interface PricingPlan {
@@ -62,11 +61,13 @@ export function Pricing({
             }}
           >
             <div className="relative overflow-hidden rounded-[calc(2rem-1px)] bg-surface p-8 md:p-10">
-              <motion.div
+              <div
                 aria-hidden
-                className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-accent/25 blur-3xl"
-                animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
-                transition={{ duration: 6, repeat: Infinity }}
+                className="absolute -right-24 -top-24 h-64 w-64 rounded-full"
+                style={{
+                  background:
+                    'radial-gradient(circle, color-mix(in srgb, var(--ea-accent) 28%, transparent), transparent 68%)',
+                }}
               />
               <div className="relative">
                 <div className="text-sm font-semibold text-accent-strong">{content.planName}</div>
@@ -81,7 +82,7 @@ export function Pricing({
                         className="flex items-end justify-between gap-4 border-b border-fg/10 pb-3 last:border-0"
                       >
                         <span className="text-lg font-medium text-fg">{p.title}</span>
-                        <span className="text-right">
+                        <span className="text-end" dir="ltr">
                           <span className="block tabular-nums text-3xl font-medium tracking-[-0.04em] text-fg">
                             € {p.priceEur}
                           </span>
@@ -128,12 +129,12 @@ export function Pricing({
                       target="_blank"
                       rel="noopener noreferrer"
                       data-testid="pricing-contact"
-                      className="group inline-flex items-center gap-2 rounded-full py-1.5 pl-6 pr-1.5 font-semibold text-accent-fg no-underline"
+                      className="group inline-flex items-center gap-2 rounded-full py-1.5 pe-1.5 ps-6 font-semibold text-accent-fg no-underline"
                       style={{ background: 'var(--ea-gold-grad)' }}
                     >
                       {content.contactCta}
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#241C0B] transition-transform group-hover:rotate-[-45deg]">
-                        <ArrowRight className="h-4 w-4 text-[#FFE066]" />
+                        <ArrowRight className="h-4 w-4 text-[#FFE066] rtl:rotate-180" />
                       </span>
                     </a>
                   </Magnetic>
@@ -171,7 +172,7 @@ export function Faq({ content }: { content: SiteContent['faq'] }) {
                   aria-expanded={isOpen}
                   aria-controls={`faq-${i}`}
                   onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-6 border-0 bg-transparent py-6 text-left text-lg font-medium text-fg md:text-xl"
+                  className="flex w-full cursor-pointer items-center justify-between gap-6 border-0 bg-transparent py-6 text-start text-lg font-medium text-fg md:text-xl"
                 >
                   {q}
                   <motion.span
@@ -221,6 +222,7 @@ export function FinalCta({
     <section ref={ref} className="relative overflow-hidden px-5 pb-0 pt-28 md:px-10 md:pt-36">
       <motion.div
         aria-hidden
+        dir="ltr"
         className="pointer-events-none whitespace-nowrap text-[18vw] font-medium leading-none tracking-[-0.07em] text-fg/[0.05]"
         style={{ x: bigX }}
       >
@@ -241,12 +243,12 @@ export function FinalCta({
               href={ctaHref}
               {...externalLink(ctaHref)}
               data-testid="final-cta"
-              className="group inline-flex items-center gap-2 rounded-full py-2 pl-7 pr-2 text-lg font-medium text-accent-fg no-underline shadow-[0_20px_60px_-20px_rgba(217,146,26,0.7)]"
+              className="group inline-flex items-center gap-2 rounded-full py-2 pe-2 ps-7 text-lg font-medium text-accent-fg no-underline shadow-[0_20px_60px_-20px_rgba(217,146,26,0.7)]"
               style={{ background: 'var(--ea-gold-grad)' }}
             >
               {content.button}
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#241C0B] transition-transform group-hover:rotate-[-45deg]">
-                <ArrowRight className="h-5 w-5 text-[#FFE066]" />
+                <ArrowRight className="h-5 w-5 text-[#FFE066] rtl:rotate-180" />
               </span>
             </a>
           </Magnetic>
@@ -272,10 +274,10 @@ export function Footer({
   contact: SiteContact;
 }) {
   const social = [
-    { label: 'Telegram', href: contact.telegramUrl },
-    { label: 'Telegram channel', href: contact.telegramChannelUrl },
-    { label: 'Instagram', href: contact.instagramUrl },
-    { label: 'E-mail', href: contact.email ? `mailto:${contact.email}` : '' },
+    { label: t('landing.footer.telegram'), href: contact.telegramUrl },
+    { label: t('landing.footer.channel'), href: contact.telegramChannelUrl },
+    { label: t('landing.footer.instagram'), href: contact.instagramUrl },
+    { label: t('landing.footer.email'), href: contact.email ? `mailto:${contact.email}` : '' },
   ].filter((x) => x.href);
   return (
     <footer className="border-t border-fg/10 px-5 py-10 md:px-10">
@@ -303,7 +305,7 @@ export function Footer({
             </ul>
           ) : null}
         </div>
-        <nav aria-label="Footer">
+        <nav aria-label={t('landing.footer.label')}>
           <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
             {links.map((l) => (
               <li key={l.href}>
@@ -314,17 +316,19 @@ export function Footer({
             ))}
             <li>
               <a href="/terms" className="text-sm text-fg/70 no-underline hover:text-fg">
-                Terms
+                {t('landing.footer.terms')}
               </a>
             </li>
             <li>
               <a href="/privacy" className="text-sm text-fg/70 no-underline hover:text-fg">
-                Privacy
+                {t('landing.footer.privacy')}
               </a>
             </li>
           </ul>
         </nav>
-        <div className="text-sm text-fg/65">© {new Date().getFullYear()} Exam Abad</div>
+        <div className="text-sm text-fg/65" dir="ltr">
+          © {new Date().getFullYear()} Exam Abad
+        </div>
       </div>
     </footer>
   );

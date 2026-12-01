@@ -95,7 +95,7 @@ function ExamCard({ e, now }: { e: CandidateExamDto; now: number }) {
       <div className="space-y-1.5 text-sm text-ink-muted">
         <p className="tabular flex items-center gap-2">
           <CalendarClock className="h-4 w-4 shrink-0" />{' '}
-          {formatWindow(e.windowStart, e.windowEnd, e.displayTz)}
+          <bdi>{formatWindow(e.windowStart, e.windowEnd, e.displayTz)}</bdi>
         </p>
         <p className="tabular flex items-center gap-2">
           <Clock className="h-4 w-4 shrink-0" /> {t('exams.minutes', { n: e.durationMinutes })} ·{' '}
@@ -200,7 +200,7 @@ export function MyExamsPage() {
                 </p>
                 <h2 className="mt-1 text-2xl font-bold">{next.title}</h2>
                 <p className="tabular mt-2 text-sm text-white/80">
-                  {formatWindow(next.windowStart, next.windowEnd, next.displayTz)} ·{' '}
+                  <bdi>{formatWindow(next.windowStart, next.windowEnd, next.displayTz)}</bdi> ·{' '}
                   {t('exams.minutes', { n: next.durationMinutes })} ·{' '}
                   {t('exams.questionsCount', { n: next.questionCount })}
                 </p>
@@ -222,11 +222,11 @@ export function MyExamsPage() {
           {items.length > 6 ? (
             <div className="relative mb-6 max-w-md">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint"
+                className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint"
                 aria-hidden
               />
               <Input
-                className="pl-9"
+                className="ps-9"
                 placeholder={t('candidate.exams.search')}
                 aria-label={t('candidate.exams.search')}
                 value={filter}
@@ -318,7 +318,7 @@ export function ExamInfoPage() {
           <div>
             <dt className="text-ink-muted">{t('exams.window')}</dt>
             <dd className="font-medium text-ink">
-              {formatWindow(e.windowStart, e.windowEnd, e.displayTz)}
+              <bdi>{formatWindow(e.windowStart, e.windowEnd, e.displayTz)}</bdi>
             </dd>
           </div>
           <div>
@@ -332,7 +332,7 @@ export function ExamInfoPage() {
             <div>
               <dt className="text-ink-muted">{t('exams.settings.release')}</dt>
               <dd className="font-medium text-ink">
-                {formatDateTime(e.resultsReleaseAt, e.displayTz)}
+                <bdi>{formatDateTime(e.resultsReleaseAt, e.displayTz)}</bdi>
               </dd>
             </div>
           ) : null}

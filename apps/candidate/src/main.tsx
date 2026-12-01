@@ -13,7 +13,6 @@ import {
   ToastProvider,
   MascotImageProvider,
   initLocale,
-  isPersian,
 } from '@imat/ui';
 import { App } from './App';
 
@@ -40,9 +39,8 @@ const queryClient: QueryClient = new QueryClient({
 });
 
 // The visitor's language (Persian is offered only while the team keeps that option on).
-// The Persian font is served by the site itself and downloaded only by Persian visitors.
+// The Persian font (styles.css) is served by the site itself and downloaded only when Persian text is shown.
 initLocale();
-if (isPersian()) void import('@fontsource-variable/vazirmatn');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

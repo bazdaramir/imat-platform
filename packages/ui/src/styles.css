@@ -7,9 +7,12 @@
 
 @layer base {
   html {
-    /* Strictly LTR everywhere (G1, §3.5). */
+    /* Left-to-right unless the visitor chose the Persian interface; exam content stays LTR (see .rich-content). */
     direction: ltr;
     -webkit-text-size-adjust: 100%;
+  }
+  html[dir='rtl'] {
+    direction: rtl;
   }
   body {
     @apply bg-surface-muted font-sans text-ink antialiased;
@@ -143,10 +146,29 @@ img.ProseMirror-separator {
   display: block;
 }
 
-/* Persian interface: Vazirmatn for the site's own words; English content (exam questions) keeps Inter. */
+/*
+ * Persian interface: Estedad (self-hosted, SIL OFL, see fonts/Estedad-OFL.txt) for the site's own words. The
+ * unicode-range keeps Latin text in Inter, and the file is downloaded only when Persian letters are on screen.
+ * English content (exam questions) keeps Inter throughout.
+ */
+@font-face {
+  font-family: 'Estedad Variable';
+  src: url('./fonts/Estedad-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
 html:lang(fa) body {
-  font-family: 'Vazirmatn Variable', 'Inter Variable', system-ui, sans-serif;
+  font-family: 'Estedad Variable', 'Inter Variable', system-ui, sans-serif;
 }
 html:lang(fa) [lang='en'] {
   font-family: 'Inter Variable', system-ui, sans-serif;
+}
+/* Persian letters join: any letter-spacing tears the words apart, and tight Latin line heights cut the dots. */
+html:lang(fa) [class*='tracking-'] {
+  letter-spacing: normal;
+}
+html:lang(fa) h2[class*='leading-'] {
+  line-height: 1.3;
 }

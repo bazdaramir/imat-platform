@@ -10,7 +10,7 @@ All notable changes. Versions are git tags.
 - **Ranking:** filter by several university tags, rank inside the filter, sorting; Excel and PDF follow it.
 - **Candidates:** list of finished exams, problem reports with replies (new admin page), Telegram username, support line.
 - **Live correction** within 15 s, naming the questions; a removed option clears that answer. **Recalculate** runs in the background with progress.
-- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface.
+- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface (since replaced by Estedad).
 - "Forgot your password?" only tells the visitor whom to message on Telegram; online sign-up stays an admin switch, off by default, and while it is off the public API returns no plan prices.
 - Database migration `20261130090000_cr03`.
 

@@ -43,5 +43,9 @@ export function switchLocale(next: SiteLang): void {
 export function t(key: MessageKey, vars?: Vars): string {
   const raw = dictionaries[locale][key] ?? en[key] ?? key;
   if (!vars) return raw;
-  return raw.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`));
+  // A value dropped into a Persian sentence ("3 h 51 min", a date) keeps its own left-to-right order.
+  const isolate = (v: string) => (locale === 'fa' && /[A-Za-z0-9]/.test(v) ? `⁦${v}⁩` : v);
+  return raw.replace(/\{(\w+)\}/g, (_, k: string) =>
+    k in vars ? isolate(String(vars[k])) : `{${k}}`,
+  );
 }

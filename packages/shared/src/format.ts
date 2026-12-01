@@ -102,3 +102,11 @@ export function formatDurationHuman(ms: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+// Kept apart from the registration schemas: the public page needs only this, not the phone-number library.
+export const irrToToman = (irr: number): number => Math.round(irr / 10);
+
+/** "2,450,000 Toman" — Latin digits, thousands separators. */
+export function formatToman(irr: number): string {
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(irrToToman(irr))} Toman`;
+}

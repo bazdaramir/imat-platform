@@ -1,13 +1,14 @@
 import {
   AnimatePresence,
   motion,
+  useInView,
   useMotionValue,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import './hero-island.css';
 import { CloudStack, lightningAt, type CloudLook } from './cloud-shader';
 import { useRef } from 'react';
@@ -54,6 +55,7 @@ function useDepth() {
   const sx = useSpring(px, { stiffness: 40, damping: 16 }),
     sy = useSpring(py, { stiffness: 40, damping: 16 });
   useEffect(() => {
+    if (LITE) return;
     const on = (e: PointerEvent) => {
       px.set(e.clientX / window.innerWidth - 0.5);
       py.set(e.clientY / window.innerHeight - 0.5);
@@ -63,6 +65,43 @@ function useDepth() {
   }, [px, py]);
   const { scrollY } = useScroll();
   return { sx, sy, scrollY };
+}
+
+/**
+ * Whatever the device claims about itself, measure it: if the animated hero keeps the page below about 40 frames a
+ * second (no graphics acceleration, an old laptop, battery saver), the scene stands still and the page stays smooth.
+ */
+function useSlowDevice(active: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!active || slow) return;
+    let raf = 0;
+    let frames = 0;
+    let start = 0;
+    let poor = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (!start || document.hidden) {
+        start = now;
+        frames = 0;
+        return;
+      }
+      frames += 1;
+      if (now - start < 1000) return;
+      // two bad seconds in a row, so one busy moment while loading does not count
+      poor = (frames * 1000) / (now - start) < 40 ? poor + 1 : 0;
+      if (poor >= 2) setSlow(true);
+      start = now;
+      frames = 0;
+    };
+    // let the page finish loading first
+    const timer = window.setTimeout(() => (raf = requestAnimationFrame(tick)), 1500);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [active, slow]);
+  return slow;
 }
 
 function Layer({
@@ -145,21 +184,20 @@ function Glow({
   delay?: number;
 }) {
   return (
-    <motion.div
+    <div
       aria-hidden
-      className="absolute rounded-full"
+      className="ea-glow absolute rounded-full"
       style={{
         left: pct(x),
         top: pct(y),
         width: pct(size),
         aspectRatio: '1',
-        translateX: '-50%',
-        translateY: '-50%',
+        translate: '-50% -50%',
         background: `radial-gradient(circle, ${color} 0%, transparent 65%)`,
         mixBlendMode: 'screen',
+        animationDuration: `${dur}s`,
+        animationDelay: `${delay}s`,
       }}
-      animate={{ scale: [1, 1.2, 1], opacity: [0.7, 1, 0.7] }}
-      transition={{ duration: dur, delay, repeat: Infinity, ease: 'easeInOut' }}
     />
   );
 }
@@ -245,9 +283,10 @@ function Stars() {
   );
 }
 
-function SunRays({ x, y }: { x: number; y: number }) {
+function SunRays({ x, y, moving }: { x: number; y: number; moving: boolean }) {
   return (
     <motion.div
+      key={moving ? 'moving' : 'still'}
       aria-hidden
       className="absolute"
       style={{
@@ -263,7 +302,7 @@ function SunRays({ x, y }: { x: number; y: number }) {
         WebkitMaskImage: 'radial-gradient(circle, black 0%, transparent 62%)',
         mixBlendMode: 'screen',
       }}
-      animate={{ rotate: 360 }}
+      animate={moving ? { rotate: 360 } : undefined}
       transition={{ duration: 150, repeat: Infinity, ease: 'linear' }}
     />
   );
@@ -345,7 +384,15 @@ function Motes({ mood }: { mood: 'day' | 'dusk' }) {
 }
 
 /** Long soft beams of light falling from the sun (day) or the moon (night), slowly breathing. */
-function LightShafts({ from, mood }: { from: { x: number; y: number }; mood: 'day' | 'dusk' }) {
+function LightShafts({
+  from,
+  mood,
+  moving,
+}: {
+  from: { x: number; y: number };
+  mood: 'day' | 'dusk';
+  moving: boolean;
+}) {
   const beams =
     mood === 'day'
       ? [
@@ -366,7 +413,7 @@ function LightShafts({ from, mood }: { from: { x: number; y: number }; mood: 'da
     <div aria-hidden className="absolute inset-0" style={{ mixBlendMode: 'screen' }}>
       {beams.map((b, i) => (
         <motion.div
-          key={i}
+          key={`${i}-${moving}`}
           className="absolute origin-left"
           style={{
             left: pct(from.x),
@@ -380,7 +427,11 @@ function LightShafts({ from, mood }: { from: { x: number; y: number }; mood: 'da
             WebkitMaskImage:
               'linear-gradient(to bottom, transparent, black 40%, black 60%, transparent)',
           }}
-          animate={{ opacity: [0.5, 1, 0.6, 0.9, 0.5], rotate: [b.a - 1.2, b.a + 1.2, b.a - 1.2] }}
+          animate={
+            moving
+              ? { opacity: [0.5, 1, 0.6, 0.9, 0.5], rotate: [b.a - 1.2, b.a + 1.2, b.a - 1.2] }
+              : undefined
+          }
           transition={{ duration: 10 + i * 2.3, repeat: Infinity, ease: 'easeInOut' }}
         />
       ))}
@@ -425,6 +476,11 @@ export function HeroIsland({
   zoom?: number;
 }) {
   const d = useDepth();
+  // Nothing animates once the hero has scrolled away, and phones keep the lights still.
+  const root = useRef<HTMLDivElement>(null);
+  const visible = useInView(root);
+  const slow = useSlowDevice(visible);
+  const moving = visible && !LITE && !slow;
   const L = layers;
   const dusk = L.mood === 'dusk';
   // +112px overscan: the deepest layer moves ±40px with the pointer, so no plate or canvas edge is ever revealed
@@ -438,7 +494,8 @@ export function HeroIsland({
       : 'linear-gradient(to bottom, #76A3CB 0%, #A9B9CF 30%, #DABEB7 60%, #BAA5AB 100%)';
   return (
     <div
-      className="ea-hi absolute inset-0 overflow-hidden [container-type:size]"
+      ref={root}
+      className={`ea-hi absolute inset-0 overflow-hidden [container-type:size] ${visible ? '' : 'ea-paused'} ${slow ? 'ea-still' : ''}`}
       style={{ background: skyFill, ['--ea-box' as string]: box }}
       aria-hidden={!alt}
       role={alt ? 'img' : undefined}
@@ -454,11 +511,7 @@ export function HeroIsland({
           transition={{ duration: 0.9 }}
         >
           {/* slow camera push-in */}
-          <motion.div
-            className="absolute inset-0"
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 44, repeat: Infinity, ease: 'easeInOut' }}
-          >
+          <div className="ea-push absolute inset-0">
             <div
               className="absolute"
               style={{
@@ -482,12 +535,12 @@ export function HeroIsland({
                   draggable={false}
                 />
                 {L.mood === 'dusk' && <Stars />}
-                {L.sun && <SunRays x={L.sun.x} y={L.sun.y} />}
-                <LightShafts from={L.sun ?? { x: 8, y: -8 }} mood={L.mood} />
+                {L.sun && <SunRays x={L.sun.x} y={L.sun.y} moving={moving} />}
+                <LightShafts from={L.sun ?? { x: 8, y: -8 }} mood={L.mood} moving={moving} />
                 {L.sun && (
                   <Glow x={L.sun.x} y={L.sun.y} size={16} color="rgba(255,244,200,0.8)" dur={6} />
                 )}
-                <Birds mood={L.mood} />
+                {moving && <Birds mood={L.mood} />}
               </Layer>
               {/* 1b · procedural clouds BEHIND the island: cloud sea → horizon cumulus → high wisps (one WebGL pass) */}
               <Layer d={d} depth={14} scrollK={0.42}>
@@ -592,11 +645,11 @@ export function HeroIsland({
                     color={L.mood === 'dusk' ? 'rgba(255,200,120,0.85)' : 'rgba(200,225,255,0.7)'}
                     dur={3.2}
                   />
-                  <Steam x={L.mug.x} y={L.mug.y} />
+                  {moving && <Steam x={L.mug.x} y={L.mug.y} />}
                   <Motes mood={L.mood} />
                 </div>
               </Layer>
-              {dusk && <SkyFlash />}
+              {dusk && moving && <SkyFlash />}
               {/* 5 · near clouds — volumetric fog + blurred sprites rolling IN FRONT of the island */}
               <Layer d={d} depth={80} scrollK={-0.12}>
                 <CloudStack
@@ -645,7 +698,7 @@ export function HeroIsland({
                 ))}
               </Layer>
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       </AnimatePresence>
     </div>

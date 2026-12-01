@@ -206,6 +206,8 @@ export function CloudStack({
       alpha: true,
       antialias: false,
       powerPreference: 'high-performance',
+      // no usable graphics chip (software rendering): the light sprite clouds are used instead
+      failIfMajorPerformanceCaveat: true,
     }) as WebGLRenderingContext | null;
     if (!gl) {
       canvas.style.display = 'none';
@@ -261,7 +263,9 @@ export function CloudStack({
       visible = true,
       lastT = 0,
       slow = 0,
-      fast = 0;
+      fast = 0,
+      drawnAt = 0,
+      hopeless = 0;
     const t0 = -h1(Math.random()) * 60000;
     // A lost context (GPU reset, too heavy, software GL) leaves a white box: hide the canvas, the sprite clouds remain.
     const onLost = (e: Event) => {
@@ -327,6 +331,12 @@ export function CloudStack({
         // adaptive quality: keep the frame budget, trade resolution for smoothness
         if (dt > 24) {
           if (++slow > 8) {
+            // still slow at the lowest resolution, again and again: drop this effect altogether
+            if (scale <= 0.35 && ++hopeless >= 6) {
+              cancelAnimationFrame(raf);
+              canvas.style.display = 'none';
+              return;
+            }
             scale = Math.max(0.35, scale * 0.85);
             slow = 0;
             fast = 0;
@@ -344,6 +354,8 @@ export function CloudStack({
         }
       }
       lastT = now;
+      if (now - drawnAt < 30) return;
+      drawnAt = now;
       draw(now);
     };
     resize();

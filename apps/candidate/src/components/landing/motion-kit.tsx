@@ -59,7 +59,7 @@ export function SplitHeading({
           key={i}
           aria-hidden
           className="inline-block overflow-hidden pb-[0.08em] align-bottom"
-          style={{ marginRight: '0.25em' }}
+          style={{ marginInlineEnd: '0.25em' }}
         >
           <motion.span
             className="inline-block"
@@ -189,6 +189,23 @@ export function SpotlightCard({
       />
       <div className="relative">{children}</div>
     </motion.div>
+  );
+}
+
+/** Mounts looping drawings only while they are near the screen, so they cost nothing elsewhere. */
+export function WhenVisible({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useInView(ref, { margin: '80px 0px' });
+  return (
+    <div ref={ref} className={className}>
+      {near ? children : null}
+    </div>
   );
 }
 
