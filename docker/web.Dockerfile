@@ -17,7 +17,7 @@ COPY apps/admin apps/admin
 COPY apps/candidate apps/candidate
 RUN pnpm --filter @imat/admin build && pnpm --filter @imat/candidate build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 # Operating-system packages: pick up every security fix published since the base image was built.
 RUN apk upgrade --no-cache
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
