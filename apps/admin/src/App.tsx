@@ -5,7 +5,6 @@ import {
   ExternalRedirect,
   ForbiddenPage,
   ForcedPasswordChangePage,
-  MfaSetupPage,
   NotFoundPage,
   RequireSession,
   Spinner,
@@ -93,14 +92,6 @@ export function App() {
           element={
             <RequireSession roles={STAFF}>
               <ForcedPasswordChangePage brand={<Brand />} />
-            </RequireSession>
-          }
-        />
-        <Route
-          path="/security-setup"
-          element={
-            <RequireSession roles={STAFF}>
-              <MfaSetupPage brand={<Brand />} />
             </RequireSession>
           }
         />

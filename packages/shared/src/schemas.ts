@@ -15,8 +15,6 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   /** Optional: when given, the role must match that section. The unified sign-in page omits it. */
   app: z.enum(APP_AUDIENCES).optional(),
-  /** Staff with two-step sign-in: the 6-digit code from the authenticator app, or a recovery code. */
-  totpCode: z.string().trim().min(6).max(32).optional(),
   /** Non-browser clients (future Telegram/Bale Mini App) may request the token in the body. */
   issueBearerToken: z.boolean().optional(),
 });
@@ -147,10 +145,3 @@ export const IMPORT_COLUMNS = [
   'tags',
   'home_region',
 ] as const;
-
-/** Confirms a 6-digit code (setup, disabling). */
-export const mfaCodeSchema = z.object({ code: z.string().trim().min(6).max(32) });
-export const mfaDisableSchema = z.object({
-  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
-  code: z.string().trim().min(6).max(32),
-});

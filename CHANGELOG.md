@@ -2,6 +2,12 @@
 
 All notable changes. Versions are git tags.
 
+## Staff two-step sign-in removed, launch recheck (3 December 2026)
+
+- **Two-step sign-in (TOTP) removed** at the owner's request: set-up page, recovery codes, Settings card, "Reset two-step sign-in" and `MFA_ENFORCE` are gone; migration `20261203090000_remove_staff_mfa` drops the stored secrets. Staff sign in with username and password (12+ characters, lockout, new-address alerts stay).
+- **Dev tools:** vitest 4, vite 6.4, cross-spawn 7.1 override; `pnpm audit --prod` clean.
+- Security checklist rechecked: score 91 (item 48 is now an owner-accepted risk).
+
 ## CR-03: second client feedback round (25–29 November 2026)
 
 - **Telegram only:** "Get an account" and "Message us on Telegram" lead to @examabadsupport; sign-in help and "Forgot password" too; `/register` leads to pricing while sign-up is closed; no price, euro or Toman in public texts.

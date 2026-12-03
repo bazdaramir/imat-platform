@@ -15,7 +15,6 @@ import { RateLimitService } from '../common/rate-limit.service';
 import { apiError, AuthContext } from '../common/http';
 import { toUserDto, userInclude } from '../users/user.mapper';
 import { PasswordService } from './password.service';
-import { MfaService } from './mfa.service';
 import { SecurityAlertService } from '../security/security-alert.service';
 import { SessionService } from './session.service';
 
@@ -33,7 +32,6 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
-    private readonly mfa: MfaService,
     private readonly alerts: SecurityAlertService,
     private readonly limiter: RateLimitService,
     private readonly audit: AuditService,
@@ -135,41 +133,7 @@ export class AuthService {
       );
     }
 
-    // Two-step sign-in (staff). The failure counters are cleared only AFTER this step, so a right password cannot be
-    // used to reset the lockout while guessing codes.
-    if (user.role !== 'CANDIDATE' && user.totpEnabledAt) {
-      if (!input.totpCode) {
-        throw apiError(
-          HttpStatus.UNAUTHORIZED,
-          ErrorCodes.MFA_REQUIRED,
-          'Enter the 6-digit code from your authenticator app.',
-        );
-      }
-      if (!(await this.mfa.verifyCode(user, input.totpCode))) {
-        await this.registerFailure(username, meta.ip);
-        await this.audit.log({
-          actorId: user.id,
-          action: 'auth.mfa_failed',
-          entity: 'session',
-          diff: { app: input.app },
-          ip: meta.ip,
-        });
-        throw apiError(
-          HttpStatus.UNAUTHORIZED,
-          ErrorCodes.MFA_INVALID,
-          'That code is not right or was already used. Wait for the next code and try again.',
-        );
-      }
-    }
     await this.redis.del(failKey(username, meta.ip));
-    if (user.role !== 'CANDIDATE' && user.totpEnabledAt) {
-      // a recovery code may just have been spent: report the real number left
-      const fresh = await this.prisma.user.findUnique({
-        where: { id: user.id },
-        select: { totpRecoveryHashes: true },
-      });
-      if (fresh) user.totpRecoveryHashes = fresh.totpRecoveryHashes;
-    }
 
     if (check.rehash) {
       // Pepper added after this password was set: store it in the new form now that we know the password.
@@ -194,7 +158,6 @@ export class AuthService {
     const me: MeDto = {
       user: toUserDto(user, user.role),
       region: this.cfg.REGION,
-      mfa: this.mfa.statusOf(user),
     };
     return { session, me };
   }
@@ -265,7 +228,6 @@ export class AuthService {
     return {
       user: toUserDto(user, user.role),
       region: this.cfg.REGION,
-      mfa: this.mfa.statusOf(user),
     };
   }
 

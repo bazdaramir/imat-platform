@@ -7,8 +7,6 @@ import { AuditService } from '../audit/audit.service';
 export type AlertKind =
   | 'admin_created'
   | 'role_elevated'
-  | 'mfa_reset'
-  | 'mfa_disabled'
   | 'staff_new_ip'
   | 'staff_lockout'
   | 'export_download'
@@ -18,8 +16,6 @@ export type AlertKind =
 const TITLE: Record<AlertKind, string> = {
   admin_created: 'A new staff account was created',
   role_elevated: "A user's role was raised to staff",
-  mfa_reset: "Someone's two-step sign-in was reset",
-  mfa_disabled: 'Two-step sign-in was switched off',
   staff_new_ip: 'Staff sign-in from a new address',
   staff_lockout: 'A staff account was locked after failed sign-ins',
   export_download: 'Candidate data was exported',

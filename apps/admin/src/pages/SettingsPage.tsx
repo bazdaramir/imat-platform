@@ -4,7 +4,6 @@ import {
   api,
   Card,
   ChangePasswordForm,
-  MfaCard,
   PageHeader,
   t,
   useDocumentTitle,
@@ -100,9 +99,6 @@ export function SettingsPage() {
           ) : null}
           <h3 className="mb-3 text-sm font-semibold text-ink">{t('auth.changePassword')}</h3>
           <ChangePasswordForm />
-          <div className="mt-6 border-t border-line pt-5">
-            <MfaCard />
-          </div>
         </Card>
       </div>
     </>

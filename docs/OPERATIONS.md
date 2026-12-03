@@ -117,7 +117,7 @@ clock difference; above 1 second is flagged. Exam windows are absolute UTC times
 
 - `APP_DB_PASSWORD` (required): the API and worker connect as the limited role `imat_app`; the `migrate` step creates it and refreshes its rights after every migration. To rotate it, change the value in `.env` and run `docker compose up -d` (migrate, pgbouncer, api and worker pick it up).
 
-## 12. TLS (HTTPS) and two-step sign-in (security audit, November 2026)
+## 12. TLS (HTTPS) and staff sign-in (security audit, November 2026)
 
 **HTTPS.** The site only works over HTTPS (the session cookie is `Secure` and carries the `__Host-` prefix). Point the domain's DNS A record at the server, open ports 80 and 443, then in `.env` set `SITE_HOST=exam.example.com`, `HTTP_PORT=127.0.0.1:8081`, `TRUSTED_PROXY=172.16.0.0/12`, `ACME_EMAIL=you@example.com`, and run:
 
@@ -127,11 +127,7 @@ docker compose -f docker-compose.prod.yml --profile tls up -d
 
 Caddy gets and renews the Let's Encrypt certificate by itself, redirects HTTP to HTTPS and speaks TLS 1.2/1.3 only. Check from another machine: `curl -sI https://exam.example.com | grep -i strict-transport` and `testssl.sh --fast exam.example.com` (grade A expected). To try the set-up on a laptop with a throw-away certificate: `docker compose -f docker-compose.prod.yml --profile tls-local up -d caddy-local`, then open `https://localhost:8443` (the browser warns about the certificate, that is expected).
 
-**Two-step sign-in (TOTP).** `MFA_ENFORCE=true` is the default in `docker-compose.prod.yml` and the API refuses to start in production without it. Every staff account (Super Admin, Question Designer) must set up an authenticator app (Google/Microsoft Authenticator, Aegis, 1Password…) at its first sign-in; nothing else in the panel opens until it is done. Ten one-time recovery codes are shown once. Lost phone: a Super Admin opens the person's page and uses **Reset two-step sign-in**; the person sets it up again at the next sign-in. If the only Super Admin loses both phone and recovery codes, reset it on the server:
-
-```bash
-docker compose exec postgres psql -U imat -d imat -c "update users set totp_secret_enc=null, totp_enabled_at=null, totp_recovery_hashes='{}' where username='admin'"
-```
+**No two-step sign-in.** Staff two-step sign-in (TOTP) was removed at the owner's request on 3 December 2026; the `20261203090000_remove_staff_mfa` migration deletes the stored secrets and recovery codes. A staff password alone opens the panel, so give every staff account a unique password from a password manager, and if the team works from fixed addresses, allow only those addresses to reach `/admin/` and `/api/v1/admin/` (nginx `allow`/`deny`, example in `docs/SECURITY-AUDIT-2026-11-25.md`). `MFA_ENFORCE` is no longer read; it can be removed from the host's environment.
 
 Staff passwords need 12+ characters and may not be a common password (candidates keep 8).
 
@@ -141,7 +137,7 @@ Staff passwords need 12+ characters and may not be a common password (candidates
 
 ## 13. Alerts, password pepper, virus scan, SBOM
 
-- **Security alerts.** New staff account, a user raised to staff, someone's two-step sign-in reset or switched off, a staff sign-in from an address none of their recent sessions used, a staff lockout, a results export, more than 20 payment decisions by one person in 10 minutes, and 20+ server errors (5xx) in a minute each write one `SECURITY_ALERT` line to the API log, one Audit Log row (`security.alert.*`), and are POSTed to `ALERT_WEBHOOK_URL` when set (Telegram: `https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<ID>`; Slack, Discord, Mattermost: the incoming-webhook URL). The same alert is sent at most once per 10 minutes per subject. Set the webhook on the real server and send yourself a test by creating and then deleting a staff account.
+- **Security alerts.** New staff account, a user raised to staff, a staff sign-in from an address none of their recent sessions used, a staff lockout, a results export, more than 20 payment decisions by one person in 10 minutes, and 20+ server errors (5xx) in a minute each write one `SECURITY_ALERT` line to the API log, one Audit Log row (`security.alert.*`), and are POSTed to `ALERT_WEBHOOK_URL` when set (Telegram: `https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<ID>`; Slack, Discord, Mattermost: the incoming-webhook URL). The same alert is sent at most once per 10 minutes per subject. Set the webhook on the real server and send yourself a test by creating and then deleting a staff account.
 - **Password pepper.** `PASSWORD_PEPPER` (required in production) is mixed into every password hash and lives only in the environment, so a stolen database cannot be cracked offline. Back it up with the other keys: **without it nobody can sign in.** Passwords stored before it was set still work and are upgraded at the next sign-in. Do not change it later (plan a forced password reset if you must).
 - **Virus scan.** `docker compose --profile av up -d`, then `CLAMAV_HOST=clamav` in `.env` and `docker compose up -d`. Every uploaded image or receipt is scanned by ClamAV before it is processed; an infected file is refused (422) and, while the scanner is unreachable, uploads are refused (503) rather than accepted unscanned. The first start downloads the signature database (a few minutes, about 2 GB RAM).
 - **Database logging.** Postgres logs statements slower than 0.5 s, schema changes, lock waits and connections (`docker compose logs postgres`).

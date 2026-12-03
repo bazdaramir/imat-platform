@@ -10,8 +10,6 @@ export interface AuthContext {
   role: Role;
   status: UserStatus;
   mustChangePassword: boolean;
-  /** Staff without two-step sign-in while the policy requires it: only the setup routes are open. */
-  mfaSetupRequired: boolean;
   viaBearer: boolean;
 }
 

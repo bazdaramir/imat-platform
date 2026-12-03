@@ -73,8 +73,6 @@ const envSchema = z.object({
   /** ClamAV daemon for uploaded files (the "av" compose profile). Empty = no scan. */
   CLAMAV_HOST: z.string().default(''),
   CLAMAV_PORT: int(3310),
-  /** Staff must set up two-step sign-in (authenticator app) before they can use the panel. Required in production. */
-  MFA_ENFORCE: bool(false),
   RATE_LIMIT_LOGIN_USER_PER_MIN: int(5),
   RATE_LIMIT_LOGIN_IP_PER_MIN: int(20),
   RATE_LIMIT_GENERIC_PER_MIN: int(100),
@@ -131,10 +129,6 @@ export function productionProblems(c: Env): string[] {
       'SIGNING_SECRET, NATIONAL_ID_KEY, NATIONAL_ID_HMAC_KEY and CAPTCHA_SECRET must all be different',
     );
   if (c.PEER_URL || c.REGION === 'INTL') strong('SYNC_SHARED_SECRET', c.SYNC_SHARED_SECRET);
-  if (!c.MFA_ENFORCE)
-    out.push(
-      'MFA_ENFORCE must be true (staff need two-step sign-in); the owner account can reach everything',
-    );
   if (c.PASSWORD_PEPPER.length < 32 || PLACEHOLDER.test(c.PASSWORD_PEPPER))
     out.push(
       'PASSWORD_PEPPER must be set to at least 32 random characters (openssl rand -base64 48)',
