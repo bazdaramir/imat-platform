@@ -24,8 +24,8 @@ importers:
         specifier: ^1.48.2
         version: 1.65.1
       '@types/node':
-        specifier: ^22.9.0
-        version: 22.20.5
+        specifier: ^26.6.11
+        version: 26.6.11
       dotenv-cli:
         specifier: ^7.4.4
         version: 7.4.4
@@ -140,7 +140,7 @@ importers:
         version: 18.3.7(@types/react@18.3.31)
       '@vitejs/plugin-react':
         specifier: ^4.3.3
-        version: 4.7.0(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7))
+        version: 4.7.0(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7))
       autoprefixer:
         specifier: ^10.4.20
         version: 10.6.2(postcss@8.5.33)
@@ -155,10 +155,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: ^6.4.6
-        version: 6.4.6(@types/node@22.20.5)(jiti@1.21.7)
+        version: 6.4.6(@types/node@26.6.11)(jiti@1.21.7)
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7))
 
   apps/api:
     dependencies:
@@ -227,7 +227,7 @@ importers:
         version: 7.8.2
       sharp:
         specifier: ^0.35.5
-        version: 0.35.5(@types/node@22.20.5)
+        version: 0.35.5(@types/node@26.6.11)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -239,8 +239,8 @@ importers:
         specifier: ^1.9.2
         version: 1.16.22
       '@types/node':
-        specifier: ^22.9.0
-        version: 22.20.5
+        specifier: ^26.6.11
+        version: 26.6.11
       '@types/papaparse':
         specifier: ^5.3.15
         version: 5.5.2
@@ -252,10 +252,10 @@ importers:
         version: 5.9.3
       unplugin-swc:
         specifier: ^1.5.1
-        version: 1.6.0(@swc/core@1.16.22)(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 1.6.0(@swc/core@1.16.22)(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
 
   apps/candidate:
     dependencies:
@@ -301,7 +301,7 @@ importers:
         version: 18.3.7(@types/react@18.3.31)
       '@vitejs/plugin-react':
         specifier: ^4.3.3
-        version: 4.7.0(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.7.0(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
       autoprefixer:
         specifier: ^10.4.20
         version: 10.6.2(postcss@8.5.33)
@@ -316,10 +316,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: ^6.4.6
-        version: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)
+        version: 6.4.6(@types/node@26.6.11)(jiti@2.7.0)
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
 
   packages/content:
     dependencies:
@@ -356,7 +356,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
 
   packages/shared:
     dependencies:
@@ -372,7 +372,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
 
   packages/ui:
     dependencies:
@@ -430,7 +430,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
 
 packages:
 
@@ -446,6 +446,10 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
+
+  '@babel/code-frame@7.29.17':
+    resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
+    engines: {node: '>=6.9.0'}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -489,6 +493,10 @@ packages:
     resolution: {integrity: sha512-CXvKMFvM80ihI7Vox9jb+kQjnyjESQNPM+vB7U0Zz6TWuZA+Z/FL0QPMH300h33qJtIx+REeBhXqWOPW48TcAQ==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/helper-validator-identifier@7.29.17':
+    resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-validator-identifier@7.29.7':
     resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
     engines: {node: '>=6.9.0'}
@@ -520,6 +528,10 @@ packages:
 
   '@babel/runtime@7.29.14':
     resolution: {integrity: sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/runtime@7.29.17':
+    resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.29.7':
@@ -1589,8 +1601,8 @@ packages:
   '@types/node@14.18.63':
     resolution: {integrity: sha512-fAtCfv4jJg+ExtXhvCkCqUKZ+4ok/JQk01qDKhL5BDDoS3AxKXhV5/MAVUZyQnSEd2GT92fkgZl0pz0Q0AzcIQ==}
 
-  '@types/node@22.20.5':
-    resolution: {integrity: sha512-U2+DNr+wSjpsTS/wZGYHq7GcwfuSmKiKvoPvK22zwTlRhU91yOniN4qRR5KhIjvif7ysw/dz/hKmfDH0Ris4aA==}
+  '@types/node@26.6.11':
+    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
 
   '@types/papaparse@5.5.2':
     resolution: {integrity: sha512-gFnFp/JMzLHCwRf7tQHrNnfhN4eYBVYYI897CGX4MY1tzY9l2aLkVyx2IlKZ/SAqDbB3I1AOZW5gTMGGsqWliA==}
@@ -3822,8 +3834,8 @@ packages:
     resolution: {integrity: sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw==}
     engines: {node: '>= 0.4'}
 
-  undici-types@6.21.0:
-    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   unplugin-swc@1.6.0:
     resolution: {integrity: sha512-aOdzxAwJvz1GeQ8vwSNA2N8AreHYBrpwxqnwzxmB7LCdeZiXOBDj0rgjZod+lMxFsJGm8k6lF/1iKF/9wacLbw==}
@@ -4115,6 +4127,12 @@ snapshots:
       axe-core: 4.14.1
       playwright-core: 1.65.1
 
+  '@babel/code-frame@7.29.17':
+    dependencies:
+      '@babel/helper-validator-identifier': 7.29.17
+      js-tokens: 4.0.0
+      picocolors: 1.1.1
+
   '@babel/code-frame@7.29.7':
     dependencies:
       '@babel/helper-validator-identifier': 7.29.7
@@ -4181,6 +4199,8 @@ snapshots:
 
   '@babel/helper-string-parser@7.29.14': {}
 
+  '@babel/helper-validator-identifier@7.29.17': {}
+
   '@babel/helper-validator-identifier@7.29.7': {}
 
   '@babel/helper-validator-option@7.29.7': {}
@@ -4205,6 +4225,8 @@ snapshots:
       '@babel/helper-plugin-utils': 7.29.7
 
   '@babel/runtime@7.29.14': {}
+
+  '@babel/runtime@7.29.17': {}
 
   '@babel/template@7.29.7':
     dependencies:
@@ -4955,8 +4977,8 @@ snapshots:
 
   '@testing-library/dom@10.4.2':
     dependencies:
-      '@babel/code-frame': 7.29.7
-      '@babel/runtime': 7.29.14
+      '@babel/code-frame': 7.29.17
+      '@babel/runtime': 7.29.17
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       dom-accessibility-api: 0.5.16
@@ -5119,19 +5141,19 @@ snapshots:
 
   '@types/node@14.18.63': {}
 
-  '@types/node@22.20.5':
+  '@types/node@26.6.11':
     dependencies:
-      undici-types: 6.21.0
+      undici-types: 8.9.0
 
   '@types/papaparse@5.5.2':
     dependencies:
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
 
   '@types/prop-types@15.7.15': {}
 
   '@types/qrcode@1.5.6':
     dependencies:
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
 
   '@types/react-dom@18.3.7(@types/react@18.3.31)':
     dependencies:
@@ -5238,7 +5260,7 @@ snapshots:
       '@typescript-eslint/types': 8.72.2
       eslint-visitor-keys: 5.0.1
 
-  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7))':
+  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7))':
     dependencies:
       '@babel/core': 7.29.13
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.13)
@@ -5246,11 +5268,11 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 6.4.6(@types/node@22.20.5)(jiti@1.21.7)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@1.21.7)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))':
+  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))':
     dependencies:
       '@babel/core': 7.29.13
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.13)
@@ -5258,7 +5280,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.7.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -5271,21 +5293,21 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.0
 
-  '@vitest/mocker@4.1.12(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7))':
+  '@vitest/mocker@4.1.12(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.6(@types/node@22.20.5)(jiti@1.21.7)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@1.21.7)
 
-  '@vitest/mocker@4.1.12(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))':
+  '@vitest/mocker@4.1.12(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.7.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -7304,7 +7326,7 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  sharp@0.35.5(@types/node@22.20.5):
+  sharp@0.35.5(@types/node@26.6.11):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -7335,7 +7357,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.5
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
 
   shebang-command@2.0.0:
     dependencies:
@@ -7652,14 +7674,14 @@ snapshots:
       has-symbols: 1.1.0
       which-boxed-primitive: 1.1.1
 
-  undici-types@6.21.0: {}
+  undici-types@8.9.0: {}
 
-  unplugin-swc@1.6.0(@swc/core@1.16.22)(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)):
+  unplugin-swc@1.6.0(@swc/core@1.16.22)(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0)):
     dependencies:
       '@rollup/pluginutils': 5.5.1(rollup@4.68.3)
       '@swc/core': 1.16.22
       load-tsconfig: 0.2.5
-      unplugin: 3.7.0(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+      unplugin: 3.7.0(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -7672,7 +7694,7 @@ snapshots:
       - vite
       - webpack
 
-  unplugin@3.7.0(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)):
+  unplugin@3.7.0(esbuild@0.25.12)(rollup@4.68.3)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.1
@@ -7681,7 +7703,7 @@ snapshots:
     optionalDependencies:
       esbuild: 0.25.12
       rollup: 4.68.3
-      vite: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.7.0)
 
   unzipper@0.10.14:
     dependencies:
@@ -7714,7 +7736,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7):
+  vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -7723,11 +7745,11 @@ snapshots:
       rollup: 4.68.3
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
       fsevents: 2.3.3
       jiti: 1.21.7
 
-  vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0):
+  vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -7736,14 +7758,14 @@ snapshots:
       rollup: 4.68.3
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
       fsevents: 2.3.3
       jiti: 2.7.0
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@6.4.6(@types/node@22.20.5)(jiti@1.21.7))
+      '@vitest/mocker': 4.1.12(vite@6.4.6(@types/node@26.6.11)(jiti@1.21.7))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -7760,19 +7782,19 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vite: 6.4.6(@types/node@22.20.5)(jiti@1.21.7)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@1.21.7)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
       jsdom: 25.0.1
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(jsdom@25.0.1)(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@25.0.1)(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@6.4.6(@types/node@22.20.5)(jiti@2.7.0))
+      '@vitest/mocker': 4.1.12(vite@6.4.6(@types/node@26.6.11)(jiti@2.7.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -7789,11 +7811,11 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vite: 6.4.6(@types/node@22.20.5)(jiti@2.7.0)
+      vite: 6.4.6(@types/node@26.6.11)(jiti@2.7.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
-      '@types/node': 22.20.5
+      '@types/node': 26.6.11
       jsdom: 25.0.1
     transitivePeerDependencies:
       - msw
