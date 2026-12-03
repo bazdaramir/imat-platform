@@ -47,7 +47,7 @@
     "@swc/core": "^1.9.2",
     "@types/node": "^22.9.0",
     "@types/papaparse": "^5.3.15",
-    "concurrently": "^9.1.0",
+    "concurrently": "^10.0.7",
     "typescript": "^5.6.3",
     "unplugin-swc": "^1.5.1",
     "vitest": "^4.0.0"
