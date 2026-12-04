@@ -1,16 +1,29 @@
 import { externalLink } from '../landing/links';
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { useRef, type CSSProperties } from 'react';
-import { HeroBackground } from './hero-background';
-import { HeroScene } from './hero-scene';
+import { lazy, Suspense, useRef, type CSSProperties } from 'react';
 import { HeroIsland, type IslandLayers } from './hero-island';
-import { ExamAbadLogo } from '@imat/ui';
-import { ThemeToggle, useTheme } from '@imat/ui';
+import { LITE, useWindowScrollY } from './lite';
+import { ExamAbadLogo, LangSwitch, t, ThemeToggle, useTheme } from '@imat/ui';
 
 /* Adapted from the "Prisma hero" (21st.dev, @rahil1202) for Exam Abad.
  * Changes: brand colors, layered "study island" scene (or canvas/video) background (no remote video / CDN), noise as inline SVG,
  * logo with easter eggs, configurable props, a11y (real links/buttons, reduced motion via framer). */
+
+const HeroBackground = lazy(() =>
+  import('./hero-background').then((m) => ({ default: m.HeroBackground })),
+);
+const HeroScene = lazy(() => import('./hero-scene').then((m) => ({ default: m.HeroScene })));
+
+/** Desktop: the title block drifts up and fades as the hero scrolls away. Phones keep it still (no per-frame work). */
+function useLiveDrift() {
+  const scrollY = useWindowScrollY();
+  return {
+    y: useTransform(scrollY, [0, 700], [0, -120]),
+    opacity: useTransform(scrollY, [0, 500], [1, 0.2]),
+  };
+}
+const useDrift = LITE ? () => undefined : useLiveDrift;
 
 const TAB_FG = '#F5EDD8'; // the nav tab is always ink, in both themes
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -161,10 +174,7 @@ export function ExamAbadHero({
   videoPoster,
 }: ExamAbadHeroProps) {
   const { theme } = useTheme();
-  // content drifts up and fades a little as the hero scrolls away
-  const { scrollY } = useScroll();
-  const contentY = useTransform(scrollY, [0, 700], [0, -120]);
-  const contentOpacity = useTransform(scrollY, [0, 500], [1, 0.2]);
+  const drift = useDrift();
 
   return (
     <section
@@ -176,15 +186,19 @@ export function ExamAbadHero({
           <HeroIsland layers={theme === 'dark' ? island.dark : island.light} alt={island.alt} />
         ) : photo && !videoSrc ? (
           <HeroPhoto src={theme === 'dark' ? photo.dark : photo.light} alt={photo.alt} />
-        ) : !videoSrc && background === 'scene' ? (
-          <HeroScene />
         ) : (
-          <HeroBackground videoSrc={videoSrc} poster={videoPoster} />
+          <Suspense fallback={null}>
+            {!videoSrc && background === 'scene' ? (
+              <HeroScene />
+            ) : (
+              <HeroBackground videoSrc={videoSrc} poster={videoPoster} />
+            )}
+          </Suspense>
         )}
 
         {/* Noise overlay */}
         <div
-          className="pointer-events-none absolute inset-0 mix-blend-overlay"
+          className="ea-noise pointer-events-none absolute inset-0 mix-blend-overlay max-md:hidden [@media(pointer:coarse)]:hidden"
           style={{ backgroundImage: NOISE, opacity: 'var(--noise-op)' }}
         />
         {/* Gradient overlay */}
@@ -198,15 +212,16 @@ export function ExamAbadHero({
 
         {/* Navbar */}
         <nav
-          aria-label="Main"
+          aria-label={t('landing.nav.main')}
           className="absolute left-1/2 top-0 z-20 w-max max-w-[calc(100%-1rem)] -translate-x-1/2"
         >
           <div
             style={{ ['--ea-fg' as string]: TAB_FG, ['--c-fg' as string]: '245 237 216' }}
-            className="flex items-center gap-3 rounded-b-2xl bg-[#14100A] px-4 py-2.5 sm:gap-6 md:gap-10 md:rounded-b-3xl md:px-7 lg:gap-12"
+            className="flex items-center gap-2 rounded-b-2xl bg-[#14100A] px-3 py-2 sm:gap-5 sm:px-4 sm:py-2.5 md:rounded-b-3xl md:px-6 xl:gap-10 xl:px-7"
           >
-            <ExamAbadLogo href={logoHref} />
-            <ul className="m-0 hidden list-none items-center gap-6 p-0 md:flex lg:gap-10">
+            {/* the narrowest phones keep the mascot and drop the word, so everything fits */}
+            <ExamAbadLogo href={logoHref} className="max-[379px]:[&>span]:sr-only" />
+            <ul className="m-0 hidden list-none items-center gap-5 p-0 lg:flex xl:gap-8">
               {navItems.map((item) => (
                 <li key={item.label}>
                   <a
@@ -218,12 +233,13 @@ export function ExamAbadHero({
                 </li>
               ))}
             </ul>
+            <LangSwitch tone="onDark" />
             <ThemeToggle tone="onDark" />
             <a
               href={loginHref}
-              className="rounded-full border border-[#F3EAD8]/25 px-3 py-1 text-xs text-[#F3EAD8] no-underline transition-colors hover:bg-[#F3EAD8] hover:text-black sm:text-sm"
+              className="whitespace-nowrap rounded-full border border-[#F3EAD8]/25 px-3 py-1 text-xs text-[#F3EAD8] no-underline transition-colors hover:bg-[#F3EAD8] hover:text-black sm:text-sm"
             >
-              Log in
+              {t('landing.nav.login')}
             </a>
           </div>
         </nav>
@@ -231,7 +247,7 @@ export function ExamAbadHero({
         {/* Hero content */}
         <motion.div
           className="absolute bottom-0 left-0 right-0 px-4 pb-2 sm:px-6 md:px-10"
-          style={{ y: contentY, opacity: contentOpacity }}
+          style={drift}
         >
           {description ? (
             <p className="mb-3 max-w-xl text-sm sm:text-lg" style={{ color: 'var(--ea-fg)' }}>
@@ -241,6 +257,7 @@ export function ExamAbadHero({
           <div className="flex flex-col items-start justify-between gap-5 pb-6 sm:flex-row sm:items-end md:pb-8">
             <h1
               aria-label={title}
+              dir="auto"
               className="m-0 font-medium leading-[0.9] tracking-[-0.06em] text-[22vw] sm:text-[13vw] lg:text-[9.5vw]"
               style={{ color: 'var(--ea-fg)' }}
             >
@@ -258,7 +275,7 @@ export function ExamAbadHero({
             >
               {ctaLabel}
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#241C0B] transition-transform group-hover:scale-110 sm:h-10 sm:w-10">
-                <ArrowRight className="h-4 w-4 text-[#FFE066]" />
+                <ArrowRight className="h-4 w-4 text-[#FFE066] rtl:rotate-180" />
               </span>
             </motion.a>
           </div>

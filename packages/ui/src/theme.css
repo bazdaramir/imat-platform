@@ -52,7 +52,7 @@
   --ea-accent: #f4be2a;
   --ea-accent-strong: #8a5a00;
   --ea-accent-fg: #241c0b;
-  --ea-ok: #1f8a55;
+  --ea-ok: #176f44; /* 5:1 on the card background (small text) */
   --ea-bad: #c2462f;
   --ea-chart-3: #e0a21c;
   --ea-gold-grad: linear-gradient(135deg, #ffe066 0%, #f4be2a 45%, #d9921a 100%);
@@ -64,7 +64,7 @@
   --c-accent: 244 190 42;
   --c-accent-strong: 138 90 0;
   --c-accent-fg: 36 28 11;
-  --c-ok: 31 138 85;
+  --c-ok: 23 111 68;
   --c-bad: 194 70 47;
   /* hero scene: golden daylight */
   --sky-0: #9fd0ee;

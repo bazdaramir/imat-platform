@@ -10,7 +10,6 @@ import { AuditController } from './audit/audit.controller';
 import { PasswordService } from './auth/password.service';
 import { SessionService } from './auth/session.service';
 import { AuthService } from './auth/auth.service';
-import { MfaService } from './auth/mfa.service';
 import { SecurityAlertService } from './security/security-alert.service';
 import { VirusScanService } from './security/virus-scan.service';
 import { SiteService } from './site/site.service';
@@ -112,7 +111,6 @@ import { SyncProcessor } from './sync/sync.processor';
     AuditService,
     PasswordService,
     SessionService,
-    MfaService,
     SecurityAlertService,
     VirusScanService,
     SiteService,

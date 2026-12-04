@@ -21,7 +21,6 @@ interface CachedSession {
   role: Role;
   status: UserStatus;
   mustChangePassword: boolean;
-  mfaSetupRequired: boolean;
   createdAt?: number;
   expiresAt: number;
 }
@@ -50,11 +49,6 @@ export class SessionService {
 
   get cookieName(): string {
     return sessionCookieName(this.cfg.COOKIE_SECURE);
-  }
-
-  /** Staff need two-step sign-in (policy on) and have not set it up yet. */
-  mfaSetupRequired(role: Role, totpEnabledAt: Date | null): boolean {
-    return this.cfg.MFA_ENFORCE && role !== 'CANDIDATE' && !totpEnabledAt;
   }
 
   cookieOptions(): CookieSerializeOptions {
@@ -86,7 +80,6 @@ export class SessionService {
       role: Role;
       status: UserStatus;
       mustChangePassword: boolean;
-      totpEnabledAt: Date | null;
     },
     meta: { ip?: string; userAgent?: string },
   ): Promise<{ token: string; sessionId: string; expiresAt: Date }> {
@@ -109,7 +102,6 @@ export class SessionService {
       role: user.role,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
-      mfaSetupRequired: this.mfaSetupRequired(user.role, user.totpEnabledAt),
       createdAt: s.createdAt.getTime(),
       expiresAt: expiresAt.getTime(),
     });
@@ -153,7 +145,6 @@ export class SessionService {
         role: row.user.role,
         status: row.user.status,
         mustChangePassword: row.user.mustChangePassword,
-        mfaSetupRequired: this.mfaSetupRequired(row.user.role, row.user.totpEnabledAt),
         createdAt: row.createdAt.getTime(),
         expiresAt: row.expiresAt.getTime(),
       };

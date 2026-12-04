@@ -3,7 +3,6 @@ export * from './cn';
 export * from './i18n';
 export * from './hooks';
 export * from './auth';
-export * from './mfa';
 export * from './site';
 export * from './components/LangSwitch';
 export * from './components/ReportTable';

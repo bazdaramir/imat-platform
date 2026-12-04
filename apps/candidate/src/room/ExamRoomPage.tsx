@@ -95,13 +95,15 @@ function QuestionCard({
         <span aria-hidden>·</span>
         <span>{q.section}</span>
         {answer?.flagged ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-warning-ink">
+          <span className="ms-auto inline-flex items-center gap-1 text-warning-ink">
             <Flag className="h-4 w-4 fill-warning" aria-hidden /> {t('room.legend.flagged')}
           </span>
         ) : null}
       </div>
-      <RichContent doc={q.stem} mediaUrl={mediaUrl} className="text-[15px] sm:text-base" />
-      <div role="radiogroup" aria-label={t('room.options')} className="mt-5 space-y-2.5">
+      <div dir="ltr">
+        <RichContent doc={q.stem} mediaUrl={mediaUrl} className="text-[15px] sm:text-base" />
+      </div>
+      <div role="radiogroup" aria-label={t('room.options')} className="mt-5 space-y-2.5" dir="ltr">
         {q.options.map((o, i) => {
           const selected = answer?.optionId === o.id;
           return (
@@ -478,7 +480,7 @@ export function ExamRoomPage() {
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">
             {s.title}
           </p>
-          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
+          <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5" dir="ltr">
             {s.questions.map((x) => {
               const st = navStatus(snap.answers.get(x.id));
               const active = q?.id === x.id;
@@ -672,7 +674,7 @@ export function ExamRoomPage() {
                 onClick={() => go(cur + 1)}
                 data-testid="next-btn"
               >
-                {t('room.next')} <ChevronRight className="ml-1 h-4 w-4" />
+                {t('room.next')} <ChevronRight className="ms-1 h-4 w-4 rtl:rotate-180" />
               </Button>
             </div>
           ) : null}

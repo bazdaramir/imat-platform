@@ -47,9 +47,4 @@ export const ErrorCodes = {
   VALIDATION: 'VALIDATION',
   CONFLICT: 'CONFLICT',
   NOT_FOUND: 'NOT_FOUND',
-  /** Staff sign-in: the password was right, now the 6-digit code (or a recovery code) is needed. */
-  MFA_REQUIRED: 'MFA_REQUIRED',
-  MFA_INVALID: 'MFA_INVALID',
-  /** Staff session without two-step sign-in set up: only the setup routes work. */
-  MFA_SETUP_REQUIRED: 'MFA_SETUP_REQUIRED',
 } as const;

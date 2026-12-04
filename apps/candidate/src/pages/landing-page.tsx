@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { api, contactHref, LangSwitch, useDocumentTitle, useSite } from '@imat/ui';
+import { api, contactHref, t, useDocumentTitle, useSite } from '@imat/ui';
 import type { PublicRegistrationDto } from '@imat/shared';
 import { LIGHT_ISLAND, DARK_ISLAND } from '../assets/hero/island/layers';
 import { ExamAbadHero } from '../components/ui/exam-abad-hero';
@@ -14,20 +14,16 @@ import { ReportCardDemo } from '../components/landing/report-card-demo';
 import { FormatStats, Features } from '../components/landing/format-and-features';
 import { Faq, FinalCta, Footer, Pricing } from '../components/landing/closing';
 
-export const LANDING_LINKS = [
-  { label: 'How it works', href: '#how' },
-  { label: 'Exam room', href: '#exam-room' },
-  { label: 'Results', href: '#results' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'FAQ', href: '#faq' },
+const landingLinks = () => [
+  { label: t('landing.nav.how'), href: '#how' },
+  { label: t('landing.nav.room'), href: '#exam-room' },
+  { label: t('landing.nav.results'), href: '#results' },
+  { label: t('landing.nav.pricing'), href: '#pricing' },
+  { label: t('landing.nav.faq'), href: '#faq' },
 ];
 
 /** Public landing page for the candidate app ("/"). */
-const HERO_ISLAND = {
-  light: LIGHT_ISLAND,
-  dark: DARK_ISLAND,
-  alt: 'A potato in a graduation cap studies on a floating island above the clouds',
-};
+const HERO_ISLAND = { light: LIGHT_ISLAND, dark: DARK_ISLAND };
 
 export function LandingPage({
   logoHref = '/',
@@ -42,7 +38,8 @@ export function LandingPage({
   heroPhoto?: { light: string; dark: string; alt?: string };
   heroIsland?: { light: IslandLayers; dark: IslandLayers; alt?: string };
 }) {
-  useDocumentTitle('', 'Exam Abad — IMAT mock exams online');
+  useDocumentTitle('', t('landing.docTitle'));
+  const links = landingLinks();
   const reg = useQuery({
     queryKey: ['public-registration'],
     queryFn: () => api<PublicRegistrationDto>('/public/registration'),
@@ -66,7 +63,7 @@ export function LandingPage({
       >
         <ScrollProgress />
         <StickyNav
-          links={LANDING_LINKS}
+          links={links}
           ctaLabel={text.hero.ctaLabel}
           ctaHref={ctaHref}
           loginHref={loginHref}
@@ -76,12 +73,12 @@ export function LandingPage({
             title={text.hero.title}
             description={text.hero.description}
             ctaLabel={text.hero.ctaLabel}
-            navItems={LANDING_LINKS.slice(0, 4)}
+            navItems={links.slice(0, 4)}
             logoHref={logoHref}
             ctaHref={ctaHref}
             loginHref={loginHref}
             photo={heroPhoto}
-            island={heroIsland}
+            island={{ alt: t('landing.hero.alt'), ...heroIsland }}
           />
           <Marquee items={text.marquee.items} />
           <HowItWorks content={text.howItWorks} />
@@ -98,8 +95,7 @@ export function LandingPage({
           <Faq content={text.faq} />
           <FinalCta content={text.finalCta} ctaHref={ctaHref} />
         </main>
-        <Footer links={LANDING_LINKS} note={text.footer.note} contact={site.contact} />
-        <LangSwitch className="fixed bottom-4 left-4 z-40 shadow-card" />
+        <Footer links={links} note={text.footer.note} contact={site.contact} />
       </div>
     </MotionConfig>
   );

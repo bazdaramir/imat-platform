@@ -99,7 +99,7 @@ describe('security alerts', () => {
     expect(row).toBeTruthy();
   });
 
-  it("raising a candidate to staff and resetting someone's two-step both alert", async () => {
+  it('raising a candidate to staff alerts', async () => {
     await createUser(ctx, { username: 'boss', role: 'SUPER_ADMIN' });
     const cand = await createUser(ctx, { username: 'cand1' });
     const admin = await login(ctx, 'boss', 'admin');
@@ -110,9 +110,6 @@ describe('security alerts', () => {
     expect(r.status).toBe(200);
     await waitHook();
     expect(received.some((m) => /role was raised/i.test(m.text))).toBe(true);
-    await call(ctx, 'POST', `/api/v1/admin/users/${cand.id}/reset-mfa`, { cookie: admin });
-    await waitHook(2);
-    expect(received.some((m) => /two-step sign-in was reset/i.test(m.text))).toBe(true);
   });
 
   it('a staff sign-in from an address never used before alerts; the same address does not', async () => {

@@ -1,15 +1,17 @@
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useRef } from 'react';
 import { Eye, MessageCircle, Timer, BarChart3 } from 'lucide-react';
 import type { SiteContent } from '@imat/shared';
+import { t } from '@imat/ui';
 import { Eyebrow, Reveal, SplitHeading } from './motion-kit';
+import { useSectionProgress, useSmoothScroll } from '../ui/lite';
 
 const ICONS = [Eye, MessageCircle, Timer, BarChart3];
 
 export function HowItWorks({ content }: { content: SiteContent['howItWorks'] }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 75%', 'end 55%'] });
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
+  const scrollYProgress = useSectionProgress(ref, 0.75, 0.55);
+  const progress = useSmoothScroll(scrollYProgress, { stiffness: 120, damping: 24 });
 
   return (
     <section
@@ -28,7 +30,7 @@ export function HowItWorks({ content }: { content: SiteContent['howItWorks'] }) 
       <div ref={ref} className="relative mt-16 md:mt-20">
         {/* the line that draws itself as you scroll */}
         <svg
-          className="absolute left-[27px] top-0 h-full w-[2px] md:left-1/2 md:-translate-x-1/2"
+          className="absolute top-0 h-full w-[2px] ltr:left-[27px] rtl:right-[27px] md:ltr:left-1/2 md:rtl:left-1/2 md:rtl:right-auto md:-translate-x-1/2"
           preserveAspectRatio="none"
           viewBox="0 0 2 100"
           aria-hidden
@@ -54,7 +56,7 @@ export function HowItWorks({ content }: { content: SiteContent['howItWorks'] }) 
           />
         </svg>
 
-        <ol className="m-0 flex list-none flex-col gap-14 p-0 md:gap-20">
+        <ol className="m-0 flex list-none flex-col gap-14 overflow-x-clip p-0 md:gap-20">
           {content.steps.map((s, i) => {
             const Icon = ICONS[i % ICONS.length]!;
             const right = i % 2 === 1;
@@ -72,23 +74,23 @@ export function HowItWorks({ content }: { content: SiteContent['howItWorks'] }) 
                 >
                   <Icon className="h-6 w-6 text-accent-strong" aria-hidden />
                 </motion.div>
-                <motion.div
-                  className={`md:pt-1 ${right ? 'md:col-start-2 md:pl-14' : 'md:col-start-1 md:pr-14 md:text-right'}`}
-                  initial={{ opacity: 0, x: right ? 40 : -40 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: '-15% 0px' }}
-                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                <Reveal
+                  className={`md:pt-1 ${right ? 'md:col-start-2 md:ps-14' : 'md:col-start-1 md:pe-14 md:text-end'}`}
+                  x={right ? 40 : -40}
+                  y={0}
                 >
-                  <div className="mb-2 text-sm font-semibold text-accent-strong">Step {i + 1}</div>
+                  <div className="mb-2 text-sm font-semibold text-accent-strong">
+                    {t('landing.step', { n: i + 1 })}
+                  </div>
                   <h3 className="m-0 text-2xl font-medium tracking-[-0.03em] text-fg md:text-3xl">
                     {s.title}
                   </h3>
                   <p
-                    className={`mb-0 mt-3 max-w-md text-base leading-relaxed text-fg/65 ${right ? '' : 'md:ml-auto'}`}
+                    className={`mb-0 mt-3 max-w-md text-base leading-relaxed text-fg/65 ${right ? '' : 'md:ms-auto'}`}
                   >
                     {s.text}
                   </p>
-                </motion.div>
+                </Reveal>
               </li>
             );
           })}

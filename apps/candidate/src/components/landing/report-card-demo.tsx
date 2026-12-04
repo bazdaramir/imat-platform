@@ -2,15 +2,16 @@ import { motion } from 'framer-motion';
 import { Trophy, TrendingUp } from 'lucide-react';
 import { CountUp, Eyebrow, Reveal, SplitHeading } from './motion-kit';
 import type { SiteContent } from '@imat/shared';
+import { t } from '@imat/ui';
 
 /* Sample data (clearly labelled as a sample in the UI). Totals are consistent: 45 correct, 9 wrong, 6 blank → 63.9 / 90. */
 const SECTIONS = [
-  { name: 'Reading & general knowledge', c: 3, w: 0, total: 4 },
-  { name: 'Logical reasoning', c: 4, w: 1, total: 5 },
-  { name: 'Biology', c: 19, w: 2, total: 23 },
-  { name: 'Chemistry', c: 11, w: 3, total: 15 },
-  { name: 'Mathematics & physics', c: 8, w: 3, total: 13 },
-];
+  { name: 'landing.subject.reading', c: 3, w: 0, total: 4 },
+  { name: 'landing.subject.logic', c: 4, w: 1, total: 5 },
+  { name: 'landing.subject.biology', c: 19, w: 2, total: 23 },
+  { name: 'landing.subject.chemistry', c: 11, w: 3, total: 15 },
+  { name: 'landing.subject.math', c: 8, w: 3, total: 13 },
+] as const;
 const TREND = [41.2, 48.6, 52.0, 57.4, 61.1, 63.9];
 const SCORE = 63.9;
 
@@ -56,7 +57,7 @@ function Gauge() {
           decimals={1}
           className="text-5xl font-medium tracking-[-0.05em] text-fg"
         />
-        <span className="text-sm text-fg/65">out of 90</span>
+        <span className="text-sm text-fg/65">{t('landing.report.outOf')}</span>
       </div>
     </div>
   );
@@ -82,7 +83,7 @@ function Trend() {
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={`Sample score trend over six mocks: ${TREND.join(', ')}`}
+      aria-label={t('landing.report.trendAlt', { values: TREND.join(', ') })}
     >
       <defs>
         <linearGradient id="ea-area" x1="0" y1="0" x2="0" y2="1">
@@ -149,17 +150,17 @@ export function ReportCardDemo({ content }: { content: SiteContent['results'] })
           <Reveal className="flex flex-col gap-5">
             <div className="rounded-3xl border border-fg/10 bg-surface p-6">
               <div className="mb-4 flex items-center justify-between text-xs uppercase tracking-[0.14em] text-fg/65">
-                <span>Total score</span>
+                <span>{t('landing.report.total')}</span>
                 <span className="rounded-full bg-fg/10 px-2 py-0.5 normal-case tracking-normal">
-                  Sample
+                  {t('landing.report.sample')}
                 </span>
               </div>
               <Gauge />
               <div className="mt-5 grid grid-cols-3 gap-2 text-center text-sm">
                 {[
-                  ['Correct', 45, 'var(--ea-ok)'],
-                  ['Wrong', 9, 'var(--ea-bad)'],
-                  ['Blank', 6, 'var(--ea-fg)'],
+                  [t('landing.report.correct'), 45, 'var(--ea-ok)'],
+                  [t('landing.report.wrong'), 9, 'var(--ea-bad)'],
+                  [t('landing.report.blank'), 6, 'var(--ea-fg)'],
                 ].map(([l, v, c]) => (
                   <div key={l as string} className="rounded-2xl bg-fg/5 py-2">
                     <CountUp to={v as number} className="block text-xl font-semibold" />
@@ -187,15 +188,17 @@ export function ReportCardDemo({ content }: { content: SiteContent['results'] })
               <div>
                 <div className="text-2xl font-semibold text-fg">
                   #<CountUp to={14} />{' '}
-                  <span className="text-base font-normal text-fg/65">of 236</span>
+                  <span className="text-base font-normal text-fg/65">{t('landing.report.of')}</span>
                 </div>
-                <div className="text-sm text-fg/55">Rank in this mock (sample)</div>
+                <div className="text-sm text-fg/55">{t('landing.report.rank')}</div>
               </div>
             </motion.div>
           </Reveal>
 
           <Reveal delay={0.1} className="rounded-3xl border border-fg/10 bg-surface p-6 md:p-8">
-            <div className="mb-6 text-xs uppercase tracking-[0.14em] text-fg/65">By subject</div>
+            <div className="mb-6 text-xs uppercase tracking-[0.14em] text-fg/65">
+              {t('landing.report.bySubject')}
+            </div>
             <div className="flex flex-col gap-5">
               {SECTIONS.map((s, i) => {
                 const pct = (s.c / s.total) * 100;
@@ -203,7 +206,7 @@ export function ReportCardDemo({ content }: { content: SiteContent['results'] })
                 return (
                   <div key={s.name}>
                     <div className="mb-1.5 flex justify-between text-sm">
-                      <span className="text-fg/85">{s.name}</span>
+                      <span className="text-fg/85">{t(s.name)}</span>
                       <span className="text-fg/65" style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {s.c}/{s.total} · {Math.round(pct)}%
                       </span>
@@ -231,7 +234,7 @@ export function ReportCardDemo({ content }: { content: SiteContent['results'] })
             <div className="mt-8 border-t border-fg/10 pt-6">
               <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-fg/65">
                 <TrendingUp className="h-4 w-4" />
-                Your trend across mocks
+                {t('landing.report.trend')}
               </div>
               <Trend />
             </div>

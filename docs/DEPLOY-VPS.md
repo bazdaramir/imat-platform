@@ -22,7 +22,6 @@ CAPTCHA_SECRET=$(r)
 PASSWORD_PEPPER=$(r)
 SEED_ADMIN_PASSWORD=$ADMIN_PW
 SEED_DEMO_PASSWORD=$DEMO_PW
-MFA_ENFORCE=true
 EOF
 echo "admin password: $ADMIN_PW   (demo accounts: $DEMO_PW). Save them, then delete this terminal's history."
 docker compose -f docker-compose.vps.yml up -d --build

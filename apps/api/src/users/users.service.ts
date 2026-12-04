@@ -356,7 +356,7 @@ export class UsersService {
       if (data.role || data.mustChangePassword !== undefined || data.username) {
         await this.sessions.invalidateUserCache(id);
       }
-      // A change of role ends the person's sessions: the new rights apply to a fresh sign-in (and a fresh MFA check).
+      // A change of role ends the person's sessions: the new rights apply to a fresh sign-in .
       if (data.role) await this.sessions.revokeAllForUser(id);
       if (data.role && data.role !== 'CANDIDATE' && before.role !== data.role) {
         await this.alerts.raise(

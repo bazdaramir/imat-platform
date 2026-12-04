@@ -45,8 +45,6 @@ services:
         value: admin
       - key: SEED_ADMIN_PASSWORD
         generateValue: true # random; read it in the Render dashboard (Environment) for the first sign-in, then change it
-      - key: MFA_ENFORCE
-        value: 'true' # staff set up an authenticator app at their first sign-in
       - key: SEED_DEMO
         value: 'true'
       - key: IMPORT_EXAMS

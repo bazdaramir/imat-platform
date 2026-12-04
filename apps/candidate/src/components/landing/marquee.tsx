@@ -1,3 +1,4 @@
+import { t } from '@imat/ui';
 import './marquee.css';
 
 /**
@@ -16,7 +17,7 @@ export function Marquee({ items }: { items: string[] }) {
     <div
       dir="ltr"
       className="ea-marquee relative overflow-hidden border-y border-fg/10 bg-bg-2 py-5"
-      aria-label="Exam subjects"
+      aria-label={t('landing.subjects')}
       data-testid="marquee"
     >
       <div
@@ -25,12 +26,12 @@ export function Marquee({ items }: { items: string[] }) {
       >
         {[0, 1].map((k) => (
           <div key={k} className="flex shrink-0 items-center" aria-hidden={k === 1}>
-            {half.map((t, i) => (
+            {half.map((word, i) => (
               <span
                 key={`${k}-${i}`}
                 className="flex items-center text-2xl font-medium tracking-[-0.03em] text-fg/85 md:text-4xl"
               >
-                <span className="px-6 md:px-10">{t}</span>
+                <span className="px-6 md:px-10">{word}</span>
                 <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="shrink-0">
                   <circle
                     cx="11"

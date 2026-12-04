@@ -16,7 +16,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="text-right text-sm text-ink">{value}</dd>
+      <dd className="text-end text-sm text-ink">{value}</dd>
     </div>
   );
 }

@@ -1,32 +1,33 @@
 import { motion } from 'framer-motion';
 import type { SiteContent } from '@imat/shared';
 import { Smartphone, ShieldCheck, Globe2, Clock, ListChecks } from 'lucide-react';
-import { CountUp, Eyebrow, Reveal, SplitHeading, SpotlightCard } from './motion-kit';
+import { t } from '@imat/ui';
+import { CountUp, Eyebrow, Reveal, SplitHeading, SpotlightCard, WhenVisible } from './motion-kit';
 
 /* ---------------- The IMAT format, in numbers ---------------- */
 const PARTS = [
-  { name: 'Reading & GK', n: 4, c: 'var(--ea-fg)' },
-  { name: 'Logic', n: 5, c: 'var(--ea-chart-3)' },
-  { name: 'Biology', n: 23, c: 'var(--ea-ok)' },
-  { name: 'Chemistry', n: 15, c: 'var(--ea-accent)' },
-  { name: 'Math & Physics', n: 13, c: 'var(--ea-bad)' },
-];
+  { name: 'landing.subject.readingShort', n: 4, c: 'var(--ea-fg)' },
+  { name: 'landing.subject.logicShort', n: 5, c: 'var(--ea-chart-3)' },
+  { name: 'landing.subject.biology', n: 23, c: 'var(--ea-ok)' },
+  { name: 'landing.subject.chemistry', n: 15, c: 'var(--ea-accent)' },
+  { name: 'landing.subject.mathShort', n: 13, c: 'var(--ea-bad)' },
+] as const;
 
 export function FormatStats() {
   const stats = [
-    { v: 60, label: 'questions' },
-    { v: 100, label: 'minutes' },
-    { v: 1.5, d: 1, p: '+', label: 'per correct answer' },
-    { v: -0.4, d: 1, label: 'per wrong answer' },
+    { v: 60, label: t('landing.format.questions') },
+    { v: 100, label: t('landing.format.minutes') },
+    { v: 1.5, d: 1, p: '+', label: t('landing.format.correct') },
+    { v: -0.4, d: 1, label: t('landing.format.wrong') },
   ];
   return (
     <section className="relative px-5 py-24 md:px-10" aria-labelledby="format-h">
       <div className="mx-auto max-w-6xl">
         <Reveal>
-          <Eyebrow>The official format</Eyebrow>
+          <Eyebrow>{t('landing.format.eyebrow')}</Eyebrow>
         </Reveal>
         <h2 id="format-h" className="sr-only">
-          The IMAT format
+          {t('landing.format.title')}
         </h2>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           {stats.map((s, i) => (
@@ -34,7 +35,7 @@ export function FormatStats() {
               <div className="text-6xl font-medium tracking-[-0.06em] text-fg md:text-8xl">
                 <CountUp to={s.v} decimals={s.d ?? 0} prefix={s.p ?? ''} />
               </div>
-              <div className="mt-2 text-sm text-fg/55">{s.label}</div>
+              <div className="mt-2 text-sm text-fg/70">{s.label}</div>
             </Reveal>
           ))}
         </div>
@@ -56,7 +57,7 @@ export function FormatStats() {
             {PARTS.map((p) => (
               <span key={p.name} className="inline-flex items-center gap-2">
                 <i className="h-2.5 w-2.5 rounded-full" style={{ background: p.c }} />
-                {p.name} <b className="font-semibold text-fg">{p.n}</b>
+                {t(p.name)} <b className="font-semibold text-fg">{p.n}</b>
               </span>
             ))}
           </div>
@@ -71,7 +72,7 @@ function SyncDots() {
   return (
     <div className="relative flex h-24 items-center justify-between rounded-2xl bg-fg/5 px-6">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-fg/20 text-xs text-fg/70">
-        You
+        {t('landing.art.you')}
       </div>
       <div className="relative mx-3 h-px flex-1 bg-fg/15">
         {[0, 0.6, 1.2].map((d) => (
@@ -88,7 +89,7 @@ function SyncDots() {
         animate={{ scale: [1, 1.08, 1] }}
         transition={{ duration: 1.8, repeat: Infinity }}
       >
-        Server
+        {t('landing.art.server')}
       </motion.div>
     </div>
   );
@@ -240,7 +241,9 @@ export function Features({ content }: { content: SiteContent['features'] }) {
             return (
               <Reveal key={card.title} delay={(i % 3) * 0.08} className={f.span}>
                 <SpotlightCard className="h-full p-5">
-                  <f.art />
+                  <WhenVisible className="h-24">
+                    <f.art />
+                  </WhenVisible>
                   <div className="mt-5 flex items-center gap-2">
                     <f.icon className="h-4 w-4 text-accent-strong" aria-hidden />
                     <h3 className="m-0 text-lg font-medium tracking-[-0.02em] text-fg">

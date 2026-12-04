@@ -25,17 +25,13 @@ import {
 import { CurrentAuth, Roles } from '../common/decorators';
 import { AppRequest, AuthContext, clientIp } from '../common/http';
 import { zod } from '../common/zod.pipe';
-import { MfaService } from '../auth/mfa.service';
 import { UsersService } from './users.service';
 
 /** User management — SUPER_ADMIN only (A1, A9). Designers get 403 on every route here. */
 @Controller('admin/users')
 @Roles('SUPER_ADMIN')
 export class UsersController {
-  constructor(
-    private readonly users: UsersService,
-    private readonly mfa: MfaService,
-  ) {}
+  constructor(private readonly users: UsersService) {}
 
   @Get()
   list(@Query(zod(listUsersQuerySchema)) q: ListUsersQuery, @CurrentAuth() auth: AuthContext) {
@@ -106,18 +102,6 @@ export class UsersController {
     @Req() req: AppRequest,
   ) {
     return this.users.resetPassword(id, { auth, ip: clientIp(req) }, body.password);
-  }
-
-  /** Lost phone: clears the account's two-step sign-in (it is set up again at the next sign-in). */
-  @Post(':id/reset-mfa')
-  @HttpCode(200)
-  async resetMfa(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentAuth() auth: AuthContext,
-    @Req() req: AppRequest,
-  ) {
-    await this.mfa.adminReset(id, { auth, ip: clientIp(req) });
-    return { ok: true };
   }
 
   @Delete(':id')

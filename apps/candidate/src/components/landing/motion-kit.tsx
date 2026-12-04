@@ -7,41 +7,81 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
+import './reveal.css';
 
 /* Small, reusable motion helpers for the landing page. All respect <MotionConfig reducedMotion="user">. */
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Fade + rise when scrolled into view. */
+/* One observer for every reveal on the page; each element is shown once and then forgotten. */
+let revealer: IntersectionObserver | null = null;
+function useRevealOnce(ref: RefObject<Element | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      el.classList.add('ea-in');
+      return;
+    }
+    revealer ??= new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('ea-in');
+          revealer!.unobserve(e.target);
+        }
+      },
+      { rootMargin: '-10% 0px' },
+    );
+    revealer.observe(el);
+    return () => revealer?.unobserve(el);
+  }, [ref]);
+}
+
+/** Fade + rise when scrolled into view (a CSS transition: no JavaScript per frame). */
 export function Reveal({
   children,
   delay = 0,
   y = 28,
+  x = 0,
   className = '',
   as = 'div',
 }: {
   children: ReactNode;
   delay?: number;
   y?: number;
+  /** sideways start offset (px), for slide-in from a side */
+  x?: number;
   className?: string;
   as?: 'div' | 'li' | 'section';
 }) {
-  const C = motion[as];
+  const ref = useRef<HTMLElement>(null);
+  useRevealOnce(ref);
+  const C = as as 'div';
   return (
     <C
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-12% 0px' }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
+      ref={ref as RefObject<HTMLDivElement>}
+      className={`ea-reveal ${className}`}
+      style={{
+        ['--ea-y' as string]: `${y}px`,
+        ['--ea-x' as string]: `${x}px`,
+        ['--ea-d' as string]: `${delay}s`,
+      }}
     >
       {children}
     </C>
   );
 }
 
-/** Heading whose words slide up out of a mask, one after another. */
+/** Heading whose words slide up out of a mask, one after another (CSS transitions, one observer per heading). */
 export function SplitHeading({
   text,
   className = '',
@@ -51,26 +91,27 @@ export function SplitHeading({
   className?: string;
   accent?: string[];
 }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useRevealOnce(ref);
   const words = text.split(' ');
   return (
-    <h2 className={`m-0 ${className}`} aria-label={text}>
+    <h2 ref={ref} className={`m-0 ${className}`} aria-label={text}>
       {words.map((w, i) => (
         <span
           key={i}
           aria-hidden
           className="inline-block overflow-hidden pb-[0.08em] align-bottom"
-          style={{ marginRight: '0.25em' }}
+          style={{ marginInlineEnd: '0.25em' }}
         >
-          <motion.span
-            className="inline-block"
-            style={accent.includes(w) ? { color: 'var(--ea-accent-strong)' } : undefined}
-            initial={{ y: '105%' }}
-            whileInView={{ y: 0 }}
-            viewport={{ once: true, margin: '-10% 0px' }}
-            transition={{ duration: 0.85, delay: i * 0.06, ease: EASE }}
+          <span
+            className="ea-split-w"
+            style={{
+              ['--ea-d' as string]: `${i * 0.06}s`,
+              ...(accent.includes(w) ? { color: 'var(--ea-accent-strong)' } : {}),
+            }}
           >
             {w}
-          </motion.span>
+          </span>
         </span>
       ))}
     </h2>
@@ -189,6 +230,29 @@ export function SpotlightCard({
       />
       <div className="relative">{children}</div>
     </motion.div>
+  );
+}
+
+/** Mounts looping drawings only while they are near the screen, so they cost nothing elsewhere. */
+export function WhenVisible({
+  children,
+  className = '',
+  ahead = 80,
+  once = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** start this many pixels before it scrolls into view */
+  ahead?: number;
+  /** keep it once shown (for pictures: download once, no re-mount) */
+  once?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useInView(ref, { margin: `${ahead}px 0px`, once });
+  return (
+    <div ref={ref} className={className}>
+      {near ? children : null}
+    </div>
   );
 }
 

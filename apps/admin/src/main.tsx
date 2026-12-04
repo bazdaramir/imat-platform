@@ -40,7 +40,10 @@ const queryClient: QueryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <MascotImageProvider src={`${import.meta.env.BASE_URL}assets/mascot/potato.webp`}>
+      <MascotImageProvider
+        src={`${import.meta.env.BASE_URL}assets/mascot/potato.webp`}
+        iconSrc={`${import.meta.env.BASE_URL}assets/mascot/potato-icon.webp`}
+      >
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
             <ToastProvider>

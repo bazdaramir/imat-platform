@@ -151,7 +151,7 @@ Append-only. Each entry: date · area · assumption · why. Blocking questions g
 118.  **Tarāz** = 5000 + 1000 × z, z being the standard score of the percentage among everybody ranked in the exam (population standard deviation; 5000 when everybody has the same result), rounded.
 119.  **Ranks** per subject are by percentage, the total rank by IMAT score; equal results share a rank (1, 2, 2, 4). The total percentage is the average of the subjects weighted by their weight and number of questions.
 120.  **Status words:** below 25 % Weak, 25–50 Fair, 50–75 Good, 75 % and above Excellent (editable).
-121.  **Persian is the interface only.** Exam questions, answers and numbers stay English, left-to-right, with Latin digits. The admin panel stays English. The Persian font (Vazirmatn) is served by the site itself.
+121.  **Persian is the interface only.** Exam questions, answers and numbers stay English, left-to-right, with Latin digits. The admin panel stays English. The Persian font (Estedad) is served by the site itself.
 122.  **University tags** are ordinary admin-managed tags; five are created by the migration (Bologna, Milan (Statale), Federico II, Pavia, Turin) until the client sends the final list.
 123.  **Live correction** reaches an open exam room within about 15 seconds (the room asks the server; no push channel). An answer whose option was removed is cleared and the candidate is told which question it was.
 124.  **Problem reports** can be sent only about an exam the candidate has submitted, at most 20 per hour; Super Admins answer them.

@@ -2,6 +2,12 @@
 
 All notable changes. Versions are git tags.
 
+## Staff two-step sign-in removed, launch recheck (3 December 2026)
+
+- **Two-step sign-in (TOTP) removed** at the owner's request: set-up page, recovery codes, Settings card, "Reset two-step sign-in" and `MFA_ENFORCE` are gone; migration `20261203090000_remove_staff_mfa` drops the stored secrets. Staff sign in with username and password (12+ characters, lockout, new-address alerts stay).
+- **Dev tools:** vitest 4, vite 6.4, cross-spawn 7.1 override; `pnpm audit --prod` clean.
+- Security checklist rechecked: score 91 (item 48 is now an owner-accepted risk).
+
 ## CR-03: second client feedback round (25–29 November 2026)
 
 - **Telegram only:** "Get an account" and "Message us on Telegram" lead to @examabadsupport; sign-in help and "Forgot password" too; `/register` leads to pricing while sign-up is closed; no price, euro or Toman in public texts.
@@ -10,7 +16,7 @@ All notable changes. Versions are git tags.
 - **Ranking:** filter by several university tags, rank inside the filter, sorting; Excel and PDF follow it.
 - **Candidates:** list of finished exams, problem reports with replies (new admin page), Telegram username, support line.
 - **Live correction** within 15 s, naming the questions; a removed option clears that answer. **Recalculate** runs in the background with progress.
-- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface.
+- Answer keys as `q,answer` CSV files; self-hosted Vazirmatn for the Persian interface (since replaced by Estedad).
 - "Forgot your password?" only tells the visitor whom to message on Telegram; online sign-up stays an admin switch, off by default, and while it is off the public API returns no plan prices.
 - Database migration `20261130090000_cr03`.
 

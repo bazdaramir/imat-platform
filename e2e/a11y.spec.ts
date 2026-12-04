@@ -34,6 +34,14 @@ for (const theme of ['light', 'dark'] as const) {
       for (const path of ['/', '/login', '/register', '/terms', '/privacy']) {
         await page.goto(`${CANDIDATE_URL}${path}`);
         await page.waitForLoadState('networkidle');
+        // scroll through once like a visitor, so every scroll reveal has finished fading in before contrast is measured
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight / 2) {
+            window.scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 60));
+          }
+          window.scrollTo(0, 0);
+        });
         await page.waitForTimeout(1200); // entrance animations
         bad.push(...(await scan(page, path)));
       }

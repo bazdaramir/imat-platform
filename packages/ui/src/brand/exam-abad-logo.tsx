@@ -27,7 +27,10 @@ export function ExamAbadLogo({
       }}
       className={`group inline-flex select-none items-center gap-2 no-underline ${className}`}
     >
-      <PotatoMascot className="h-7 w-7 shrink-0 transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110 md:h-8 md:w-8" />
+      <PotatoMascot
+        icon
+        className="h-7 w-7 shrink-0 transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110 md:h-8 md:w-8"
+      />
       <span className="whitespace-nowrap text-sm font-semibold tracking-[-0.02em] text-fg md:text-base">
         {name}
       </span>

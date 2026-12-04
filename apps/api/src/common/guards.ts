@@ -4,7 +4,6 @@ import { ErrorCodes, type Role } from '@imat/shared';
 import { ENV, Env } from '../config/env';
 import { SessionService } from '../auth/session.service';
 import {
-  ALLOW_PENDING_MFA,
   ALLOW_PENDING_PASSWORD,
   ALLOW_PENDING_PAYMENT,
   IS_PUBLIC,
@@ -71,14 +70,6 @@ export class AuthGuard implements CanActivate {
         HttpStatus.FORBIDDEN,
         ErrorCodes.PASSWORD_CHANGE_REQUIRED,
         'You must change your password before continuing.',
-      );
-    }
-    const allowMfa = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_MFA, targets);
-    if (req.auth.mfaSetupRequired && !allowMfa) {
-      throw apiError(
-        HttpStatus.FORBIDDEN,
-        ErrorCodes.MFA_SETUP_REQUIRED,
-        'Set up two-step sign-in before continuing.',
       );
     }
     return true;
