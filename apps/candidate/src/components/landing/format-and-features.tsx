@@ -35,7 +35,7 @@ export function FormatStats() {
               <div className="text-6xl font-medium tracking-[-0.06em] text-fg md:text-8xl">
                 <CountUp to={s.v} decimals={s.d ?? 0} prefix={s.p ?? ''} />
               </div>
-              <div className="mt-2 text-sm text-fg/55">{s.label}</div>
+              <div className="mt-2 text-sm text-fg/70">{s.label}</div>
             </Reveal>
           ))}
         </div>

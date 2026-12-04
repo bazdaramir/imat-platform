@@ -51,6 +51,7 @@ export default tseslint.config(
   {
     files: [
       'packages/shared/src/site-content.ts',
+      'packages/shared/src/site-defaults.ts',
       'packages/ui/src/i18n/index.ts',
       'packages/ui/src/components/LangSwitch.tsx',
       'apps/admin/src/pages/SiteContentPage.tsx',

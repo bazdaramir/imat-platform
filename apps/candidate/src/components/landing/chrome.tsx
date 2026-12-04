@@ -1,8 +1,9 @@
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValueEvent } from 'framer-motion';
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ExamAbadLogo, LangSwitch, t, ThemeToggle } from '@imat/ui';
 import { externalLink } from './links';
+import { usePageProgress, useSmoothScroll, useWindowScrollY } from '../ui/lite';
 
 export interface NavLink {
   label: string;
@@ -11,8 +12,8 @@ export interface NavLink {
 
 /** Thin progress bar at the very top of the page. */
 export function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 24, mass: 0.3 });
+  const scrollYProgress = usePageProgress();
+  const scaleX = useSmoothScroll(scrollYProgress, { stiffness: 140, damping: 24, mass: 0.3 });
   return (
     <motion.div
       aria-hidden
@@ -34,7 +35,7 @@ export function StickyNav({
   ctaHref?: string;
   loginHref?: string;
 }) {
-  const { scrollY } = useScroll();
+  const scrollY = useWindowScrollY();
   const [show, setShow] = useState(false);
   useMotionValueEvent(scrollY, 'change', (v) => setShow(v > window.innerHeight * 0.75));
   return (

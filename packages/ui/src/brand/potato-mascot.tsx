@@ -4,11 +4,22 @@ import { createContext, useContext, type CSSProperties, type ReactNode } from 'r
  * Wrap the app in <MascotImageProvider src="/assets/mascot/potato.webp"> to render the client's real
  * potato photo instead of the vector drawing everywhere (logo, runner, peek, cap toss, hero scene).
  * The image must be trimmed to its content (cap + potato), transparent background. */
-const MascotImageCtx = createContext<string | undefined>(undefined);
-export const MascotImageProvider = ({ src, children }: { src?: string; children: ReactNode }) => (
-  <MascotImageCtx.Provider value={src}>{children}</MascotImageCtx.Provider>
-);
-export const useMascotImage = () => useContext(MascotImageCtx);
+const MascotImageCtx = createContext<{ src?: string; iconSrc?: string }>({});
+/** iconSrc: a small copy for the logo-sized mascot, so the navigation does not download the full photo. */
+export const MascotImageProvider = ({
+  src,
+  iconSrc,
+  children,
+}: {
+  src?: string;
+  iconSrc?: string;
+  children: ReactNode;
+}) => <MascotImageCtx.Provider value={{ src, iconSrc }}>{children}</MascotImageCtx.Provider>;
+export const useMascotImage = () => useContext(MascotImageCtx).src;
+const useMascotIcon = () => {
+  const c = useContext(MascotImageCtx);
+  return c.iconSrc ?? c.src;
+};
 
 /** Where the photo sits in the 200×200 mascot space (keeps legs/arms aligned). */
 export const PHOTO_BOX = { x: 27, y: 60, w: 150, h: 116 } as const;
@@ -212,6 +223,8 @@ export interface PotatoMascotProps {
   className?: string;
   style?: CSSProperties;
   title?: string;
+  /** logo size: uses the small copy of the photo */
+  icon?: boolean;
 }
 
 export function PotatoMascot({
@@ -222,9 +235,12 @@ export function PotatoMascot({
   className,
   style,
   title,
+  icon = false,
 }: PotatoMascotProps) {
   const running = pose === 'run';
-  const photo = useMascotImage();
+  const full = useMascotImage();
+  const small = useMascotIcon();
+  const photo = icon ? small : full;
   // limb anchors differ slightly between the vector drawing and the photo
   const L = photo
     ? {

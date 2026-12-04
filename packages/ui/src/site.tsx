@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  siteContentSchema,
   DEFAULT_CONTACT,
   DEFAULT_FLAGS,
   DEFAULT_SITE_CONTENT,
@@ -17,7 +16,10 @@ function previewDraft(): PublicSiteDto | null {
   try {
     if (window.location.pathname !== SITE_PREVIEW_PATH) return null;
     const draft = JSON.parse(localStorage.getItem(SITE_PREVIEW_KEY) ?? 'null') as PublicSiteDto;
-    return draft && siteContentSchema.safeParse(draft.content).success ? draft : null;
+    // a light shape check: the admin editor validated the texts before saving the draft
+    const c = draft?.content as
+      Partial<Record<keyof PublicSiteDto['content'], unknown>> | undefined;
+    return c && typeof c === 'object' && c.hero && c.faq && c.footer ? draft : null;
   } catch {
     return null;
   }

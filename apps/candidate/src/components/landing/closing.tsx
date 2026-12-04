@@ -1,8 +1,9 @@
-import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useTransform } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
-import { Eyebrow, Magnetic, Reveal, SplitHeading } from './motion-kit';
+import { Eyebrow, Magnetic, Reveal, SplitHeading, WhenVisible } from './motion-kit';
 import { externalLink } from './links';
+import { useSectionProgress } from '../ui/lite';
 import { formatToman, type SiteContact, type SiteContent } from '@imat/shared';
 import { ExamAbadLogo, PotatoMascot, t } from '@imat/ui';
 
@@ -214,7 +215,7 @@ export function FinalCta({
   ctaHref: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
+  const scrollYProgress = useSectionProgress(ref, 1, 1);
   const potatoY = useTransform(scrollYProgress, [0.2, 0.85], ['100%', '0%']);
   const potatoRot = useTransform(scrollYProgress, [0.2, 0.9], [-18, 0]);
   const bigX = useTransform(scrollYProgress, [0, 1], ['8%', '-18%']);
@@ -256,7 +257,10 @@ export function FinalCta({
         {/* the box takes the potato's own height (plus room for the tilt), so nothing is cut at the line below */}
         <div className="mx-auto mt-10 w-[220px] overflow-hidden pb-4 pt-2 md:w-[270px]">
           <motion.div style={{ y: potatoY, rotate: potatoRot }}>
-            <PotatoMascot style={{ width: '100%', height: 'auto', display: 'block' }} />
+            {/* the mascot photo (about 40 KB) is fetched only when the visitor gets near the end of the page */}
+            <WhenVisible className="aspect-square" ahead={500} once>
+              <PotatoMascot style={{ width: '100%', height: 'auto', display: 'block' }} />
+            </WhenVisible>
           </motion.div>
         </div>
       </div>

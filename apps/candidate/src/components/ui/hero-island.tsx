@@ -3,7 +3,6 @@ import {
   motion,
   useInView,
   useMotionValue,
-  useScroll,
   useSpring,
   useTransform,
   type MotionValue,
@@ -12,6 +11,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import './hero-island.css';
 import { CloudStack, lightningAt, type CloudLook } from './cloud-shader';
 import { useRef } from 'react';
+import { LITE, useWindowScrollY } from './lite';
 
 /**
  * "2.5D" island hero (Prisma-style close-up camera).
@@ -28,6 +28,9 @@ export interface IslandSprite {
 export interface IslandLayers {
   sky: string;
   island: string;
+  /** 1200 px copies for phones (same picture, about a third of the bytes) */
+  skySmall?: string;
+  islandSmall?: string;
   aspect: number; // width / height of the still
   mood: 'day' | 'dusk';
   focusX: number; // % — horizontal point kept in view when the still is cropped
@@ -44,18 +47,29 @@ export interface IslandLayers {
 
 const pct = (v: number) => `${v}%`;
 
-/** Phones and touch screens: no pointer or scroll parallax and fewer particles — scrolling must stay smooth. */
-const LITE =
-  typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+/**
+ * Phones take the 1200 px copies (340 css px × up to 3.5 device pixels ≤ 1200), everything wider the full still.
+ * theme-init.js preloads with the same srcset/sizes, so the browser fetches the same file once.
+ */
+export const HERO_SIZES = '(max-width: 767px) 340px, 2103px';
+const srcSetOf = (small: string | undefined, big: string) =>
+  small ? `${small} 1200w, ${big} 2103w` : undefined;
+/** React 18 passes the lowercase attribute through to the <img>. */
+const HIGH = { fetchpriority: 'high' } as Record<string, string>;
 
-function useDepth() {
+type Depth = {
+  sx: MotionValue<number>;
+  sy: MotionValue<number>;
+  scrollY: MotionValue<number>;
+} | null;
+
+/** Desktop: the layers follow the pointer and the scroll at their own depth. */
+function useLiveDepth(): Depth {
   const px = useMotionValue(0),
     py = useMotionValue(0);
   const sx = useSpring(px, { stiffness: 40, damping: 16 }),
     sy = useSpring(py, { stiffness: 40, damping: 16 });
   useEffect(() => {
-    if (LITE) return;
     const on = (e: PointerEvent) => {
       px.set(e.clientX / window.innerWidth - 0.5);
       py.set(e.clientY / window.innerHeight - 0.5);
@@ -63,9 +77,12 @@ function useDepth() {
     window.addEventListener('pointermove', on, { passive: true });
     return () => window.removeEventListener('pointermove', on);
   }, [px, py]);
-  const { scrollY } = useScroll();
+  const scrollY = useWindowScrollY();
   return { sx, sy, scrollY };
 }
+/** Phones: no parallax, so nothing listens to the scroll or the pointer at all. */
+const useNoDepth = (): Depth => null;
+const useDepth = LITE ? useNoDepth : useLiveDepth;
 
 /**
  * Whatever the device claims about itself, measure it: if the animated hero keeps the page below about 40 frames a
@@ -104,22 +121,18 @@ function useSlowDevice(active: boolean): boolean {
   return slow;
 }
 
-function Layer({
-  children,
-  d,
-  depth,
-  scrollK,
-  className = '',
-}: {
+interface LayerProps {
   children: ReactNode;
-  d: ReturnType<typeof useDepth>;
+  d: Depth;
   depth: number;
   scrollK: number;
   className?: string;
-}) {
-  const x = useTransform(d.sx, (v) => -v * depth);
-  const y = useTransform([d.sy, d.scrollY] as MotionValue<number>[], ([p, s]: number[]) =>
-    LITE ? 0 : -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
+}
+function MovingLayer({ children, d, depth, scrollK, className = '' }: LayerProps) {
+  const x = useTransform(d!.sx, (v) => -v * depth);
+  const y = useTransform(
+    [d!.sy, d!.scrollY] as MotionValue<number>[],
+    ([p, s]: number[]) => -(p ?? 0) * depth * 0.6 + (s ?? 0) * scrollK,
   );
   return (
     <motion.div className={`absolute inset-0 ${className}`} style={{ x, y }}>
@@ -127,6 +140,10 @@ function Layer({
     </motion.div>
   );
 }
+const StillLayer = ({ children, className = '' }: LayerProps) => (
+  <div className={`absolute inset-0 ${className}`}>{children}</div>
+);
+const Layer = LITE ? StillLayer : MovingLayer;
 
 function Sail({
   s,
@@ -153,6 +170,7 @@ function Sail({
       alt=""
       aria-hidden
       draggable={false}
+      decoding="async"
       className="ea-isail absolute select-none"
       style={{
         top: pct(top),
@@ -482,6 +500,17 @@ export function HeroIsland({
   const slow = useSlowDevice(visible);
   const moving = visible && !LITE && !slow;
   const L = layers;
+  // The sky and the island come first; the drifting cloud pictures are fetched once the island is in, so on a slow
+  // phone connection they never compete with the main picture.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setReady(true), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+  // phones: fewer cloud pictures (each one is a large moving layer for the graphics chip)
+  const far = LITE ? L.far.slice(0, 2) : L.far;
+  const mid = LITE ? L.mid.slice(0, 3) : L.mid;
+  const near = L.near.slice(0, LITE ? 1 : 2);
   const dusk = L.mood === 'dusk';
   // +112px overscan: the deepest layer moves ±40px with the pointer, so no plate or canvas edge is ever revealed
   // cover on landscape; on tall phones cap the zoom (≤ 2.5× width) and let the sky gradient fill above/below
@@ -530,6 +559,9 @@ export function HeroIsland({
               <Layer d={d} depth={10} scrollK={0.45}>
                 <img
                   src={L.sky}
+                  srcSet={srcSetOf(L.skySmall, L.sky)}
+                  sizes={HERO_SIZES}
+                  {...HIGH}
                   alt=""
                   className="absolute inset-0 h-full w-full select-none"
                   draggable={false}
@@ -590,7 +622,7 @@ export function HeroIsland({
               </Layer>
               {/* 2 · far clouds (upper sky) */}
               <Layer d={d} depth={18} scrollK={0.38}>
-                {L.far.map((s, i) => (
+                {(ready ? far : []).map((s, i) => (
                   <Sail
                     key={i}
                     s={s}
@@ -605,7 +637,7 @@ export function HeroIsland({
               </Layer>
               {/* 3 · mid clouds — they pass BEHIND the island */}
               <Layer d={d} depth={28} scrollK={0.3}>
-                {L.mid.map((s, i) => (
+                {(ready ? mid : []).map((s, i) => (
                   <Sail
                     key={i}
                     s={s}
@@ -623,9 +655,14 @@ export function HeroIsland({
                 <div className="ea-float absolute inset-0">
                   <img
                     src={L.island}
+                    srcSet={srcSetOf(L.islandSmall, L.island)}
+                    sizes={HERO_SIZES}
+                    {...HIGH}
                     alt=""
                     className="absolute inset-0 h-full w-full select-none"
                     draggable={false}
+                    onLoad={() => setReady(true)}
+                    onError={() => setReady(true)}
                   />
                   {L.windows.map((w, i) => (
                     <Glow
@@ -684,7 +721,7 @@ export function HeroIsland({
                     },
                   ]}
                 />
-                {L.near.slice(0, 2).map((s, i) => (
+                {(ready ? near : []).map((s, i) => (
                   <Sail
                     key={i}
                     s={s}

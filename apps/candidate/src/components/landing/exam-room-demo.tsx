@@ -137,7 +137,15 @@ export function ExamRoomDemo({ content }: { content: SiteContent['examRoom'] }) 
           aria-label={t('landing.room.preview')}
           role="img"
         >
-          <div aria-hidden className="absolute -inset-8 rounded-[3rem] bg-accent/10 blur-3xl" />
+          {/* soft glow: a gradient, not a blur filter (a blur is repainted on every frame of the 3D entrance) */}
+          <div
+            aria-hidden
+            className="absolute -inset-8 rounded-[3rem]"
+            style={{
+              background:
+                'radial-gradient(closest-side, color-mix(in srgb, var(--ea-accent) 14%, transparent), transparent)',
+            }}
+          />
           <div
             aria-hidden
             dir="ltr"

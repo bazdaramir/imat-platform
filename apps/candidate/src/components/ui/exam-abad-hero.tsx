@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useInView, useScroll, useTransform } from 'fra
 import { ArrowRight } from 'lucide-react';
 import { lazy, Suspense, useRef, type CSSProperties } from 'react';
 import { HeroIsland, type IslandLayers } from './hero-island';
+import { LITE, useWindowScrollY } from './lite';
 import { ExamAbadLogo, LangSwitch, t, ThemeToggle, useTheme } from '@imat/ui';
 
 /* Adapted from the "Prisma hero" (21st.dev, @rahil1202) for Exam Abad.
@@ -13,6 +14,16 @@ const HeroBackground = lazy(() =>
   import('./hero-background').then((m) => ({ default: m.HeroBackground })),
 );
 const HeroScene = lazy(() => import('./hero-scene').then((m) => ({ default: m.HeroScene })));
+
+/** Desktop: the title block drifts up and fades as the hero scrolls away. Phones keep it still (no per-frame work). */
+function useLiveDrift() {
+  const scrollY = useWindowScrollY();
+  return {
+    y: useTransform(scrollY, [0, 700], [0, -120]),
+    opacity: useTransform(scrollY, [0, 500], [1, 0.2]),
+  };
+}
+const useDrift = LITE ? () => undefined : useLiveDrift;
 
 const TAB_FG = '#F5EDD8'; // the nav tab is always ink, in both themes
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -163,10 +174,7 @@ export function ExamAbadHero({
   videoPoster,
 }: ExamAbadHeroProps) {
   const { theme } = useTheme();
-  // content drifts up and fades a little as the hero scrolls away
-  const { scrollY } = useScroll();
-  const contentY = useTransform(scrollY, [0, 700], [0, -120]);
-  const contentOpacity = useTransform(scrollY, [0, 500], [1, 0.2]);
+  const drift = useDrift();
 
   return (
     <section
@@ -239,7 +247,7 @@ export function ExamAbadHero({
         {/* Hero content */}
         <motion.div
           className="absolute bottom-0 left-0 right-0 px-4 pb-2 sm:px-6 md:px-10"
-          style={{ y: contentY, opacity: contentOpacity }}
+          style={drift}
         >
           {description ? (
             <p className="mb-3 max-w-xl text-sm sm:text-lg" style={{ color: 'var(--ea-fg)' }}>

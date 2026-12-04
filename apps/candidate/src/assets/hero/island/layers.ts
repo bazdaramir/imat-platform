@@ -4,6 +4,11 @@ import darkSky from './dark-sky.webp';
 import darkIsland from './dark-island.webp';
 import lightSky from './light-sky.webp';
 import lightIsland from './light-island.webp';
+// 1200 px copies for phones (srcset picks them; about a third of the bytes)
+import darkSkySmall from './dark-sky-1200.webp';
+import darkIslandSmall from './dark-island-1200.webp';
+import lightSkySmall from './light-sky-1200.webp';
+import lightIslandSmall from './light-island-1200.webp';
 import dayLow from './cloud_day_low.webp';
 import dayLargeSoft from './cloud_day_large-soft.webp';
 import dayLowSoft from './cloud_day_low-soft.webp';
@@ -26,6 +31,8 @@ import darkS2 from '../clouds/dark-2.webp';
 export const LIGHT_ISLAND: IslandLayers = {
   sky: lightSky,
   island: lightIsland,
+  skySmall: lightSkySmall,
+  islandSmall: lightIslandSmall,
   aspect: 2103 / 748,
   mood: 'day',
   focusX: 48,
@@ -67,6 +74,8 @@ export const LIGHT_ISLAND: IslandLayers = {
 export const DARK_ISLAND: IslandLayers = {
   sky: darkSky,
   island: darkIsland,
+  skySmall: darkSkySmall,
+  islandSmall: darkIslandSmall,
   aspect: 2103 / 748,
   mood: 'dusk',
   focusX: 48,

@@ -13,6 +13,7 @@ import {
   ToastProvider,
   MascotImageProvider,
   initLocale,
+  loadLocale,
 } from '@imat/ui';
 import { App } from './App';
 
@@ -42,20 +43,25 @@ const queryClient: QueryClient = new QueryClient({
 // The Persian font (styles.css) is served by the site itself and downloaded only when Persian text is shown.
 initLocale();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ThemeProvider>
-      <MascotImageProvider src="/assets/mascot/potato.webp">
-        <ErrorBoundary>
-          <QueryClientProvider client={queryClient}>
-            <ToastProvider>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
-            </ToastProvider>
-          </QueryClientProvider>
-        </ErrorBoundary>
-      </MascotImageProvider>
-    </ThemeProvider>
-  </StrictMode>,
+void loadLocale().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ThemeProvider>
+        <MascotImageProvider
+          src="/assets/mascot/potato.webp"
+          iconSrc="/assets/mascot/potato-icon.webp"
+        >
+          <ErrorBoundary>
+            <QueryClientProvider client={queryClient}>
+              <ToastProvider>
+                <BrowserRouter>
+                  <App />
+                </BrowserRouter>
+              </ToastProvider>
+            </QueryClientProvider>
+          </ErrorBoundary>
+        </MascotImageProvider>
+      </ThemeProvider>
+    </StrictMode>,
+  ),
 );
