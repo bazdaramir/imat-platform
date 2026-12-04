@@ -4,7 +4,7 @@
     "api": {
       "root": "apps/api",
       "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-      "buildCommand": "cd ../.. && pnpm build:libs && pnpm --filter @imat/api build && pnpm --filter @imat/api prisma:deploy && pnpm --filter @imat/api seed && sh apps/api/scripts/vercel-package.sh",
+      "buildCommand": "cd ../.. && rm -rf apps/api/dist && pnpm build:libs && pnpm --filter @imat/api build && pnpm --filter @imat/api prisma:deploy && pnpm --filter @imat/api seed && sh apps/api/scripts/vercel-package.sh",
       "entrypoint": "vercel-entry.js"
     },
     "candidate": {
