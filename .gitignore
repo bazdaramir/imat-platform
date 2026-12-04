@@ -20,3 +20,8 @@ apps/admin/public/mathlive/
 loadtest/out/
 backups/
 sbom/
+
+# Vercel: the admin service build places dist under admin/ so /admin/* paths resolve
+apps/admin/.vercel-out/
+.vercel
+apps/api/.vercel-deploy/
