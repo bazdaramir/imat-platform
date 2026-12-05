@@ -459,13 +459,13 @@ export function QuestionEditorPage() {
     after.current = 'stay';
     save.mutate(undefined);
   };
-  // Ctrl+S saves from anywhere in the editor.
+  // Ctrl+S (Cmd+S on a Mac) = Save & new, from anywhere in the editor: saves and opens a blank question.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (draft && !save.isPending) {
-          after.current = 'stay';
+          after.current = 'new';
           save.mutate(undefined);
         }
       }
@@ -922,6 +922,8 @@ export function QuestionEditorPage() {
               variant="secondary"
               loading={save.isPending && after.current === 'new'}
               data-testid="save-and-new"
+              aria-keyshortcuts="Control+S"
+              title={t('editor.saveShortcut')}
               onClick={() => {
                 after.current = 'new';
                 save.mutate(undefined);

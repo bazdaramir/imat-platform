@@ -281,7 +281,7 @@
   "editor.restore": "Restore it",
   "editor.discard": "Discard it",
   "editor.saveAndNew": "Save & new",
-  "editor.saveShortcut": "Ctrl+S",
+  "editor.saveShortcut": "Ctrl+S = Save & new",
   "editor.leaveTitle": "Leave without saving?",
   "editor.leaveBody": "Your changes are backed up in this browser, but they are not saved to the bank.",
   "editor.leave": "Leave",

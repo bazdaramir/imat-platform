@@ -81,7 +81,7 @@ test.describe.serial('question archive, bulk actions and the editor (Stage 2C)',
     await expect(rows.filter({ hasText: 'Bulk' })).toHaveCount(3);
   });
 
-  test('the editor: 6 options, Ctrl+S, local backup and restore, Save & new, archive button', async ({
+  test('the editor: 6 options, Ctrl+S (save & new), local backup and restore, archive button', async ({
     page,
   }) => {
     await page.goto(`${ADMIN_URL}/question-bank/new`);
@@ -106,15 +106,20 @@ test.describe.serial('question archive, bulk actions and the editor (Stage 2C)',
     await expect(page.getByTestId('option-F-editor')).toBeVisible();
     await expect(stem).toContainText(`Six options ${tag}`);
 
-    // Ctrl+S saves and goes to the saved question; the backup is cleared.
+    // Ctrl+S = Save & new: the question is saved, a blank editor opens and the backup is cleared.
+    const created = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && /\/admin\/questions$/.test(r.url()),
+    );
     await page.keyboard.press('Control+s');
-    await expect(page).toHaveURL(/\/question-bank\/[0-9a-f-]{36}$/);
-    await expect(page.getByTestId('save-state')).toContainText('All changes saved');
+    const savedId = ((await (await created).json()) as { id: string }).id;
+    await expect(page).toHaveURL(/\/question-bank\/new$/);
+    await expect(page.getByTestId('stem-editor')).not.toContainText('Six options');
     await page.goto(`${ADMIN_URL}/question-bank/new`);
     await expect(page.getByTestId('restore-banner')).toHaveCount(0);
 
     // The saved question really has 6 options.
-    await page.goBack();
+    await page.goto(`${ADMIN_URL}/question-bank/${savedId}`);
+    await expect(page.getByTestId('save-state')).toContainText('All changes saved');
     await expect(page.getByTestId('option-F-editor')).toBeVisible();
     await expect(page.getByTestId('option-G-editor')).toHaveCount(0);
 
