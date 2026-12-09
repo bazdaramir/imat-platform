@@ -1,7 +1,7 @@
 # One image for a single-service deployment (Render and similar): the API, the worker (same process), ffmpeg
 # and both web apps. The API serves the web apps itself (STATIC_DIR), so no nginx is needed; the platform
 # provides HTTPS.
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN npm i -g pnpm@9.15.0
 WORKDIR /repo
@@ -26,7 +26,7 @@ RUN CI=true pnpm install --prod --frozen-lockfile --filter @imat/api... \
  && pnpm --filter @imat/api exec prisma generate \
  && find node_modules/.pnpm -maxdepth 1 \( -name 'vitest@*' -o -name 'vite@*' -o -name 'vite-node@*' -o -name 'tinypool@*' -o -name 'esbuild@*' -o -name '@esbuild+*' \) -exec rm -rf {} +
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends openssl ca-certificates tini chromium ffmpeg fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 # npm/npx/corepack are not needed at run time (the Prisma CLI is called directly); removing them drops their bundled packages.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
